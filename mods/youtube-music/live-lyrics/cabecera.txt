@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Zen Letra Viva
 // @namespace    https://github.com/watskybelfort/zen-mods
-// @version      1.2.1
+// @version      1.2.2
 // @description  La letra corre con la cancion en YouTube Music: karaoke palabra a palabra, escenario en lugar del video, pantalla completa y mini tira sobre la barra. Y pone el videoclip cuando la cancion lo tiene.
 // @author       local
 // @homepageURL  https://github.com/watskybelfort/zen-mods

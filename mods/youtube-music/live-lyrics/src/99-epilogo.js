@@ -51,6 +51,10 @@ const arrancar = async () => {
   ponerTeclado();
   Vistas.restaurar();
   Controles.refrescar();
+  /* No es de la letra: es la red de seguridad para el Inicio que se quedaba
+     invisible (88-capas.js). Va aqui porque este es el unico codigo nuestro que
+     corre siempre en music.youtube.com. */
+  Capas.vigilar();
 
   log(`Zen Letra Viva ${LV.version} en pie (red por ${Red.via()}, almacen ${Almacen.via})`);
   if (LV.debug) informe();
