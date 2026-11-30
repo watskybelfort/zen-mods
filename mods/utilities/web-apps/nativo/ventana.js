@@ -74,10 +74,45 @@
   // Volver a cargarlo en la misma ventana no debe apilar observadores ni perder
   // el descriptor original. Pasa al reinstalar sin reiniciar.
   if (window[MARCA]) return;
-  const estado = { puesto: false, original: null };
+  const estado = { puesto: false, original: null, disponer: null, envuelto: false };
   window[MARCA] = estado;
 
   const gestor = () => window.gZenVerticalTabsManager;
+
+  // LOS BOTONES DE VENTANA, DESDE ZEN 1.25b --------------------------- MEDIDO -
+  // Con la barra unica apagada, 1.25b añadio a `_updateEvent` un caso que antes
+  // no existia:
+  //
+  //   doNotChangeWindowButtons = !isCompactMode && isRightSide && isWindowsStyledButtons
+  //   ... topButtons.appendChild(windowButtons)
+  //
+  // O sea: barra lateral a la DERECHA, sin modo compacto y botones al estilo de
+  // Windows -> cerrar/minimizar/maximizar se mudan a `#zen-sidebar-top-buttons`,
+  // DENTRO de `#navigator-toolbox`. Hasta 1.24b ese mismo caso los dejaba en
+  // `#zen-appcontent-navbar-container`, la franja de arriba. Medido en una
+  // ventana de app real de 1.25b con esta pieza puesta: `#nav-bar` ya estaba
+  // arriba, pero la unica `.titlebar-buttonbox-container` con caja colgaba de
+  // la barra lateral, la guarda del CSS dejaba de casar y la barra se quedaba.
+  //
+  // En una ventana normal esa decision tiene sentido (los botones van con la
+  // barra); en una de app es justo lo que impide quitarla. Asi que, despues de
+  // cada pasada de Zen, si los botones acabaron dentro del toolbox se mandan al
+  // final de `#nav-bar`: es lo que hace el propio Zen con la barra a la
+  // IZQUIERDA (`navBar.append(windowButtons)`). No a la franja, que es lo que
+  // hacia 1.24b: en 1.25b `#zen-appcontent-navbar-container` es `display:
+  // block` y los botones caian DEBAJO de la URL, aplastados a 12px de alto.
+  // Medido dentro de `#nav-bar`: [2751, 1, 60, 38], en la misma fila.
+  // Solo fuera de compacto, que es el unico caso que cambio: en compacto se
+  // deja la decision de Zen.
+  const recolocarBotones = () => {
+    const g = gestor();
+    const caja = document.getElementById('navigator-toolbox');
+    const barra = document.getElementById('nav-bar');
+    const botones = g && g.actualWindowButtons;
+    if (!caja || !barra || !botones || !caja.contains(botones) || caja.contains(barra)) return;
+    if (window.gZenCompactModeManager && window.gZenCompactModeManager.preference) return;
+    barra.append(botones);
+  };
 
   // `_updateEvent` es la pasada de disposicion entera de Zen, la misma que
   // corre cuando cambias una pref de la barra lateral. Trae su propio
@@ -96,6 +131,28 @@
       configurable: true,
       enumerable: true,
     });
+    // `_updateEvent` es propiedad propia del objeto (no del prototipo), y Zen
+    // siempre la llama como `gestor._updateEvent(...)`, asi que envolverla en
+    // esta ventana no toca las demas. Es sincrona: al volver, la disposicion
+    // ya esta hecha y se puede corregir.
+    estado.disponer = Object.getOwnPropertyDescriptor(g, '_updateEvent') || null;
+    const original = g._updateEvent;
+    if (typeof original === 'function') {
+      Object.defineProperty(g, '_updateEvent', {
+        value: function (...args) {
+          const r = original.apply(this, args);
+          const opciones = args[0] || {};
+          if (!opciones.forCustomizableMode) {
+            try { recolocarBotones(); } catch (e) { registrar('no pude recolocar los botones: ' + e); }
+          }
+          return r;
+        },
+        writable: true,
+        configurable: true,
+        enumerable: false,
+      });
+      estado.envuelto = true;
+    }
     estado.puesto = true;
     rehacer();
   };
@@ -108,6 +165,12 @@
     if (!g || !estado.puesto) return;
     if (estado.original) Object.defineProperty(g, 'hidesTabsToolbar', estado.original);
     else delete g.hidesTabsToolbar;
+    // Si `_updateEvent` venia del prototipo no habia descriptor propio que
+    // guardar: basta con borrar el envoltorio para que vuelva a verse el suyo.
+    if (estado.disponer) Object.defineProperty(g, '_updateEvent', estado.disponer);
+    else if (estado.envuelto) delete g._updateEvent;
+    estado.disponer = null;
+    estado.envuelto = false;
     estado.puesto = false;
     rehacer();
   };

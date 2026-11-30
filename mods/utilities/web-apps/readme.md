@@ -99,6 +99,30 @@ O sea que el mod no fallo, se protegio. Lo que faltaba era decirle a Zen que esa
 ventana no usa barra unica — que es lo que Zen mismo daba por hecho hasta la
 build anterior.
 
+## Lo que cambio en Zen 1.25b: los botones de ventana
+
+Mismo sintoma (la barra lateral se queda) y misma causa de fondo: la guarda se
+aparta porque los botones de ventana estan dentro del toolbox. Esta vez la URL si
+volvia arriba; lo que se quedaba en la barra eran cerrar/minimizar/maximizar.
+1.25b añadio a `_updateEvent` este caso:
+
+```
+doNotChangeWindowButtons = !isCompactMode && isRightSide && isWindowsStyledButtons
+  -> topButtons.appendChild(windowButtons)     // #zen-sidebar-top-buttons, DENTRO del toolbox
+```
+
+Con la barra lateral **a la derecha** y sin modo compacto, los botones se mudan a
+la barra lateral. La pieza nativa ahora envuelve `_updateEvent` en las ventanas de
+app y, si tras la pasada de Zen los botones han quedado dentro del toolbox, los
+manda al final de `#nav-bar` — lo mismo que hace Zen con la barra a la izquierda.
+A la franja `#zen-appcontent-navbar-container` no: en 1.25b es `display: block` y
+los botones caian debajo de la URL, aplastados a 12px.
+
+Medido en una ventana de app real de 1.25b: botones en `#nav-bar` a
+`[2751, 1, 60, 38]`, toolbox en `visibility: collapse`, y el interruptor de
+Ajustes sigue funcionando en los dos sentidos sin reiniciar. En modo compacto no
+se toca nada (ese caso no cambio).
+
 ## Que hace el mod
 
 Dos cosas, una por mitad.
