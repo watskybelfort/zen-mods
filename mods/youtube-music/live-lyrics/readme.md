@@ -325,6 +325,7 @@ los parciales de `web/`.
 | `80-vistas.js` | el registro de vistas, y el panel |
 | `82-escenario.js` | escenario y pantalla completa |
 | `86-tira.js` | la mini tira |
+| `88-capas.js` | la red de seguridad del Inicio: repone la capa que YouTube Music deja oculta por error |
 | `90-controles.js` | boton, atajos, avisos y menu |
 | `99-epilogo.js` | el arranque |
 
