@@ -21,6 +21,15 @@ const ZenMezclaPuro = (() => {
     hueco: 0.15,           // caida a mitad de fundido para no saturar
     limiteLkfs: 6,         // lo maximo que se iguala, en dB
     correlacionMinima: 0.95, // por debajo, cola y reproductor no son lo mismo
+    // Al elegir otra cancion: se tiene ya decodificado un tramo por delante de lo
+    // que suena (la reserva), para seguirla sin hueco en cuanto el reproductor corta.
+    reservaAtras: 1,       // lo que se guarda por detras de lo que suena
+    reservaDelante: 14,    // lo que se guarda por delante, ademas del fundido
+    reservaRenovar: 6,     // con menos pista que fundido + esto por delante, se renueva
+    reservaMinima: 3,      // con menos pista por delante que esto, no se mezcla
+    reservaCada: 1.5,      // segundos entre dos renovaciones
+    reservaMejora: 4,      // lo que tiene que alargar una reserva nueva para cambiar la sombra
+    derivaMaxima: 0.08,    // separacion entre la sombra y currentTime que obliga a realinearla
   });
 
   const concatenar = (trozos) => {
@@ -232,6 +241,53 @@ const ZenMezclaPuro = (() => {
     return null;
   };
 
+  // Al elegir otra cancion a mano no cuentan las reglas del final: ni la
+  // duracion, ni repetir una, ni los discos. Quien elige es el usuario.
+  const motivoParaNoMezclarAlElegir = (s) => {
+    if (!s.activa) return 'apagada';
+    if (!s.alElegir) return 'al elegir apagada';
+    if (s.anuncio) return 'anuncio';
+    if (s.velocidad !== 1) return 'velocidad';
+    return null;
+  };
+
+  // Que tramo de la cancion conviene tener decodificado ahora mismo.
+  const ventanaDeReserva = ({ ahora, fundido }) => ({
+    desde: Math.max(0, ahora - LIMITES.reservaAtras),
+    hasta: ahora + fundido + LIMITES.reservaDelante,
+  });
+
+  // La reserva vale si cubre lo que suena y le queda pista por delante. `final`
+  // es true si ya llega al final de la cancion: entonces no hay nada mas que bajar.
+  const reservaVigente = (r, { id, ahora, fundido }) => {
+    if (!r || r.id !== id) return false;
+    if (ahora < r.base) return false;
+    const queda = r.fin - ahora;
+    if (r.final) return queda >= 0;
+    return queda >= fundido + LIMITES.reservaRenovar;
+  };
+
+  // Donde va de verdad la cancion. MEDIDO el 15-12-2026: mientras YouTube Music
+  // atiende el clic, el hilo principal se ocupa y currentTime se queda congelado
+  // hasta 0,4 s por detras de lo que suena. Una lectura vieja solo puede quedarse
+  // corta, asi que vale la mayor de las extrapolaciones de las ultimas lecturas.
+  const posicionEstimada = (muestras, ahora, velocidad = 1) => {
+    let mejor = -Infinity;
+    for (const m of muestras) {
+      const x = m.ct + Math.max(0, ahora - m.en) / 1000 * velocidad;
+      if (x > mejor) mejor = x;
+    }
+    return mejor;
+  };
+
+  // Las lecturas que sirven para estimar: las de los ultimos 2 s, y ninguna de
+  // antes de un salto atras (extrapolarlas daria una posicion que ya no es).
+  const anotarMuestra = (muestras, m) => {
+    const ultima = muestras[muestras.length - 1];
+    if (ultima && m.ct < ultima.ct - 0.05) return [m];
+    return muestras.filter((x) => m.en - x.en <= 2000).concat(m);
+  };
+
   // --- Curvas ----------------------------------------------------------------
   // Igual potencia con una caida suave a mitad: dos masteres fuertes sumados
   // saturan, y la caida deja la suma en 1,2 como mucho.
@@ -316,6 +372,8 @@ const ZenMezclaPuro = (() => {
   return Object.freeze({
     LIMITES, concatenar, leerVint, leerContenedor, recortar, finMusical,
     momentoDePreparar, ultimoMomento, momentoDeRelevo, motivoParaNoMezclar, colaSuficiente,
+    motivoParaNoMezclarAlElegir, ventanaDeReserva, reservaVigente,
+    posicionEstimada, anotarMuestra,
     curvas, razonDeVolumen, desfase, rms, describirFormato,
   });
 })();

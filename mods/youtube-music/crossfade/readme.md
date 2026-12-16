@@ -7,7 +7,35 @@ deja sonando en Web Audio mientras el reproductor pasa a la siguiente.
 **Estado: instalado el 04-11-2026. Falta probarlo con una sesión real.** Ver *Qué falta*.
 
 El boton de la barra del reproductor abre el panel: encender y apagar, duracion del fundido (3 a
-12 s), mezclar tambien en discos, y que calidad esta sonando de verdad.
+12 s), mezclar tambien al elegir una cancion, mezclar tambien en discos, y que calidad esta sonando
+de verdad.
+
+## Al elegir una cancion (15-12-2026)
+
+Si eliges otra cancion mientras suena una (de la cola, de una lista, de la busqueda o con el boton
+*siguiente*), la que sonaba sigue y se funde con la nueva, igual que al final. Se puede apagar en el
+panel (*Tambien al elegir una cancion*).
+
+Como funciona:
+
+- **Reserva.** Mientras suena, se decodifica el tramo que viene (de lo que el reproductor ya bajo):
+  desde 1 s antes hasta el fundido + 14 s por delante, renovado cuando se queda corto.
+- **Sombra.** Esa reserva suena ya, en silencio y alineada muestra a muestra con el reproductor
+  (la misma alineacion que la del final, por la toma). Se tira con una pausa, un salto, un atasco o
+  un anuncio, y se vuelve a alinear al seguir. Si se separa de `currentTime`, tambien.
+- **El cambio.** YouTube Music cambia de cancion con `pause()` y, en la misma tarea,
+  `removeAttribute('src')` + `load()`. Ese par (no una pausa sola) dispara el cambio: se baja el
+  reproductor y se sube la sombra en la misma iteracion del grafo, y desde ahi todo es como al
+  final: cola, entrada de la nueva y fundido.
+
+Por que la sombra y no arrancar la reserva al cortar: MEDIDO, arrancarla en ese momento con la
+posicion calculada repetia entre 237 y 293 ms de audio, distinto cada vez. Mientras YouTube Music
+atiende el clic, `currentTime` se queda congelado hasta 0,4 s, y la cabeza real del grafo no se ve
+desde JS. Con la sombra, el empalme medido es de 0 ms de error en 15 de 15 cambios.
+
+No mezcla (corta como siempre): en pausa, en los primeros ~2 s de una cancion o tras un salto o
+una pausa (la sombra aun se alinea), durante un fundido (la que esta entrando se corta como antes),
+con otra velocidad o con un anuncio.
 
 ## Instalacion
 
@@ -29,6 +57,7 @@ bash mods/youtube-music/crossfade/sonda/copia.sh crear      # copia de Zen, perf
 bash mods/youtube-music/crossfade/sonda/copia.sh arrancar
 node mods/youtube-music/crossfade/sonda/casos.mjs           # las reglas, contra el reproductor real
 node mods/youtube-music/crossfade/sonda/vivo.mjs 1          # una mezcla completa
+node mods/youtube-music/crossfade/sonda/elegir.mjs          # mezclar al elegir: 12 casos
 ```
 
 La copia usa el puerto 9344: el 9333 puede estar ocupado por otra app de Chromium.

@@ -39,12 +39,13 @@
   // --- Ajustes ---------------------------------------------------------------
   const CLAVE = 'zen-mezcla';
   const Ajustes = {
-    v: { activa: true, fundido: L.fundidoDefecto, discos: false },
+    v: { activa: true, fundido: L.fundidoDefecto, discos: false, alElegir: true },
     cargar() {
       try {
         const g = JSON.parse(localStorage.getItem(CLAVE) || '{}');
         if (typeof g.activa === 'boolean') this.v.activa = g.activa;
         if (typeof g.discos === 'boolean') this.v.discos = g.discos;
+        if (typeof g.alElegir === 'boolean') this.v.alElegir = g.alElegir;
         const f = Number(g.fundido);
         if (f >= L.fundidoMin && f <= L.fundidoMax) this.v.fundido = f;
       } catch (e) { /* se queda con los valores por defecto */ }
@@ -286,6 +287,20 @@
   const Cola = {
     sinUltimos: 0,   // solo para pruebas: finge que el final no se ha bajado
 
+    // Decodifica de lo capturado el tramo [desde, hasta] de la cancion que suena.
+    async decodificar(desde, hasta, ct) {
+      const pista = Captura.actual(ct);
+      if (!pista) return { motivo: 'sin captura' };
+      const b = P.concatenar(pista.trozos);
+      let compensa = 0;
+      try { compensa = pista.sb.timestampOffset || 0; } catch (e) { /* sin offset */ }
+      const r = P.recortar(P.leerContenedor(b), b, desde - compensa, hasta - compensa);
+      if (!r) return { motivo: 'contenedor no reconocido', pista };
+      const pcm = await Grafo.ctx.decodeAudioData(r.bytes.buffer.slice(r.bytes.byteOffset, r.bytes.byteOffset + r.bytes.byteLength));
+      const base = r.base + compensa;
+      return { pcm, base, fin: base + pcm.duration, pista };
+    },
+
     async construir(desde, duracion, ct) {
       const pista = Captura.actual(ct);
       if (!pista) return { motivo: 'sin captura', pistas: Captura.pistas.length };
@@ -310,6 +325,363 @@
         pcm, base, fin, entera: fin >= duracion - 1.5, info,
         finMusica: base + P.finMusical(canales, pcm.sampleRate),
       };
+    },
+  };
+
+  // --- Alineacion ------------------------------------------------------------
+  // Lanza `pcm` por la rama de la cola y lo corrige hasta que va en fase, muestra
+  // a muestra, con lo que sale del reproductor. Lo mide por un mismo nodo (la
+  // toma): el arranque a ojo se va entre 12 y 84 ms y cambia de una vez a otra.
+  // Devuelve la fuente en fase y su ancla, o null si `sigue()` dice que ya no
+  // hace falta, o false si no se consigue.
+  const lanzarPcm = (pcm, cuando, desde) => {
+    const f = Grafo.ctx.createBufferSource();
+    f.buffer = pcm;
+    f.connect(Grafo.sonda);
+    f.connect(Grafo.gT);
+    f.start(cuando, Math.max(0, desde));
+    return f;
+  };
+
+  const alinearFuente = async ({ pcm, base, sigue, guardar, inicio, etiqueta }) => {
+    const c = Grafo.ctx;
+    const sr = c.sampleRate;
+    const v = Rep.video();
+    Grafo.abrirToma();
+    let cuando = c.currentTime + 0.1;
+    let desde = inicio ? inicio(cuando) : v.currentTime + 0.1 - base;
+    let fuente = lanzarPcm(pcm, cuando, desde);
+    guardar(fuente);
+
+    for (let intento = 0; intento < 6; intento++) {
+      // Se mide solo lo que llego despues de arrancar esta fuente: un bloque de
+      // la anterior baja la correlacion y parece un fallo.
+      Grafo.bloques = [];
+      await esperar(350);
+      for (let i = 0; i < 12 && Grafo.bloques.length < 8; i++) await esperar(50);
+      if (!sigue()) return null;
+      if (Grafo.bloques.length < 8) continue;
+      const { rep, cola } = Grafo.leerToma(8);
+      const d = P.desfase(cola, rep, 7200);
+      nota(etiqueta, { intento, muestras: d.l, c: Number(d.c.toFixed(5)) });
+      if (d.c < L.correlacionMinima) continue;
+      if (d.l === 0) {
+        return { fuente, cuando, desde, ganancia: P.rms(rep) / (P.rms(cola) + 1e-9) };
+      }
+      const nueva = c.currentTime + 0.1;
+      const pos = desde + (nueva - cuando) - d.l / sr;
+      const otra = lanzarPcm(pcm, nueva, pos);
+      fuente.stop(nueva);
+      guardar(otra);
+      fuente = otra;
+      cuando = nueva;
+      desde = pos;
+      await esperar(150);
+    }
+    return false;
+  };
+
+  const parar = (f) => {
+    if (!f) return;
+    try { f.stop(); } catch (e) { /* no habia arrancado */ }
+    try { f.disconnect(); } catch (e) { /* ya */ }
+  };
+
+  // --- Reserva ---------------------------------------------------------------
+  // Para mezclar al elegir otra cancion: un tramo ya decodificado de lo que viene
+  // en la que suena, de lo que el reproductor ya bajo.
+  const Reserva = {
+    r: null,
+    ocupada: false,
+    ultima: 0,
+    fallos: '',
+
+    limpiar() { this.r = null; },
+
+    vigente(id, ct) {
+      const r = this.r;
+      if (!r) return false;
+      try { if (r.pista.ms.readyState === 'closed') return false; } catch (e) { return false; }
+      return P.reservaVigente(r, { id, ahora: ct, fundido: Ajustes.v.fundido });
+    },
+
+    mantener(id, ct, dur) {
+      if (this.ocupada || !Grafo.listo() || this.vigente(id, ct)) return;
+      const ahora = performance.now();
+      if (ahora - this.ultima < L.reservaCada * 1000) return;
+      this.ultima = ahora;
+      this.ocupada = true;
+      const { desde, hasta } = P.ventanaDeReserva({ ahora: ct, fundido: Ajustes.v.fundido });
+      Cola.decodificar(desde, Math.min(hasta, dur), ct).then((x) => {
+        if (!x.pcm) {
+          if (this.fallos !== x.motivo) nota('reserva', { motivo: x.motivo, ct: Number(ct.toFixed(1)) });
+          this.fallos = x.motivo;
+          return;
+        }
+        this.fallos = '';
+        this.r = {
+          id, pcm: x.pcm, base: x.base, fin: x.fin, final: x.fin >= dur - 1.5, pista: x.pista, lkfs: Rep.lkfs(),
+          mono: Empalme.activo ? Empalme.mono(x.pcm) : null,
+        };
+      }).catch((e) => {
+        const m = String(e);
+        if (this.fallos !== m) nota('reserva', { motivo: 'decodificacion', m });
+        this.fallos = m;
+      }).finally(() => { this.ocupada = false; });
+    },
+  };
+
+  // --- Sombra ----------------------------------------------------------------
+  // La reserva sonando ya, en silencio y en fase con el reproductor. Cuando se
+  // elige otra cancion no hay manera de saber desde JS en que muestra exacta
+  // corta el reproductor: MEDIDO el 15-12-2026, arrancar la reserva en ese
+  // momento con la posicion calculada se iba entre 237 y 293 ms (repetia audio),
+  // y cambiaba de una vez a otra. Con la sombra ya en fase solo se cambian las
+  // ganancias, y el empalme sale a la muestra.
+  const Sombra = {
+    fuente: null,
+    prueba: null,
+    ancla: null,
+    r: null,
+    ganancia: 1,
+    volumen: 1,
+    alineando: false,
+    gen: 0,
+    proxima: 0,
+    deriva: 0,
+
+    parar(motivo) {
+      this.gen++;
+      const habia = !!this.fuente;
+      parar(this.fuente);
+      parar(this.prueba);
+      this.fuente = null;
+      this.prueba = null;
+      this.ancla = null;
+      this.r = null;
+      this.alineando = false;
+      this.deriva = 0;
+      if (!Empalme.activo && ['reposo', 'armada'].includes(D.fase)) Grafo.cerrarToma();
+      if (habia && motivo) nota('sombra', { parada: motivo });
+    },
+
+    // Se la queda el director: deja de ser de la sombra, sin pararla.
+    soltar() {
+      const f = this.fuente;
+      parar(this.prueba);
+      this.prueba = null;
+      this.gen++;
+      this.fuente = null;
+      this.ancla = null;
+      this.r = null;
+      this.alineando = false;
+      return f;
+    },
+
+    // Por donde va la sombra (en tiempo de la cancion) en el instante g del contexto.
+    posicion(g) {
+      return this.ancla ? this.r.base + this.ancla.desde + (g - this.ancla.cuando) : NaN;
+    },
+
+    lista() {
+      if (!this.fuente || !this.ancla || !this.r) return false;
+      try { if (this.r.pista.ms.readyState === 'closed') return false; } catch (e) { return false; }
+      return this.r.fin - this.posicion(Grafo.ctx.currentTime) >= L.reservaMinima;
+    },
+
+    mantener(id, est) {
+      if (this.alineando) return;
+      const c = Grafo.ctx;
+      if (this.lista()) {
+        // El reproductor se puede atascar un momento sin que se vea en el estado:
+        // si la sombra se separa de lo que dice currentTime, se vuelve a alinear.
+        const dif = this.posicion(c.currentTime) - est;
+        this.deriva = Math.abs(dif) > L.derivaMaxima ? this.deriva + 1 : 0;
+        if (this.deriva >= 3) { nota('sombra', { deriva: Number(dif.toFixed(3)) }); this.parar(); return; }
+      }
+      const r = Reserva.r;
+      if (!r || r.id !== id || (this.r === r && this.lista())) return;
+      if (performance.now() < this.proxima) return;
+      // Si la que hay aun da para un fundido, solo se cambia por una reserva que
+      // llegue bastante mas lejos: cada cambio es una alineacion.
+      if (this.lista() && r.fin - this.r.fin < L.reservaMejora
+        && this.r.fin - this.posicion(c.currentTime) > Ajustes.v.fundido + L.margenCarga + L.esperaEntrada) return;
+      // Con una sombra en fase, la nueva arranca ya donde toca y la alineacion
+      // solo lo confirma.
+      const previa = this.lista() ? this : null;
+      const gen = ++this.gen;
+      this.alineando = true;
+      if (this.fuente) { try { this.fuente.disconnect(Grafo.sonda); } catch (e) { /* ya */ } }
+      alinearFuente({
+        pcm: r.pcm,
+        base: r.base,
+        etiqueta: 'sombra',
+        sigue: () => gen === this.gen && ['reposo', 'armada'].includes(D.fase) && Reserva.r === r,
+        guardar: (f) => { this.prueba = f; },
+        inicio: previa ? (cuando) => previa.posicion(cuando) - r.base : null,
+      }).then((x) => {
+        if (gen !== this.gen) { if (x) parar(x.fuente); return; }
+        this.alineando = false;
+        if (!x) {
+          parar(this.prueba);
+          this.prueba = null;
+          if (x === false) nota('sombra', { motivo: 'sin fase' });
+          this.proxima = performance.now() + 2000;
+          if (!Empalme.activo) Grafo.cerrarToma();
+          return;
+        }
+        parar(this.fuente);
+        // Fuera de la toma: la toma queda libre para la siguiente alineacion.
+        try { x.fuente.disconnect(Grafo.sonda); } catch (e) { /* ya */ }
+        this.fuente = x.fuente;
+        this.prueba = null;
+        this.ancla = { cuando: x.cuando, desde: x.desde };
+        this.r = r;
+        this.ganancia = x.ganancia;
+        this.volumen = D.volumen();
+        this.deriva = 0;
+        if (!Empalme.activo) Grafo.cerrarToma();
+        nota('sombra', { lista: Number(this.posicion(Grafo.ctx.currentTime).toFixed(2)), hasta: Number(r.fin.toFixed(2)), ganancia: Number(x.ganancia.toFixed(4)), volumen: Number(this.volumen.toFixed(3)) });
+      }).catch((e) => {
+        if (gen === this.gen) { this.parar('error: ' + e); this.proxima = performance.now() + 2000; }
+      });
+    },
+  };
+
+  // --- Cambio -----------------------------------------------------------------
+  // Como cambia YouTube Music de cancion cuando se elige otra (MEDIDO el
+  // 15-12-2026 en Zen 1.26b): pause() sobre el video que sonaba y, en la misma
+  // tarea, removeAttribute('src') y load(). Una pausa del usuario no va seguida
+  // de nada de eso, asi que solo el par cuenta como cambio.
+  const Cambio = {
+    foto: null,
+
+    instalar() {
+      const H = HTMLMediaElement.prototype;
+      const pausar = H.pause;
+      const cargar = H.load;
+      const quitar = Element.prototype.removeAttribute;
+      const src = Object.getOwnPropertyDescriptor(H, 'src');
+      const self = this;
+      const seguro = (fn) => { try { fn(); } catch (e) { nota('error', { en: 'cambio', m: String(e) }); } };
+
+      H.pause = function () {
+        seguro(() => self.antesDePausar(this));
+        return pausar.apply(this, arguments);
+      };
+      H.load = function () {
+        seguro(() => self.alSoltar(this));
+        return cargar.apply(this, arguments);
+      };
+      H.removeAttribute = function (nombre) {
+        if (String(nombre).toLowerCase() === 'src') seguro(() => self.alSoltar(this));
+        return quitar.apply(this, arguments);
+      };
+      if (src && src.set) {
+        Object.defineProperty(H, 'src', {
+          configurable: true,
+          enumerable: src.enumerable,
+          get() { return src.get.call(this); },
+          set(x) { seguro(() => self.alSoltar(this)); return src.set.call(this, x); },
+        });
+      }
+    },
+
+    antesDePausar(v) {
+      if (v.paused || v.ended || v !== Grafo.video) return;
+      const en = performance.now();
+      const muestras = P.anotarMuestra(D.muestras, { ct: v.currentTime, en });
+      this.foto = { v, ct: P.posicionEstimada(muestras, en), leido: v.currentTime, en, volumen: D.volumen(), src: v.src };
+    },
+
+    alSoltar(v) {
+      const f = this.foto;
+      this.foto = null;
+      if (!f || f.v !== v || performance.now() - f.en > 50) return;
+      D.alElegir(f);
+    },
+  };
+
+  // --- Empalme (solo pruebas) ---------------------------------------------------
+  // Mide el empalme al elegir. En la toma, el reproductor (canal 0) se calla en la
+  // muestra k y la cola (canal 1) entra en la j. Se busca en el PCM de la reserva
+  // por donde iba cada una en ese instante. Error positivo: la cola se salto
+  // audio; negativo: lo repitio.
+  const Empalme = {
+    activo: false,
+    medidas: [],
+
+    preparar() {
+      if (this.activo && Grafo.listo() && D.fase === 'reposo') Grafo.abrirToma();
+    },
+
+    // Una copia en mono: una vez asignado a una fuente, el AudioBuffer se queda
+    // sin datos legibles en Gecko.
+    mono(pcm) {
+      const a = pcm.getChannelData(0);
+      const b = pcm.numberOfChannels > 1 ? pcm.getChannelData(1) : a;
+      const m = new Float32Array(a.length);
+      for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2;
+      return m;
+    },
+
+    marcar(r, esperado, fuente) {
+      if (!this.activo || !Grafo.tomaActiva || !r.mono) return;
+      // La sombra no pasa por la toma: se le vuelve a conectar para verla entrar.
+      try { fuente.connect(Grafo.sonda); } catch (e) { /* ya */ }
+      const sr = Grafo.ctx.sampleRate;
+      setTimeout(() => {
+        try { this.medir(r.mono, esperado, sr); } catch (e) { this.medidas.push({ error: String(e) }); }
+      }, 700);
+    },
+
+    buscar(trozo, mono, centro, radio) {
+      let mejor = -2;
+      let pos = 0;
+      const prueba = (o) => {
+        if (o < 0 || o + trozo.length > mono.length) return;
+        let s = 0; let x = 0; let y = 0;
+        for (let i = 0; i < trozo.length; i += 4) { const u = trozo[i]; const w = mono[o + i]; s += u * w; x += u * u; y += w * w; }
+        const c = s / Math.sqrt(x * y + 1e-12);
+        if (c > mejor) { mejor = c; pos = o; }
+      };
+      for (let o = centro - radio; o <= centro + radio; o += 8) prueba(o);
+      const grueso = pos;
+      for (let o = grueso - 8; o <= grueso + 8; o++) prueba(o);
+      return { pos, c: mejor };
+    },
+
+    medir(mono, esperado, sr) {
+      const { rep, cola } = Grafo.leerToma(Math.min(Grafo.bloques.length, 48));
+      // k: el primer silencio de mas de 100 ms tras haber sonado (la nueva puede
+      // entrar despues y no debe confundirse con la vieja).
+      let k = -1;
+      let sono = false;
+      let racha = 0;
+      const corto = Math.round(sr * 0.1);
+      for (let i = 0; i < rep.length; i++) {
+        if (Math.abs(rep[i]) > 1e-4) { sono = true; racha = 0; continue; }
+        if (sono && ++racha >= corto) { k = i - racha + 1; break; }
+      }
+      const j = cola.findIndex((x) => Math.abs(x) > 1e-4);
+      const m = Math.round(sr * 0.3);
+      if (k < m || j < 0 || j + m > cola.length) { this.medidas.push({ sinDatos: true, k, j }); return; }
+      const radio = Math.round(sr * 0.6);
+      const centro = Math.round(esperado * sr);
+      const a = this.buscar(rep.subarray(k - m, k), mono, centro - m, radio);
+      const b = this.buscar(cola.subarray(j, j + m), mono, centro + (j - k), radio);
+      const repEnK = a.pos + m;
+      const colaEnK = b.pos + (k - j);
+      // Lo que se oye justo antes y justo despues del corte (10 ms a cada lado).
+      const diez = Math.round(sr * 0.01);
+      this.medidas.push({
+        errorMs: Number(((colaEnK - repEnK) / sr * 1000).toFixed(2)),
+        cRep: Number(a.c.toFixed(4)),
+        cCola: Number(b.c.toFixed(4)),
+        huecoMs: Number(((j - k) / sr * 1000).toFixed(2)),
+        rmsAntes: Number(P.rms(rep.subarray(k - diez, k)).toFixed(4)),
+        rmsDespues: Number(P.rms(cola.subarray(k, k + diez)).toFixed(4)),
+      });
     },
   };
 
@@ -417,47 +789,71 @@
     // Mide el desfase real por un mismo nodo y corrige hasta dejarlo en cero. El
     // arranque a ojo se va entre 12 y 84 ms y cambia de una vez a otra.
     async alinear() {
-      const c = Grafo.ctx;
-      const sr = c.sampleRate;
-      const v = Rep.video();
       const p = this.plan;
-      Grafo.abrirToma();
-      let cuando = c.currentTime + 0.1;
-      let desde = v.currentTime + 0.1 - p.base;
-      let fuente = this.lanzar(cuando, desde);
-      p.fuentePrueba = fuente;
+      const x = await alinearFuente({
+        pcm: p.pcm,
+        base: p.base,
+        etiqueta: 'alineacion',
+        sigue: () => this.fase === 'alineando' && this.plan === p,
+        guardar: (f) => { p.fuentePrueba = f; },
+      });
+      if (x === null) return;
+      if (!x) { this.rescate('alineacion inestable'); return; }
+      p.ganancia = x.ganancia;
+      p.ancla = { cuando: x.cuando, desde: x.desde };
+      p.fuente = x.fuente;
+      p.fuentePrueba = null;
+      p.volumen0 = this.volumen();
+      this.fase = 'alineada';
+    },
 
-      for (let intento = 0; intento < 6; intento++) {
-        // Se mide solo lo que llego despues de arrancar esta fuente: un bloque de
-        // la anterior baja la correlacion y parece un fallo.
-        Grafo.bloques = [];
-        await esperar(350);
-        for (let i = 0; i < 12 && Grafo.bloques.length < 8; i++) await esperar(50);
-        if (this.fase !== 'alineando') return;
-        if (Grafo.bloques.length < 8) continue;
-        const { rep, cola } = Grafo.leerToma(8);
-        const d = P.desfase(cola, rep, 7200);
-        nota('alineacion', { intento, muestras: d.l, c: Number(d.c.toFixed(5)) });
-        if (d.c < L.correlacionMinima) continue;
-        if (d.l === 0) {
-          p.ganancia = P.rms(rep) / (P.rms(cola) + 1e-9);
-          p.ancla = { cuando, desde };
-          p.fuente = fuente;
-          p.fuentePrueba = null;
-          this.fase = 'alineada';
-          return;
-        }
-        const nueva = c.currentTime + 0.1;
-        const pos = desde + (nueva - cuando) - d.l / sr;
-        const otra = this.lanzar(nueva, pos);
-        fuente.stop(nueva);
-        p.fuentePrueba = otra;
-        fuente = otra;
-        cuando = nueva;
-        desde = pos;
-        await esperar(150);
+    // Se eligio otra cancion mientras esta sonaba. La que se va sigue por la
+    // rama de la cola desde la muestra exacta en que la corto el reproductor (ya
+    // iba en fase, en silencio), y desde ahi todo es como al final: cola,
+    // entrada de la nueva y fundido.
+    alElegir(f) {
+      if (!['reposo', 'preparando', 'armada', 'alineando', 'alineada'].includes(this.fase)) return;
+      if (!Grafo.listo()) return;
+      const motivo = P.motivoParaNoMezclarAlElegir({
+        activa: Ajustes.v.activa, alElegir: Ajustes.v.alElegir, anuncio: Rep.anuncio(), velocidad: f.v.playbackRate,
+      });
+      if (motivo) { nota('al elegir', { motivo }); return; }
+      const c = Grafo.ctx;
+      const t = c.currentTime;
+      let plan;
+      if (this.fase === 'alineada' && this.plan && this.plan.fuente) {
+        // Ya estaba en fase para el final: vale tal cual.
+        plan = this.plan;
+        plan.ganancia *= plan.volumen0 ? f.volumen / plan.volumen0 : 1;
+      } else if (Sombra.lista()) {
+        const r = Sombra.r;
+        const g = Sombra.volumen > 0.001 ? Sombra.ganancia * (f.volumen / Sombra.volumen) : f.volumen;
+        Empalme.marcar(r, Sombra.posicion(t) - r.base, Sombra.fuente);
+        const ancla = Sombra.ancla;
+        const fuente = Sombra.soltar();
+        if (this.plan) this.limpiarPlan();
+        plan = { id: r.id, pcm: r.pcm, base: r.base, lkfs: r.lkfs, ganancia: g, ancla, fuente, fuentePrueba: null };
+      } else {
+        nota('al elegir', { motivo: Sombra.alineando ? 'sombra alineandose' : 'sin sombra', ct: Number(f.ct.toFixed(2)) });
+        return;
       }
-      this.rescate('alineacion inestable');
+      this.plan = plan;
+      const p = plan;
+      p.manual = true;
+      p.srcVieja = f.src;
+      this.quitarEventos();
+      // En la misma iteracion del grafo en que calla el reproductor: la nueva
+      // entrara por gM y queda en silencio hasta el fundido.
+      Grafo.gM.gain.setValueAtTime(0, t);
+      Grafo.gT.gain.setValueAtTime(p.ganancia, t);
+      p.volumen = f.volumen;
+      p.tRelevo = t;
+      p.finCola = p.ancla.cuando + (p.pcm.duration - p.ancla.desde);
+      p.pedido = performance.now();
+      this.motivo = '';
+      this.fase = 'cola';
+      if (!Empalme.activo) Grafo.cerrarToma();
+      nota('al elegir', { ct: Number(f.ct.toFixed(3)), ganancia: Number(p.ganancia.toFixed(4)), restaCola: Number((p.finCola - t).toFixed(2)) });
     },
 
     relevo() {
@@ -550,6 +946,10 @@
     },
 
     // Un salto de posicion se ve como un reloj que no cuadra con el tiempo real.
+    // Las ultimas lecturas de currentTime, para saber donde va la cancion
+    // aunque el hilo principal se atasque (ver P.posicionEstimada).
+    muestras: [],
+
     saltoDePosicion(ct) {
       const ahora = performance.now();
       const dt = (ahora - this.ultimoReloj) / 1000;
@@ -592,7 +992,21 @@
       const ct = v.currentTime;
       const dur = v.duration;
       const salto = this.saltoDePosicion(ct);
+      if (v.paused || v.playbackRate !== 1 || salto) this.muestras = [];
+      else this.muestras = P.anotarMuestra(this.muestras, { ct, en: performance.now() });
       if (id !== this.idActual) { this.idActual = id; this.idDescartado = ''; this.motivo = ''; }
+      // Mezclar al elegir: la reserva y su sombra en fase, mientras suena de
+      // forma continua. Una pausa, un salto o un atasco las tiran.
+      const parada = !['reposo', 'armada'].includes(this.fase) ? 'fase'
+        : v.paused ? 'pausa' : salto ? 'salto' : v.readyState < 3 ? 'atasco'
+          : P.motivoParaNoMezclarAlElegir({ activa: Ajustes.v.activa, alElegir: Ajustes.v.alElegir, anuncio: Rep.anuncio(), velocidad: v.playbackRate });
+      if (parada) {
+        if (Sombra.fuente || Sombra.alineando) Sombra.parar(parada);
+      } else {
+        Reserva.mantener(id, ct, dur);
+        Sombra.mantener(id, P.posicionEstimada(this.muestras, performance.now()));
+        Empalme.preparar();
+      }
 
       switch (this.fase) {
         case 'reposo': {
@@ -625,6 +1039,8 @@
             return;
           }
           if (this.fase === 'armada' && ct >= p.relevo - L.alineacion) {
+            // La toma pasa a ser del final.
+            Sombra.parar('final');
             this.fase = 'alineando';
             this.alinear().catch((e) => this.rescate('alineacion: ' + e));
           }
@@ -637,7 +1053,10 @@
           this.seguirVolumen();
           const t = Grafo.ctx.currentTime;
           if (t > p.finCola + 0.2) { this.terminar(); return; }
-          if (!p.pedido || id === p.id) return;
+          if (!p.pedido) return;
+          // Tras elegir a mano, la nueva se reconoce por el src: el id del
+          // reproductor puede cambiar antes de que corte la vieja.
+          if (p.manual ? !v.src || v.src === p.srcVieja : id === p.id) return;
           if (Rep.anuncio()) { this.cortar('anuncio'); return; }
           if (ct > 0.02 && !v.paused && v.readyState >= 3) {
             p.entrada = t;
@@ -778,6 +1197,10 @@
       caja.appendChild(r);
       g1.appendChild(caja);
 
+      g1.appendChild(this.fila(this.crear('span', null, tr('Also when you pick a song', 'También al elegir una canción')), this.casilla(Ajustes.v.alElegir, (x) => {
+        Ajustes.v.alElegir = x; Ajustes.guardar(); if (!x) Reserva.limpiar(); this.pintar();
+      })));
+
       g1.appendChild(this.fila(this.crear('span', null, tr('Also on full albums', 'Mezclar también en discos')), this.casilla(Ajustes.v.discos, (x) => {
         Ajustes.v.discos = x; Ajustes.guardar(); this.pintar();
       })));
@@ -871,6 +1294,7 @@
   // --- Arranque --------------------------------------------------------------
   Ajustes.cargar();
   Captura.instalar();
+  Cambio.instalar();
 
   const paso = () => {
     try { D.tick(); } catch (e) { D.rescate('tick: ' + e); }
@@ -900,6 +1324,12 @@
     }),
     registro: () => registro.slice(),
     simularSinFinal: (s) => { Cola.sinUltimos = Number(s) || 0; },
+    reserva: () => (Reserva.r ? { id: Reserva.r.id, base: Reserva.r.base, fin: Number(Reserva.r.fin.toFixed(2)), final: Reserva.r.final } : null),
+    sombra: () => ({ lista: Sombra.lista(), alineando: Sombra.alineando, ganancia: Sombra.ganancia, volumen: Sombra.volumen,
+      pos: Sombra.lista() ? Number(Sombra.posicion(Grafo.ctx.currentTime).toFixed(3)) : null }),
+    // Solo para pruebas: deja la toma abierta y mide cada empalme al elegir.
+    medirEmpalmes: (x) => { Empalme.activo = !!x; if (!x && D.fase === 'reposo' && Grafo.fuente) Grafo.cerrarToma(); },
+    empalmes: () => Empalme.medidas.slice(),
   });
   nota('arranque');
 })();

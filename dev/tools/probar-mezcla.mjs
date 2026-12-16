@@ -213,6 +213,51 @@ prueba('desfase: dos senales sin relacion dan correlacion baja', () => {
   if (P.desfase(a, b, 7200).c > 0.5) throw new Error('correlacion alta');
 });
 
+// --- Al elegir otra cancion --------------------------------------------------
+const elegir = { activa: true, alElegir: true, anuncio: false, velocidad: 1 };
+prueba('al elegir: sin motivo, se mezcla', () => igual(P.motivoParaNoMezclarAlElegir(elegir), null));
+prueba('al elegir: apagada del todo gana', () => igual(P.motivoParaNoMezclarAlElegir({ ...elegir, activa: false, alElegir: false }), 'apagada'));
+prueba('al elegir: su interruptor', () => igual(P.motivoParaNoMezclarAlElegir({ ...elegir, alElegir: false }), 'al elegir apagada'));
+prueba('al elegir: anuncio y velocidad', () => {
+  igual(P.motivoParaNoMezclarAlElegir({ ...elegir, anuncio: true }), 'anuncio');
+  igual(P.motivoParaNoMezclarAlElegir({ ...elegir, velocidad: 2 }), 'velocidad');
+});
+prueba('al elegir: no cuentan las reglas del final (duracion, discos, repetir una)', () => {
+  igual(P.motivoParaNoMezclarAlElegir({ ...elegir, duracion: 20, enDisco: true, repetirUna: true }), null);
+});
+prueba('reserva: ventana alrededor de lo que suena', () => {
+  const w = P.ventanaDeReserva({ ahora: 30, fundido: 8 });
+  igual(w.desde, 29); igual(w.hasta, 30 + 8 + P.LIMITES.reservaDelante);
+  igual(P.ventanaDeReserva({ ahora: 0.4, fundido: 8 }).desde, 0);
+});
+prueba('reserva: vigente solo si cubre y le queda pista', () => {
+  const r = { id: 'a', base: 20, fin: 50, final: false };
+  igual(P.reservaVigente(r, { id: 'a', ahora: 25, fundido: 8 }), true);
+  igual(P.reservaVigente(r, { id: 'b', ahora: 25, fundido: 8 }), false, 'otra cancion');
+  igual(P.reservaVigente(r, { id: 'a', ahora: 19, fundido: 8 }), false, 'salto atras');
+  igual(P.reservaVigente(r, { id: 'a', ahora: 40, fundido: 8 }), false, 'se acaba');
+  igual(P.reservaVigente({ ...r, final: true }, { id: 'a', ahora: 49, fundido: 8 }), true, 'ya llega al final');
+  igual(P.reservaVigente(null, { id: 'a', ahora: 25, fundido: 8 }), false);
+});
+prueba('posicion: una lectura congelada no manda', () => {
+  // A los 1000 ms iba por 10 s; a los 1300 ms currentTime aun dice 10,05.
+  const m = [{ ct: 10, en: 1000 }, { ct: 10.05, en: 1300 }];
+  cerca(P.posicionEstimada(m, 1400), 10.4, 1e-9);
+});
+prueba('posicion: un salto atras descarta lo anterior', () => {
+  let m = [];
+  m = P.anotarMuestra(m, { ct: 50, en: 0 });
+  m = P.anotarMuestra(m, { ct: 50.1, en: 100 });
+  m = P.anotarMuestra(m, { ct: 10, en: 200 });
+  igual(m.length, 1);
+  cerca(P.posicionEstimada(m, 300), 10.1, 1e-9);
+});
+prueba('posicion: solo cuentan los ultimos 2 s', () => {
+  let m = [];
+  for (let t = 0; t <= 5000; t += 100) m = P.anotarMuestra(m, { ct: t / 1000, en: t });
+  igual(m[0].en, 3000);
+});
+
 // --- Lo que suena ----------------------------------------------------------
 prueba('formato: Opus 251 no esta al maximo', () => {
   const f = P.describirFormato({ codecs: 'av01.0.01M.08 (396) / opus (251)', itag: 251 });
