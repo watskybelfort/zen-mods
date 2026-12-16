@@ -1,7 +1,10 @@
-/* Zen Remoto: la pagina del movil.
- * Geist (OFL, autoalojada), un solo acento (el rosa de Zen Mezcla), oscuro por
- * defecto como la app de YouTube Music y claro si el sistema lo pide. Radios: 12
- * para portadas y tarjetas, pastilla para botones y chips.
+/* Zen Remoto: la pagina del movil, con el lenguaje de iOS (15-12-2026).
+ *
+ * Letra: la del sistema en el iPhone (SF Pro, -apple-system) y Geist, autoalojada,
+ * en lo demas. Colores del sistema de iOS: negro puro y grises agrupados en oscuro,
+ * blanco y gris de grupo en claro, separadores de 0,5 px y el rosa del sistema como
+ * acento (el de Zen Mezcla). Materiales: barras y hojas translucidas con desenfoque.
+ * Curva de iOS para hojas y paneles: cubic-bezier(0.32, 0.72, 0, 1).
  */
 @font-face {
   font-family: "Geist";
@@ -12,387 +15,514 @@
 }
 
 :root {
-  --fondo: #141416;
-  --superficie: #1f1f23;
-  --superficie-2: #2a2a2f;
-  --texto: #f4f4f5;
-  --suave: #a1a1aa;
-  --linea: rgb(255 255 255 / 0.08);
-  --acento: #ff5c7a;
-  --sobre-acento: #1a0a0e;
-  --error: #ffb4a8;
-  --aviso: #ffc46b;
+  --fondo: #000;
+  --superficie: #1c1c1e;
+  --superficie-2: #2c2c2e;
+  --relleno: rgb(118 118 128 / 0.24);
+  --relleno-2: rgb(118 118 128 / 0.16);
+  --texto: #fff;
+  --suave: rgb(235 235 245 / 0.6);
+  --tenue: rgb(235 235 245 / 0.3);
+  --linea: rgb(84 84 88 / 0.65);
+  --acento: #ff375f;
+  --sobre-acento: #fff;
+  --error: #ff453a;
+  --aviso: #ffd60a;
+  --material: rgb(22 22 24 / 0.84);
+  --material-fuerte: rgb(40 40 43 / 0.94);
+  --pulsado: rgb(255 255 255 / 0.08);
   --radio: 12px;
   --pastilla: 999px;
-  --barra: 64px;
-  --sombra: 0 12px 32px rgb(0 0 0 / 0.45);
+  --barra: 50px;
+  --nav: 44px;
+  --sombra: 0 10px 30px rgb(0 0 0 / 0.5);
+  --curva: cubic-bezier(0.32, 0.72, 0, 1);
+  --muelle: cubic-bezier(0.34, 1.36, 0.64, 1);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --fondo: #f6f6f7;
-    --superficie: #ffffff;
-    --superficie-2: #ececef;
-    --texto: #18181b;
-    --suave: #5f5f67;
-    --linea: rgb(0 0 0 / 0.08);
-    --acento: #d6335a;
-    --sobre-acento: #ffffff;
-    --error: #b42318;
-    --aviso: #9a5b00;
-    --sombra: 0 12px 32px rgb(24 24 27 / 0.16);
+    --fondo: #fff;
+    --superficie: #f2f2f7;
+    --superficie-2: #e5e5ea;
+    --relleno: rgb(118 118 128 / 0.12);
+    --relleno-2: rgb(118 118 128 / 0.08);
+    --texto: #000;
+    --suave: rgb(60 60 67 / 0.6);
+    --tenue: rgb(60 60 67 / 0.3);
+    --linea: rgb(60 60 67 / 0.29);
+    --acento: #ff2d55;
+    --error: #ff3b30;
+    --aviso: #b25000;
+    --material: rgb(249 249 249 / 0.86);
+    --material-fuerte: rgb(246 246 248 / 0.95);
+    --pulsado: rgb(0 0 0 / 0.06);
+    --sombra: 0 10px 30px rgb(0 0 0 / 0.14);
     color-scheme: light;
   }
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* El html tambien lleva el fondo: es lo que se ve al estirar la pagina en iOS. */
+html { background: var(--fondo); }
 body {
-  font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
-  line-height: 1.4;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--texto);
   background: var(--fondo);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
   overscroll-behavior-y: none;
 }
-button, input { font: inherit; color: inherit; }
+input { -webkit-user-select: text; user-select: text; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
-img { display: block; }
+img { display: block; -webkit-user-drag: none; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
 .suave { color: var(--suave); }
 .cifra { font-variant-numeric: tabular-nums; }
-.error { color: var(--error); font-size: 14px; min-height: 1.4em; }
-.aviso { color: var(--aviso); font-size: 14px; }
+.error { color: var(--error); font-size: 15px; min-height: 1.3em; text-align: center; }
+.aviso { color: var(--aviso); font-size: 15px; }
 
-/* --- Sonando: la hoja --------------------------------------------------------
-   Sube desde la mini barra y tapa todo, pestanas incluidas, como en la app de
-   YouTube Music. Se baja con la flecha o deslizandola hacia abajo; mientras el
-   dedo arrastra, `arrastrando` quita la transicion y la sigue al pixel. */
+/* --- Botones ----------------------------------------------------------------
+   Como en iOS: lo que se pulsa se atenua (no encoge), al soltar vuelve suave. */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radio);
+  background: var(--relleno); color: var(--acento); font-size: 17px; font-weight: 600; white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+.boton.primario { background: var(--acento); color: var(--sobre-acento); }
+.boton svg { width: 18px; height: 18px; fill: currentColor; }
+.boton:active { opacity: 0.55; transition: none; }
+.boton:disabled { opacity: 0.4; }
+.icono-boton {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--texto);
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.icono-boton svg { width: 24px; height: 24px; fill: currentColor; }
+.icono-boton.grande svg { width: 38px; height: 38px; }
+.icono-boton:active { opacity: 0.35; transition: none; }
+.icono-boton[aria-pressed="true"] { color: var(--acento); }
+.icono-boton:disabled { opacity: 0.3; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* --- Emparejar -------------------------------------------------------------- */
+.emparejar {
+  min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 14px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  max-width: 440px; margin: 0 auto; text-align: center;
+  /* Sin esto la columna crece hasta el ancho intrinseco del input (632 px medidos
+     a 390 de pantalla) y la pagina se sale por la derecha. */
+  grid-template-columns: minmax(0, 1fr);
+}
+.emparejar::before {
+  content: ''; width: 88px; height: 88px; margin-bottom: 8px; border-radius: 20px;
+  background: url("/icono.png") center / cover; box-shadow: var(--sombra);
+}
+.emparejar h1 { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.emparejar > p { font-size: 17px; line-height: 1.4; }
+.emparejar form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; margin-top: 18px; }
+.emparejar label { font-size: 13px; font-weight: 400; color: var(--suave); text-transform: uppercase; letter-spacing: 0.02em; text-align: left; padding-left: 16px; }
+#codigo {
+  width: 100%; min-width: 0; height: 64px; padding: 0 16px; border: 0; border-radius: var(--radio);
+  background: var(--superficie); font-size: 32px; font-weight: 600; letter-spacing: 0.24em;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+#codigo::placeholder { color: var(--tenue); }
+#codigo:focus { outline: 2px solid var(--acento); outline-offset: 0; }
+.emparejar .boton { min-height: 50px; border-radius: 14px; }
+
+/* --- Cargando ---------------------------------------------------------------- */
+.cargando {
+  min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 10px;
+  padding: 24px; text-align: center;
+}
+.cargando p:first-child { font-size: 20px; font-weight: 600; }
+.cargando .boton { text-decoration: none; margin-top: 10px; }
+
+/* --- Estructura ---------------------------------------------------------------
+   La barra de navegacion de iOS: transparente arriba del todo y, en cuanto el
+   titulo grande se va por debajo, material con su linea y el titulo pequeno
+   centrado (body.con-barra lo pone app.js). */
+#app { min-height: 100dvh; }
+.cabecera {
+  position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; align-items: center;
+  height: calc(var(--nav) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0;
+  background: transparent; border-bottom: 0.5px solid transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.con-barra .cabecera {
+  background: var(--material);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  border-bottom-color: var(--linea);
+}
+.cabecera #atras { grid-column: 1; justify-self: start; width: auto; padding: 0 8px 0 0; color: var(--acento); }
+.cabecera #atras svg { width: 26px; height: 26px; }
+.cabecera h1 {
+  grid-column: 2; text-align: center; font-size: 17px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.con-barra .cabecera h1, .titulo-en-barra .cabecera h1 { opacity: 1; }
+.titulo-grande {
+  font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em;
+  padding: 2px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.contenido {
+  padding: 0 16px calc(var(--barra) + 96px + env(safe-area-inset-bottom));
+  max-width: 720px; margin: 0 auto;
+}
+
+/* La barra de pestanas de iOS: material, linea fina arriba, el acento en la elegida. */
+.pestanas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  height: calc(var(--barra) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--material);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  border-top: 0.5px solid var(--linea);
+}
+.pestanas button {
+  display: grid; justify-items: center; align-content: center; gap: 3px; padding-top: 2px;
+  border: 0; background: none; color: rgb(153 153 153); font-size: 10px; font-weight: 500; letter-spacing: 0.01em;
+}
+@media (prefers-color-scheme: light) { .pestanas button { color: rgb(153 153 153); } }
+.pestanas svg { width: 26px; height: 26px; fill: currentColor; }
+.pestanas button[aria-current="page"] { color: var(--acento); }
+.pestanas button:active { opacity: 0.6; }
+
+/* --- Sonando: la hoja ----------------------------------------------------------
+   Sube desde la mini barra y tapa todo, pestanas incluidas, como el reproductor
+   de iOS. Se baja con la flecha o deslizandola hacia abajo; mientras el dedo
+   arrastra, `arrastrando` quita la transicion y la sigue al pixel. */
 .sonando {
   position: fixed; inset: 0; z-index: 15; isolation: isolate;
   overflow-y: auto; overscroll-behavior: contain;
-  padding: env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 24px calc(20px + env(safe-area-inset-bottom));
   background: var(--fondo);
+  border-radius: 14px 14px 0 0;
   transform: translateY(100%); visibility: hidden;
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.38s;
+  transition: transform 0.5s var(--curva), visibility 0s linear 0.5s;
 }
-.sonando.abierta { transform: none; visibility: visible; transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+.sonando.abierta { transform: none; visibility: visible; transition: transform 0.5s var(--curva), visibility 0s; }
 .sonando.arrastrando { transition: none; }
-.agarradera { width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: color-mix(in srgb, var(--texto) 30%, transparent); }
-.sonando-cabeza { display: flex; align-items: center; gap: 4px; min-height: 48px; }
-.sonando-cabeza h2 { flex: 1; text-align: center; font-size: 15px; font-weight: 600; color: var(--suave); }
+.agarradera { width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: color-mix(in srgb, var(--texto) 35%, transparent); }
+.sonando-cabeza { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.sonando-cabeza h2 { flex: 1; text-align: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--suave); }
 .sonando-cabeza .bajar { margin-left: -10px; }
 .sonando-cabeza .bajar svg { rotate: -90deg; }
 .sonando-cabeza #b-letra { margin-right: -10px; }
 body.con-hoja { overflow: hidden; }
 
-/* La portada difuminada tine el fondo de la hoja. La imagen va en ::before, un
-   10% mas grande para que el difuminado no deje bordes, dentro de una caja que
-   recorta: sin el recorte esos bordes contaban como contenido y la hoja se
-   podia desplazar 66px (medido). */
+/* La portada difuminada tine toda la hoja, como en el reproductor de iOS. La imagen
+   va en ::before, un 10% mas grande para que el difuminado no deje bordes, dentro
+   de una caja que recorta: sin el recorte esos bordes contaban como contenido y la
+   hoja se podia desplazar 66px (medido). */
 #fondo {
   position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-  opacity: 0; transition: opacity 0.6s ease;
+  opacity: 0; transition: opacity 0.8s ease;
 }
 #fondo::before {
   content: ''; position: absolute; inset: -10%;
   background: var(--arte, none) center / cover;
-  filter: blur(60px) saturate(1.3);
+  filter: blur(70px) saturate(1.6);
 }
-#fondo.con-imagen { opacity: 0.35; }
-@media (prefers-color-scheme: light) { #fondo.con-imagen { opacity: 0.22; } }
-
-/* --- Botones ---------------------------------------------------------------- */
-.boton {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--pastilla);
-  background: var(--superficie-2); color: var(--texto); font-weight: 500; white-space: nowrap;
-  transition: transform 0.12s ease, background-color 0.2s ease;
-}
-.boton.primario { background: var(--acento); color: var(--sobre-acento); }
-.boton svg { width: 18px; height: 18px; fill: currentColor; }
-.boton:active, .icono-boton:active, .tocar:active { transform: scale(0.96); }
-.icono-boton {
-  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 0; border-radius: 50%; background: none; color: var(--texto);
-  transition: transform 0.12s ease, color 0.2s ease;
-}
-.icono-boton svg { width: 24px; height: 24px; fill: currentColor; }
-.icono-boton.grande svg { width: 34px; height: 34px; }
-.icono-boton[aria-pressed="true"] { color: var(--acento); }
-.icono-boton:disabled { opacity: 0.35; }
-:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-
-/* --- Emparejar ------------------------------------------------------------- */
-.emparejar {
-  min-height: 100dvh; display: grid; align-content: center; gap: 16px;
-  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-  max-width: 440px; margin: 0 auto;
-  /* Sin esto la columna crece hasta el ancho intrinseco del input (632 px medidos
-     a 390 de pantalla) y la pagina se sale por la derecha. */
-  grid-template-columns: minmax(0, 1fr);
-}
-.emparejar h1 { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
-.emparejar form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
-#codigo { width: 100%; min-width: 0; }
-.emparejar label { font-weight: 500; font-size: 15px; }
-#codigo {
-  height: 64px; padding: 0 16px; border: 1px solid var(--linea); border-radius: var(--radio);
-  background: var(--superficie); font-size: 32px; font-weight: 500; letter-spacing: 0.2em;
-  text-align: center; font-variant-numeric: tabular-nums;
-}
-#codigo::placeholder { color: var(--suave); opacity: 0.6; }
-#codigo:focus { outline: 2px solid var(--acento); outline-offset: 0; border-color: transparent; }
-
-/* --- Cargando ---------------------------------------------------------------- */
-.cargando {
-  min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px;
-  padding: 24px; text-align: center;
-}
-.cargando p:first-child { font-size: 19px; font-weight: 600; }
-.cargando .boton { text-decoration: none; margin-top: 8px; }
-
-/* --- Estructura -------------------------------------------------------------- */
-#app { min-height: 100dvh; }
-.cabecera {
-  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px;
-  min-height: 56px; padding: env(safe-area-inset-top) 16px 0;
-  background: color-mix(in srgb, var(--fondo) 82%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
-}
-.cabecera #atras { margin-left: -12px; }
-.cabecera h1 {
-  flex: 1; min-width: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.contenido {
-  padding: 0 16px calc(var(--barra) + 88px + env(safe-area-inset-bottom));
-  max-width: 720px; margin: 0 auto;
+#fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.35)); }
+#fondo.con-imagen { opacity: 0.6; }
+@media (prefers-color-scheme: light) {
+  #fondo::after { background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.45)); }
+  #fondo.con-imagen { opacity: 0.5; }
 }
 
-.pestanas {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  height: calc(var(--barra) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
-  background: color-mix(in srgb, var(--fondo) 86%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
-  border-top: 1px solid var(--linea);
-}
-.pestanas button {
-  display: grid; justify-items: center; align-content: center; gap: 2px;
-  border: 0; background: none; color: var(--suave); font-size: 11px; font-weight: 500;
-}
-.pestanas svg { width: 24px; height: 24px; fill: currentColor; }
-.pestanas button[aria-current="page"] { color: var(--texto); }
-.pestanas button[aria-current="page"] svg { fill: var(--acento); }
-
-/* --- Sonando ----------------------------------------------------------------- */
-#reproductor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 8px; }
+/* --- Sonando ------------------------------------------------------------------- */
+#reproductor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 10px; }
 .portada-grande {
   /* La portada cede el alto que falta: el resto de "Sonando" ocupa ~353 px y la
      barra de pestanas otros 64. Medido en Safari con sus barras (393x659) el
      volumen quedaba 101 px por debajo de las pestanas. */
   width: clamp(120px, calc(100dvh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 100%);
-  aspect-ratio: 1; margin: 0 auto; border-radius: var(--radio);
-  overflow: hidden; background: var(--superficie-2); box-shadow: var(--sombra);
+  aspect-ratio: 1; margin: 6px auto 10px; border-radius: 10px;
+  overflow: hidden; background: var(--superficie-2);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
+  transition: transform 0.55s var(--muelle), box-shadow 0.55s ease;
 }
+/* En pausa la portada se recoge, como en iOS. */
+#reproductor.pausado .portada-grande { transform: scale(0.82); box-shadow: 0 10px 24px rgb(0 0 0 / 0.3); }
 .portada-grande img { width: 100%; height: 100%; object-fit: cover; }
 .portada-grande img:not([src]) { visibility: hidden; }
 .ahora-texto { display: flex; align-items: center; gap: 8px; }
 .ahora-titulos { flex: 1; min-width: 0; }
-#ahora-titulo { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2;
+#ahora-titulo { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ahora-artista { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+#ahora-artista { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 .ahora-votos { display: flex; margin-right: -10px; }
-.progreso { display: grid; gap: 4px; }
-.tiempos { display: flex; justify-content: space-between; color: var(--suave); font-size: 13px; font-variant-numeric: tabular-nums; }
-.controles { display: flex; align-items: center; justify-content: space-between; }
+.ahora-votos .icono-boton { color: var(--suave); }
+.ahora-votos .icono-boton[aria-pressed="true"] { color: var(--acento); }
+.progreso { display: grid; gap: 2px; }
+.tiempos { display: flex; justify-content: space-between; color: var(--suave); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.controles { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.controles > .icono-boton:not(.grande) svg { width: 22px; height: 22px; }
+.controles > .icono-boton:not(.grande) { color: var(--suave); border-radius: 8px; width: 40px; height: 40px; }
+.controles > .icono-boton[aria-pressed="true"] { color: var(--acento); background: var(--relleno-2); }
+/* Reproducir y pausa: el simbolo grande, sin circulo. Al pulsar sale el circulo
+   suave de iOS detras. */
 .tocar {
-  display: grid; place-items: center; width: 72px; height: 72px; border: 0; border-radius: 50%;
-  background: var(--texto); color: var(--fondo); transition: transform 0.12s ease;
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; border: 0; border-radius: 50%;
+  background: none; color: var(--texto); transition: transform 0.2s ease;
 }
-.tocar svg { width: 32px; height: 32px; fill: currentColor; }
-.volumen { display: flex; align-items: center; gap: 8px; }
+.tocar::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--pulsado); opacity: 0; transform: scale(0.7); transition: opacity 0.25s ease, transform 0.25s ease; }
+.tocar:active::before { opacity: 1; transform: none; transition: none; }
+.tocar:active { transform: scale(0.92); transition: none; }
+.tocar svg { position: relative; width: 52px; height: 52px; fill: currentColor; }
+.icono-boton.grande { width: 64px; height: 64px; }
+.icono-boton.grande:active { opacity: 1; background: var(--pulsado); transition: none; }
+.volumen { display: flex; align-items: center; gap: 6px; }
 .volumen input { flex: 1; }
-#t-vol { width: 3ch; text-align: right; font-size: 14px; }
+.volumen .icono-boton { color: var(--suave); }
+.volumen .icono-boton svg { width: 20px; height: 20px; }
+.volumen .vol-alto { width: 22px; height: 22px; flex: none; fill: var(--suave); margin-left: 4px; }
+/* El numero no lo pone iOS; se queda para los lectores de pantalla. */
+#t-vol { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cargando-texto { color: var(--suave); }
 
-/* Deslizadores: pista fina, relleno con el acento hasta el valor (--p). */
+/* Deslizadores de iOS: pista fina y redonda, relleno hasta el valor (--p) y una
+   bola pequena que crece al tocarla. */
 input[type="range"] {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0;
+  -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0;
   background: transparent; --p: 0%;
 }
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px;
-  background: linear-gradient(to right, var(--texto) var(--p), color-mix(in srgb, var(--texto) 22%, transparent) var(--p));
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--texto) var(--p), var(--relleno) var(--p));
 }
-input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--texto) 22%, transparent); }
-input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--texto); }
+.sonando input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, color-mix(in srgb, var(--texto) 85%, transparent) var(--p), color-mix(in srgb, var(--texto) 22%, transparent) var(--p));
+}
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--texto) 22%, transparent); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--texto) 85%, transparent); }
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%;
-  background: var(--texto); box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; border: 0; border-radius: 50%;
+  background: var(--texto); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  transition: transform 0.2s ease;
 }
-input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--texto); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.6); transition: none; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--texto); }
 
 /* --- Vacio ------------------------------------------------------------------- */
-.vacio { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; text-align: center; }
-.vacio h2 { font-size: 19px; font-weight: 600; }
-.vacio .boton { margin-top: 8px; }
-.vacio-icono { width: 48px; height: 48px; fill: var(--suave); }
+.vacio { display: grid; justify-items: center; gap: 8px; padding: 56px 20px; text-align: center; }
+.vacio h2 { font-size: 20px; font-weight: 600; }
+.vacio p { font-size: 15px; line-height: 1.4; }
+.vacio .boton { margin-top: 10px; }
+.vacio-icono { width: 52px; height: 52px; fill: var(--tenue); }
 
-/* --- Buscar ------------------------------------------------------------------ */
+/* --- Buscar: la barra de busqueda de iOS --------------------------------------- */
 .buscador {
-  position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 4;
-  display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 4px 0 14px;
-  border-radius: var(--pastilla); background: var(--superficie-2);
+  position: sticky; top: calc(var(--nav) + env(safe-area-inset-top) + 6px); z-index: 4;
+  display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 2px 0 10px; margin-top: 4px;
+  border-radius: 11px; background: var(--superficie-2);
 }
-.buscador-icono { width: 20px; height: 20px; fill: var(--suave); flex: none; }
+@media (prefers-color-scheme: light) { .buscador { background: #e9e9eb; } }
+.buscador-icono { width: 18px; height: 18px; fill: var(--suave); flex: none; }
 #q {
   flex: 1; min-width: 0; height: 100%; padding: 0 6px; border: 0; background: none; outline: none;
   font-size: 17px; /* 16 o mas: iOS no hace zoom al enfocar */
 }
 #q::placeholder { color: var(--suave); }
 #q::-webkit-search-cancel-button { -webkit-appearance: none; }
+#q-borrar { width: 34px; height: 34px; color: var(--suave); }
+#q-borrar svg { width: 18px; height: 18px; }
 .chips {
   display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 4px; margin: 0 -16px;
   padding-left: 16px; padding-right: 16px; scroll-padding: 16px;
 }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--pastilla);
-  background: var(--superficie-2); color: var(--texto); font-size: 14px; font-weight: 500;
+  flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: var(--pastilla);
+  background: var(--relleno); color: var(--texto); font-size: 15px; font-weight: 500;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.chip[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
-.sugerencias { display: grid; padding-top: 8px; }
+.chip:active { opacity: 0.6; }
+.chip[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.sugerencias { display: grid; padding-top: 6px; }
 .sugerencia {
-  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border: 0;
-  background: none; text-align: left; font-size: 16px;
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 4px; border: 0;
+  background: none; text-align: left; font-size: 17px;
 }
+.sugerencia + .sugerencia::before { content: ''; position: absolute; top: 0; left: 34px; right: 0; border-top: 0.5px solid var(--linea); }
 .sugerencia svg { width: 18px; height: 18px; fill: var(--suave); flex: none; }
+.sugerencia:active { background: var(--pulsado); }
 
-/* --- Listas ------------------------------------------------------------------ */
-.grupo { padding-top: 20px; }
-.grupo > h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+/* --- Listas: filas de iOS con el separador desde el texto ----------------------- */
+.grupo { padding-top: 22px; }
+.grupo > h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
 .filas { display: grid; }
 .fila {
-  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 0;
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 5px 0;
 }
+.fila + .fila::before { content: ''; position: absolute; top: 0; left: 64px; right: 0; border-top: 0.5px solid var(--linea); }
 .fila-cuerpo {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0;
-  background: none; text-align: left;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0; border: 0;
+  background: none; text-align: left; border-radius: 8px;
 }
+.fila-cuerpo:active { background: var(--pulsado); box-shadow: 0 0 0 5px var(--pulsado); }
 .fila img, .fila .sin-imagen {
-  width: 52px; height: 52px; flex: none; border-radius: 8px; object-fit: cover; background: var(--superficie-2);
+  width: 50px; height: 50px; flex: none; border-radius: 6px; object-fit: cover; background: var(--superficie-2);
+  box-shadow: inset 0 0 0 0.5px var(--linea);
 }
 .fila.redonda img { border-radius: 50%; }
-.fila .numero { width: 28px; flex: none; text-align: center; color: var(--suave); font-variant-numeric: tabular-nums; }
-.fila-texto { min-width: 0; display: grid; }
-.fila-texto strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila .numero { width: 50px; flex: none; text-align: center; color: var(--suave); font-size: 15px; font-variant-numeric: tabular-nums; }
+.fila-texto { min-width: 0; display: grid; gap: 1px; }
+.fila-texto strong { font-weight: 400; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-texto span { color: var(--suave); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fila.actual .fila-texto strong { color: var(--acento); }
+.fila.actual .fila-texto strong { color: var(--acento); font-weight: 500; }
 .fila-texto .explicito { color: var(--fondo); }
 .explicito {
-  display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 4px; border-radius: 3px;
-  background: var(--suave); color: var(--fondo); font-size: 10px; font-weight: 700; vertical-align: 1px;
+  display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 4px; border-radius: 3px;
+  background: var(--suave); color: var(--fondo); font-size: 9px; font-weight: 700; vertical-align: 1px; letter-spacing: 0;
 }
-.fila .icono-boton { margin-right: -10px; color: var(--suave); }
+/* Los tres puntos de iOS. */
+.fila .icono-boton { margin-right: -10px; color: var(--texto); }
+.fila .icono-boton svg { width: 22px; height: 22px; }
 
 .carrusel {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 12px; overflow-x: auto;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 150px; gap: 12px; overflow-x: auto;
   scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-padding: 16px;
 }
 .carrusel::-webkit-scrollbar { display: none; }
-.tarjeta { scroll-snap-align: start; display: grid; gap: 6px; padding: 0; border: 0; background: none; text-align: left; }
-.tarjeta img, .tarjeta .sin-imagen { width: 148px; height: 148px; border-radius: var(--radio); object-fit: cover; background: var(--superficie-2); }
+.tarjeta { scroll-snap-align: start; display: grid; align-content: start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; transition: opacity 0.2s ease; }
+.tarjeta:active { opacity: 0.6; transition: none; }
+.tarjeta img, .tarjeta .sin-imagen {
+  width: 150px; height: 150px; margin-bottom: 6px; border-radius: 10px; object-fit: cover; background: var(--superficie-2);
+  box-shadow: inset 0 0 0 0.5px var(--linea);
+}
 .tarjeta.redonda img { border-radius: 50%; }
-.tarjeta strong { font-weight: 500; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tarjeta.redonda strong, .tarjeta.redonda span { text-align: center; }
+.tarjeta strong { font-weight: 400; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tarjeta span { color: var(--suave); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-.mas { display: flex; justify-content: center; padding: 16px 0; }
+.mas { display: flex; justify-content: center; padding: 18px 0; }
 
 /* Esqueleto mientras carga, con la forma de las filas. */
 .esqueleto .fila-cuerpo { pointer-events: none; }
-.esqueleto .sin-imagen, .esqueleto .barra-e { background: var(--superficie-2); }
+.esqueleto .sin-imagen, .esqueleto .barra-e { background: var(--relleno); box-shadow: none; }
 .barra-e { display: block; height: 12px; border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .esqueleto { animation: latido 1.4s ease-in-out infinite; }
   @keyframes latido { 50% { opacity: 0.5; } }
 }
 
-/* --- Pagina de detalle ------------------------------------------------------- */
-.pagina-cabeza { display: grid; justify-items: center; gap: 10px; padding: 8px 0 4px; text-align: center; }
-.pagina-cabeza img { width: min(62vw, 260px); aspect-ratio: 1; border-radius: var(--radio); object-fit: cover; box-shadow: var(--sombra); background: var(--superficie-2); }
-.pagina-cabeza.redonda img { border-radius: 50%; }
-.pagina-cabeza h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
-.pagina-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 6px; }
-
-/* --- Letra -------------------------------------------------------------------- */
-#b-letra { margin-right: -10px; }
-.letra { display: grid; gap: 6px; padding: 24px 0 40vh; }
-.letra-linea {
-  display: block; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left;
-  font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em;
-  color: var(--texto); opacity: 0.32; transition: opacity 0.25s ease;
+/* --- Pagina de detalle -------------------------------------------------------- */
+.pagina-cabeza { display: grid; justify-items: center; gap: 6px; padding: 12px 0 4px; text-align: center; }
+.pagina-cabeza img {
+  width: min(66vw, 270px); aspect-ratio: 1; margin-bottom: 10px; border-radius: 10px; object-fit: cover;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35); background: var(--superficie-2);
 }
-.letra-linea.pasada { opacity: 0.5; }
+.pagina-cabeza.redonda img { border-radius: 50%; }
+.pagina-cabeza h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.pagina-cabeza > p { font-size: 17px; }
+.pagina-acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; width: 100%; padding-top: 12px; }
+.pagina-acciones .boton { min-height: 48px; }
+
+/* --- Letra: grande y en negrita, como en iOS ---------------------------------- */
+#b-letra { margin-right: -10px; }
+.letra { display: grid; gap: 4px; padding: 20px 0 40vh; }
+.letra-linea {
+  display: block; width: 100%; padding: 8px 0; border: 0; background: none; text-align: left;
+  font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--texto); opacity: 0.3; transition: opacity 0.35s ease, filter 0.35s ease;
+}
+.letra-linea.pasada { opacity: 0.45; }
 .letra-linea.actual { opacity: 1; }
-.letra-linea.pausa { font-size: 20px; letter-spacing: 0.3em; }
-.letra.plana .letra-linea { opacity: 0.9; font-size: 22px; cursor: default; }
+.letra-linea.pausa { font-size: 22px; letter-spacing: 0.3em; }
+.letra.plana .letra-linea { opacity: 0.9; font-size: 24px; cursor: default; }
 .letra-nota { color: var(--suave); font-size: 14px; padding-bottom: 8px; }
 .letra .vacio { padding-top: 24px; }
 
-/* --- Mini reproductor -------------------------------------------------------- */
+/* --- Mini reproductor: la pastilla flotante de iOS ----------------------------- */
 .mini {
-  position: fixed; left: 8px; right: 8px; bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); z-index: 9;
-  display: flex; align-items: center; gap: 2px; height: 60px; padding: 0 4px 0 8px; border-radius: var(--radio);
-  background: color-mix(in srgb, var(--superficie) 92%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow: var(--sombra); overflow: hidden; max-width: 704px; margin: 0 auto;
+  position: fixed; left: 10px; right: 10px; bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); z-index: 9;
+  display: flex; align-items: center; gap: 0; height: 58px; padding: 0 6px 0 8px; border-radius: 16px;
+  background: var(--material-fuerte);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28), inset 0 0 0 0.5px var(--linea); overflow: hidden; max-width: 704px; margin: 0 auto;
 }
-.mini-cuerpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; text-align: left; }
-.mini-cuerpo img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); flex: none; }
+.mini-cuerpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; }
+.mini-cuerpo img { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); flex: none; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
 .mini-texto { min-width: 0; display: grid; }
 .mini-texto strong, .mini-texto span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-texto strong { font-weight: 500; font-size: 15px; }
 .mini-texto span { font-size: 13px; }
-.mini-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--linea); }
-#mini-progreso { height: 100%; width: 0; background: var(--acento); }
+.mini .icono-boton svg { width: 26px; height: 26px; }
+.mini-barra { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 1px; background: var(--relleno); }
+#mini-progreso { height: 100%; width: 0; border-radius: 1px; background: var(--texto); opacity: 0.7; }
 
-/* --- Hoja de acciones -------------------------------------------------------- */
-.hoja-fondo { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.45); }
+/* --- Hoja de acciones de iOS: grupo redondeado de material y "Cancelar" aparte -- */
+.hoja-fondo { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.4); }
+@media (prefers-reduced-motion: no-preference) {
+  .hoja-fondo:not([hidden]) { animation: aparecer 0.3s ease; }
+  @keyframes aparecer { from { opacity: 0; } }
+}
 .hoja {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 720px; margin: 0 auto;
-  padding: 16px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0;
-  background: var(--superficie); box-shadow: var(--sombra);
+  position: fixed; left: 8px; right: 8px; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto;
+  padding: 0 0 calc(8px + env(safe-area-inset-bottom)); background: none;
+  display: grid; gap: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hoja:not([hidden]) { animation: subir 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
-  @keyframes subir { from { transform: translateY(24px); opacity: 0; } }
+  .hoja:not([hidden]) { animation: subir 0.42s var(--curva); }
+  @keyframes subir { from { transform: translateY(110%); } }
 }
-.hoja-cabeza { display: flex; align-items: center; gap: 12px; padding: 0 8px 12px; border-bottom: 1px solid var(--linea); }
-.hoja-cabeza img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--superficie-2); flex: none; }
+.hoja-grupo {
+  border-radius: 14px; overflow: hidden;
+  background: var(--material-fuerte);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+}
+.hoja-cabeza { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid var(--linea); }
+.hoja-cabeza img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); flex: none; }
+.hoja-cabeza img:not([src]) { display: none; }
 .hoja-cabeza div { min-width: 0; display: grid; }
 .hoja-cabeza strong, .hoja-cabeza span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hoja-cabeza span { font-size: 14px; }
+.hoja-cabeza strong { font-size: 15px; font-weight: 600; }
+.hoja-cabeza span { font-size: 13px; }
 .accion {
-  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 8px; border: 0;
-  border-radius: 10px; background: none; text-align: left; font-size: 16px;
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  min-height: 52px; padding: 0 16px; border: 0; background: none; text-align: left; font-size: 17px;
 }
-.accion svg { width: 22px; height: 22px; fill: var(--suave); flex: none; }
-.accion:active { background: var(--superficie-2); }
+.accion + .accion::before { content: ''; position: absolute; top: 0; left: 0; right: 0; border-top: 0.5px solid var(--linea); }
+/* El icono a la derecha, como en los menus de iOS. */
+.accion svg { order: 2; width: 22px; height: 22px; fill: var(--texto); flex: none; }
+.accion:active { background: var(--pulsado); }
+.hoja-cancelar {
+  width: 100%; min-height: 56px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 600; color: var(--acento);
+  background: var(--material-fuerte);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+}
+@media (prefers-color-scheme: dark) { .hoja-cancelar { background: var(--superficie-2); } }
+.hoja-cancelar:active { opacity: 0.7; }
 
-/* --- Avisos ------------------------------------------------------------------ */
+/* --- Avisos: la pastilla de iOS ------------------------------------------------ */
 .aviso-flotante, .estado-conexion {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 32px);
-  padding: 10px 16px; border-radius: var(--pastilla); font-size: 14px; font-weight: 500;
-  background: var(--texto); color: var(--fondo); box-shadow: var(--sombra); text-align: center;
+  padding: 11px 18px; border-radius: var(--pastilla); font-size: 15px; font-weight: 600;
+  background: var(--material-fuerte); color: var(--texto); text-align: center;
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.25), inset 0 0 0 0.5px var(--linea);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aviso-flotante:not([hidden]), .estado-conexion:not([hidden]) { animation: caer 0.4s var(--curva); }
+  @keyframes caer { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } }
 }
 .aviso-flotante { bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 80px); }
-.estado-conexion { top: calc(env(safe-area-inset-top) + 8px); background: var(--superficie-2); color: var(--texto); }
+.estado-conexion { top: calc(env(safe-area-inset-top) + 8px); font-weight: 500; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

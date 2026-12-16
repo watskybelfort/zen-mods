@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#141416">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -50,6 +51,9 @@
   </header>
 
   <main class="contenido" id="contenido">
+    <!-- El titulo grande de iOS: al desplazar se va por debajo de la barra y alli
+         queda el pequeno (body.con-barra). -->
+    <h1 class="titulo-grande" id="titulo-grande" aria-hidden="true">Inicio</h1>
     <!-- Inicio: la portada de YouTube Music (sugeridos, escuchado hace poco...) -->
     <section id="vista-inicio" class="vista" aria-label="Inicio">
       <div id="sin-pestana" class="vacio" hidden>
@@ -98,6 +102,7 @@
         <div class="volumen">
           <button class="icono-boton" id="b-silencio" type="button" aria-label="Silenciar" aria-pressed="false"><svg><use id="i-volumen" href="/iconos.svg#volumen"/></svg></button>
           <input type="range" id="volumen" min="0" max="100" value="0" step="1" aria-label="Volumen del PC">
+          <svg class="vol-alto" aria-hidden="true"><use href="/iconos.svg#volumen"/></svg>
           <span id="t-vol" class="suave cifra">0</span>
         </div>
       </div>
@@ -158,11 +163,14 @@
 <!-- Menu de un elemento -->
 <div class="hoja-fondo" id="hoja-fondo" hidden></div>
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" hidden>
-  <div class="hoja-cabeza">
-    <img id="hoja-img" alt="">
-    <div><strong id="hoja-titulo"></strong><span id="hoja-sub" class="suave"></span></div>
+  <div class="hoja-grupo">
+    <div class="hoja-cabeza">
+      <img id="hoja-img" alt="">
+      <div><strong id="hoja-titulo"></strong><span id="hoja-sub" class="suave"></span></div>
+    </div>
+    <div id="hoja-acciones"></div>
   </div>
-  <div id="hoja-acciones"></div>
+  <button class="hoja-cancelar" id="hoja-cancelar" type="button">Cancelar</button>
 </div>
 
 <div class="aviso-flotante" id="toast" role="status" aria-live="polite" hidden></div>

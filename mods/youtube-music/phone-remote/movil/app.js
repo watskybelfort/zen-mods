@@ -125,7 +125,8 @@
     "Sin letra": "No lyrics",
     "Nadie tiene la letra de esta canción.": "Nobody has the lyrics for this song.",
     "Esta letra no tiene tiempos: no se puede seguir.": "These lyrics have no timing, so they can't follow along.",
-    "Letra: ": "Lyrics: "
+    "Letra: ": "Lyrics: ",
+    "Cancelar": "Cancel"
   };
   const T = (es) => (ES ? es : (EN[es] ?? es));
   document.documentElement.lang = ES ? 'es' : 'en';
@@ -362,6 +363,7 @@
     oculto($('ahora-anuncio'), !E.anuncio);
 
     const tocar = E.sonando ? 'pausa' : 'play';
+    clase($('reproductor'), 'pausado', !E.sonando);
     atr($('i-tocar'), 'href', '/iconos.svg#' + tocar);
     atr($('i-mini'), 'href', '/iconos.svg#' + tocar);
     atr($('b-tocar'), 'aria-label', E.sonando ? T('Pausar') : T('Reproducir'));
@@ -562,14 +564,36 @@
     }
     $('atras').hidden = v !== 'pagina' && v !== 'letra';
     $('titulo-vista').textContent = opciones.titulo || TITULOS[v];
+    // En las pestanas, titulo grande. En un album o artista hace de titulo grande
+    // el de su cabecera, y en la letra va el pequeno desde el principio.
+    const raiz = PESTANAS.includes(v);
+    $('titulo-grande').textContent = opciones.titulo || TITULOS[v];
+    $('titulo-grande').hidden = !raiz;
+    document.body.classList.toggle('titulo-en-barra', v === 'letra');
     $('mini').hidden = hojaAbierta || !E || !E.listo || !!E.sinPestana;
     if (!opciones.sinSubir) window.scrollTo(0, 0);
+    mirarBarra();
     if (v === 'cola') cargarCola();
     if (v === 'inicio') cargarInicio(false);
     if (v === 'letra') { letraIndice = -1; cargarLetra(); }
     if (v === 'biblioteca' && !bibliotecaCargada) abrirBiblioteca('biblioteca');
   };
   for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => irA(b.dataset.vista));
+
+  // La barra de navegacion se vuelve material en cuanto el titulo grande pasa por
+  // debajo de ella (o, sin titulo grande, en cuanto se baja un poco).
+  let barraPendiente = false;
+  const mirarBarra = () => {
+    barraPendiente = false;
+    const g = !$('titulo-grande').hidden ? $('titulo-grande')
+      : vistaActual === 'pagina' ? document.querySelector('#pagina .pagina-cabeza h2') : null;
+    const bajo = $('cabecera').getBoundingClientRect().bottom;
+    const con = g ? g.getBoundingClientRect().bottom <= bajo + 2 : window.scrollY > 4;
+    if (document.body.classList.contains('con-barra') !== con) document.body.classList.toggle('con-barra', con);
+  };
+  window.addEventListener('scroll', () => {
+    if (!barraPendiente) { barraPendiente = true; requestAnimationFrame(mirarBarra); }
+  }, { passive: true });
   $('atras').addEventListener('click', () => {
     if (vistaActual === 'letra') { irA(ultimaPestana); abrirSonando(); return; }
     pila.pop();
@@ -644,7 +668,7 @@
       const m = crear('button', 'icono-boton');
       m.type = 'button';
       m.setAttribute('aria-label', T('Más opciones de ') + it.titulo);
-      m.appendChild(icono('mas'));
+      m.appendChild(icono('puntos'));
       m.addEventListener('click', () => abrirHoja(it));
       fila.appendChild(m);
     }
@@ -717,6 +741,7 @@
   // --- Hoja de acciones ---------------------------------------------------------
   const cerrarHoja = () => { $('hoja').hidden = true; $('hoja-fondo').hidden = true; };
   $('hoja-fondo').addEventListener('click', cerrarHoja);
+  $('hoja-cancelar').addEventListener('click', cerrarHoja);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarHoja(); });
   const abrirHoja = (it) => {
     ponerImg($('hoja-img'), it.img);

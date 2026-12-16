@@ -26,6 +26,17 @@ el PC) y la cookie dura un año. Dos avisos:
 - En iOS, la app de la pantalla de inicio tiene sus propias cookies, aparte de Safari: dentro de
   ella hay que emparejar una vez escribiendo el código.
 
+## Aspecto (15-12-2026)
+
+Con el lenguaje de iOS: la letra del sistema (SF Pro) en el iPhone, los colores del sistema
+(negro puro en oscuro, grises de iOS, separadores de 0,5 px, el rosa del sistema), título grande
+que se recoge en una barra translúcida al desplazar, barra de pestañas y mini reproductor de
+material, hoja de acciones con «Cancelar» aparte, y en "Sonando" la portada difuminada de fondo,
+controles sin círculo y la portada que se recoge en pausa.
+
+La página solo escribe en el DOM lo que cambia: cada estado del PC repintaba todos los iconos y
+Safari los hacía parpadear al mover el volumen.
+
 ## Instalación
 
 ```bash
@@ -49,7 +60,7 @@ YouTube Music, `window.__zenRemoto.estado()` y `.registro()`.
 | `nativo/motor.js` | pestaña de YouTube Music | estado, órdenes y el panel con el QR |
 | `nativo/puro.js` | pestaña y padre | extractor de la API de YouTube Music y validación |
 | `nativo/qr.js` | pestaña | QR modo byte, nivel M, v1-10 |
-| `movil/` | el móvil | la página (Geist y Phosphor, licencias al lado) |
+| `movil/` | el móvil | la página (letra del sistema en el iPhone, Geist en lo demás, iconos Phosphor; licencias al lado) |
 
 El motor usa las piezas de la propia página, medidas el 15-11-2026:
 `networkManager.fetch` (la API con la sesión del usuario), `inst.handleNavigationEndpoint`
@@ -78,6 +89,7 @@ bash mods/youtube-music/phone-remote/sonda/copia.sh instalar
 bash mods/youtube-music/phone-remote/sonda/copia.sh arrancar
 node mods/youtube-music/phone-remote/sonda/vivo.mjs            # hace de móvil contra el servidor real (33 casos)
 node mods/youtube-music/phone-remote/sonda/capturas.mjs        # capturas a 390x844
+node mods/youtube-music/phone-remote/sonda/capturas-ios.mjs    # recorrido completo, pintado de verdad (ver su cabecera)
 ```
 
 Comprobado el 15-11-2026 en la copia, sesión anónima: 33/33. Sin comprobar con una sesión
