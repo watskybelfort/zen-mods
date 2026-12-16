@@ -23,8 +23,10 @@ Como funciona:
 - **Sombra.** Esa reserva suena ya, en silencio y alineada muestra a muestra con el reproductor
   (la misma alineacion que la del final, por la toma). Se tira con una pausa, un salto, un atasco o
   un anuncio, y se vuelve a alinear al seguir. Si se separa de `currentTime`, tambien.
-- **El cambio.** YouTube Music cambia de cancion con `pause()` y, en la misma tarea,
-  `removeAttribute('src')` + `load()`. Ese par (no una pausa sola) dispara el cambio: se baja el
+- **El cambio.** YouTube Music cambia de cancion quitando el `src` del video
+  (`removeAttribute('src')` + `load()`). Sin sesion llama antes a `pause()`; **con sesion no**
+  (medido con una cuenta Premium: la primera version esperaba el `pause()` y con sesion nunca
+  mezclaba). Quitar el `src` con el video sonando (no una pausa sola) dispara el cambio: se baja el
   reproductor y se sube la sombra en la misma iteracion del grafo, y desde ahi todo es como al
   final: cola, entrada de la nueva y fundido.
 
@@ -58,6 +60,7 @@ bash mods/youtube-music/crossfade/sonda/copia.sh arrancar
 node mods/youtube-music/crossfade/sonda/casos.mjs           # las reglas, contra el reproductor real
 node mods/youtube-music/crossfade/sonda/vivo.mjs 1          # una mezcla completa
 node mods/youtube-music/crossfade/sonda/elegir.mjs          # mezclar al elegir: 12 casos
+PUERTO=9347 SIN_NAVEGAR=1 node mods/youtube-music/crossfade/sonda/elegir.mjs   # contra una copia del perfil real, con sesion
 ```
 
 La copia usa el puerto 9344: el 9333 puede estar ocupado por otra app de Chromium.

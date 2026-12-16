@@ -550,9 +550,10 @@
 
   // --- Cambio -----------------------------------------------------------------
   // Como cambia YouTube Music de cancion cuando se elige otra (MEDIDO el
-  // 15-12-2026 en Zen 1.26b): pause() sobre el video que sonaba y, en la misma
-  // tarea, removeAttribute('src') y load(). Una pausa del usuario no va seguida
-  // de nada de eso, asi que solo el par cuenta como cambio.
+  // 15-12-2026 en Zen 1.26b): quita el src del video que sonaba
+  // (removeAttribute('src') + load()). Sin sesion llama antes a pause(); con
+  // sesion, no. Una pausa del usuario nunca quita el src, asi que lo que cuenta
+  // es quitarlo (o poner otro) con el video sonando o recien pausado.
   const Cambio = {
     foto: null,
 
@@ -594,10 +595,19 @@
       this.foto = { v, ct: P.posicionEstimada(muestras, en), leido: v.currentTime, en, volumen: D.volumen(), src: v.src };
     },
 
+    // Con sesion (MEDIDO el 15-12-2026 con una cuenta Premium) no hay pause():
+    // quita el src con el video aun sonando. Eso tambien es un cambio.
     alSoltar(v) {
-      const f = this.foto;
+      let f = this.foto;
       this.foto = null;
-      if (!f || f.v !== v || performance.now() - f.en > 50) return;
+      if (f && (f.v !== v || performance.now() - f.en > 50)) f = null;
+      if (!f) {
+        if (v.paused || v.ended || v !== Grafo.video || !v.src) return;
+        this.antesDePausar(v);
+        f = this.foto;
+        this.foto = null;
+        if (!f) return;
+      }
       D.alElegir(f);
     },
   };
