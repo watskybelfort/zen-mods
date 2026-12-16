@@ -160,6 +160,13 @@
     s.appendChild(u);
     return s;
   };
+  // Solo se escribe lo que cambia. Cada estado del PC (y mover el volumen manda
+  // uno cada 120 ms) repintaba todo: Safari recarga el icono de un <use> cada vez
+  // que se le pone el href, aunque sea el mismo, y los botones parpadeaban.
+  const atr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  const txt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  const oculto = (el, v) => { if (el.hidden !== v) el.hidden = v; };
+  const clase = (el, c, v) => { if (el.classList.contains(c) !== v) el.classList.toggle(c, v); };
   const imgSegura = (url) => (typeof url === 'string' && /^https:\/\//.test(url) ? url : '');
   const ponerImg = (img, url) => {
     const u = imgSegura(url);
@@ -277,6 +284,7 @@
   let activo = false;
   let arrastrando = false;
   let volTocado = 0;
+  let volDedo = false;
 
   const posicion = () => {
     if (!E || !E.listo) return 0;
@@ -329,55 +337,59 @@
   let firmaLetra = null;
   const pintarEstado = () => {
     const sin = !!(E && E.sinPestana);
-    $('sin-pestana').hidden = !sin;
-    $('reproductor').hidden = sin;
-    $('mini').hidden = sin || !E || !E.listo || hojaAbierta;
+    oculto($('sin-pestana'), !sin);
+    oculto($('reproductor'), sin);
+    oculto($('mini'), sin || !E || !E.listo || hojaAbierta);
     if (sin && hojaAbierta) cerrarSonando();
     if (sin || !E || !E.listo) {
-      $('fondo').classList.remove('con-imagen');
+      clase($('fondo'), 'con-imagen', false);
       return;
     }
-    $('ahora-titulo').textContent = E.titulo || T('Sin título');
-    $('ahora-titulo').classList.remove('cargando-texto');
-    $('ahora-artista').textContent = [E.artista, E.album].filter(Boolean).join(' · ');
+    txt($('ahora-titulo'), E.titulo || T('Sin título'));
+    clase($('ahora-titulo'), 'cargando-texto', false);
+    txt($('ahora-artista'), [E.artista, E.album].filter(Boolean).join(' · '));
     ponerImg($('ahora-img'), E.img);
-    $('ahora-img').alt = E.titulo ? T('Portada de ') + E.titulo : '';
+    atr($('ahora-img'), 'alt', E.titulo ? T('Portada de ') + E.titulo : '');
     const img = imgSegura(E.img);
     const fondo = $('fondo');
     if (img) {
       // La url ya se comprobo https; se escapa por si trae comillas.
       // En una variable: la imagen la pinta #fondo::before, difuminada y recortada.
-      fondo.style.setProperty('--arte', `url("${img.replace(/["\\]/g, '')}")`);
-      fondo.classList.add('con-imagen');
-    } else fondo.classList.remove('con-imagen');
-    $('ahora-anuncio').hidden = !E.anuncio;
+      const arte = `url("${img.replace(/["\\]/g, '')}")`;
+      if (fondo.style.getPropertyValue('--arte') !== arte) fondo.style.setProperty('--arte', arte);
+      clase(fondo, 'con-imagen', true);
+    } else clase(fondo, 'con-imagen', false);
+    oculto($('ahora-anuncio'), !E.anuncio);
 
     const tocar = E.sonando ? 'pausa' : 'play';
-    $('i-tocar').setAttribute('href', '/iconos.svg#' + tocar);
-    $('i-mini').setAttribute('href', '/iconos.svg#' + tocar);
-    $('b-tocar').setAttribute('aria-label', E.sonando ? T('Pausar') : T('Reproducir'));
-    $('mini-tocar').setAttribute('aria-label', E.sonando ? T('Pausar') : T('Reproducir'));
-    $('b-aleatorio').setAttribute('aria-pressed', String(!!E.aleatorio));
-    $('b-repetir').setAttribute('aria-pressed', String(E.repetir !== 'NONE'));
-    $('i-repetir').setAttribute('href', '/iconos.svg#' + (E.repetir === 'ONE' ? 'repetiruna' : 'repetir'));
-    $('b-repetir').setAttribute('aria-label', E.repetir === 'ONE' ? T('Repetir una') : E.repetir === 'ALL' ? T('Repetir todo') : T('Repetir'));
-    $('b-megusta').setAttribute('aria-pressed', String(E.megusta === 'LIKE'));
-    $('b-nomegusta').setAttribute('aria-pressed', String(E.megusta === 'DISLIKE'));
-    $('b-megusta').disabled = $('b-nomegusta').disabled = !E.sesion;
+    atr($('i-tocar'), 'href', '/iconos.svg#' + tocar);
+    atr($('i-mini'), 'href', '/iconos.svg#' + tocar);
+    atr($('b-tocar'), 'aria-label', E.sonando ? T('Pausar') : T('Reproducir'));
+    atr($('mini-tocar'), 'aria-label', E.sonando ? T('Pausar') : T('Reproducir'));
+    atr($('b-aleatorio'), 'aria-pressed', String(!!E.aleatorio));
+    atr($('b-repetir'), 'aria-pressed', String(E.repetir !== 'NONE'));
+    atr($('i-repetir'), 'href', '/iconos.svg#' + (E.repetir === 'ONE' ? 'repetiruna' : 'repetir'));
+    atr($('b-repetir'), 'aria-label', E.repetir === 'ONE' ? T('Repetir una') : E.repetir === 'ALL' ? T('Repetir todo') : T('Repetir'));
+    atr($('b-megusta'), 'aria-pressed', String(E.megusta === 'LIKE'));
+    atr($('b-nomegusta'), 'aria-pressed', String(E.megusta === 'DISLIKE'));
+    if ($('b-megusta').disabled !== !E.sesion) $('b-megusta').disabled = $('b-nomegusta').disabled = !E.sesion;
 
-    if (Date.now() - volTocado > 1500) {
-      $('volumen').value = E.vol;
+    // Mientras el dedo esta en el volumen (y un rato despues) manda el dedo: lo
+    // que vuelve del PC llega con retraso y haria saltar la barra hacia atras.
+    if (Date.now() - volTocado > 1500 && !volDedo) {
+      if (Number($('volumen').value) !== E.vol) $('volumen').value = E.vol;
       pintarRango($('volumen'));
-      $('t-vol').textContent = String(E.vol);
+      txt($('t-vol'), String(E.vol));
     }
-    $('b-silencio').setAttribute('aria-pressed', String(!!E.silencio));
-    $('i-volumen').setAttribute('href', '/iconos.svg#' + (E.silencio || E.vol === 0 ? 'silencio' : E.vol < 40 ? 'volbajo' : 'volumen'));
-    $('b-silencio').setAttribute('aria-label', E.silencio ? T('Quitar silencio') : T('Silenciar'));
+    const volMostrado = Date.now() - volTocado > 1500 && !volDedo ? E.vol : Number($('volumen').value);
+    atr($('b-silencio'), 'aria-pressed', String(!!E.silencio));
+    atr($('i-volumen'), 'href', '/iconos.svg#' + (E.silencio || volMostrado === 0 ? 'silencio' : volMostrado < 40 ? 'volbajo' : 'volumen'));
+    atr($('b-silencio'), 'aria-label', E.silencio ? T('Quitar silencio') : T('Silenciar'));
 
-    $('mini-titulo').textContent = E.titulo || '';
-    $('mini-artista').textContent = E.artista || '';
+    txt($('mini-titulo'), E.titulo || '');
+    txt($('mini-artista'), E.artista || '');
     ponerImg($('mini-img'), E.img);
-    $('t-dur').textContent = reloj(E.dur);
+    txt($('t-dur'), reloj(E.dur));
 
     if (E.letra !== undefined && E.letra !== firmaLetra) {
       firmaLetra = E.letra;
@@ -392,18 +404,21 @@
 
   const pintarRango = (r) => {
     const max = Number(r.max) || 1;
-    r.style.setProperty('--p', (Number(r.value) / max) * 100 + '%');
+    const p = (Number(r.value) / max) * 100 + '%';
+    if (r.style.getPropertyValue('--p') !== p) r.style.setProperty('--p', p);
   };
   const pintarPosicion = () => {
     if (!E || !E.listo) return;
     const p = posicion();
     const fr = E.dur > 0 ? p / E.dur : 0;
     if (!arrastrando) {
-      $('progreso').value = Math.round(fr * 1000);
+      const v = Math.round(fr * 1000);
+      if (Number($('progreso').value) !== v) $('progreso').value = v;
       pintarRango($('progreso'));
-      $('t-pos').textContent = reloj(p);
+      txt($('t-pos'), reloj(p));
     }
-    $('mini-progreso').style.width = (fr * 100).toFixed(2) + '%';
+    const ancho = (fr * 100).toFixed(2) + '%';
+    if ($('mini-progreso').style.width !== ancho) $('mini-progreso').style.width = ancho;
   };
   setInterval(() => { if (document.visibilityState === 'visible') pintarPosicion(); }, 250);
 
@@ -456,10 +471,16 @@
   vol.addEventListener('input', () => {
     volTocado = Date.now();
     pintarRango(vol);
-    $('t-vol').textContent = vol.value;
+    txt($('t-vol'), vol.value);
+    const v = Number(vol.value);
+    atr($('i-volumen'), 'href', '/iconos.svg#' + (v === 0 || (E && E.silencio) ? 'silencio' : v < 40 ? 'volbajo' : 'volumen'));
     if (!timerVol) timerVol = setTimeout(mandarVol, 120);
   });
   vol.addEventListener('change', () => { volTocado = Date.now(); clearTimeout(timerVol); mandarVol(); });
+  vol.addEventListener('pointerdown', () => { volDedo = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) {
+    vol.addEventListener(ev, () => { volDedo = false; volTocado = Date.now(); });
+  }
 
   // --- Vistas -----------------------------------------------------------------
   let vistaActual = 'inicio';
