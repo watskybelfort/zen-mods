@@ -3,7 +3,7 @@
   "name": "Zen Traffic Lights",
   "description": "Minimizar, maximizar y cerrar como en macOS: tres circulos de color con el simbolo dentro solo al pasar el raton, dibujados sin tipografia de iconos. Tamano, colores y orden configurables. Companero de Acrylic Zen, instalable por separado.",
   "author": "local",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "preferences": true,
   "enabled": true,
   "tags": [

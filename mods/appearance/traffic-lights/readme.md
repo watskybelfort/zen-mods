@@ -76,6 +76,9 @@ hacerlos tan pequenos que a 12px ya no se ve hacia donde apuntan.
 | **Apagar sin foco** | Los tres en gris cuando la ventana no esta activa, como en macOS. |
 | **Colores / diametro / separacion** | Ajuste fino. Dejalos vacios para que mande el tamano. El simbolo se oscurece a partir del color del circulo, asi que un color a medida arrastra el suyo. |
 
+El circulo de la punta guarda 12px con el borde de la ventana. Ese aire es parte
+del boton, asi que con la ventana maximizada la esquina se sigue pudiendo pulsar.
+
 ## Ponerlos a la izquierda
 
 Este mod no los mueve, y no es por pereza: Zen decide media disposicion de la

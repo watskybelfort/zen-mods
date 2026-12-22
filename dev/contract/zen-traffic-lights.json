@@ -42,6 +42,20 @@
   ],
   "hooks": [
     {
+      "token": "[zen-window-buttons-reversed]",
+      "buscar": "zen-window-buttons-reversed",
+      "kind": "attr",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-tabs/vertical-tabs.css",
+      "para": "dice si los botones van a la izquierda: decide que circulo cae en la punta y en que lado guarda el aire con el borde",
+      "si_falta": "con los botones a la izquierda, el primer circulo queda pegado al borde",
+      "plataformas": [
+        "windows",
+        "linux"
+      ]
+    },
+    {
       "token": ".titlebar-button",
       "buscar": "titlebar-button",
       "kind": "class",

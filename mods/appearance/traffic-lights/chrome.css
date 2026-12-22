@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Traffic Lights — v1.0.1
+   Zen Traffic Lights — v1.1.1
    Minimizar, maximizar y cerrar como en macOS: tres circulos de color, con el
    simbolo dentro solo al pasar el raton.
    --------------------------------------------------------------------------
@@ -63,6 +63,12 @@
   /* Valores efectivos */
   --zl-size-e: var(--zen-lights-diameter, var(--zl-size));
   --zl-gap-e: var(--zen-lights-gap, var(--zl-gap));
+
+  /* Aire entre el circulo de la punta y el borde de la ventana, ademas de su
+     medio hueco. Los botones de Zen miden 46px y no lo necesitan; un circulo de
+     12px se quedaba pegado (o a 0px: Zen desborda la barra 4px cuando esta
+     plegada). */
+  --zl-edge: calc(var(--zl-gap-e) / 2 + 4px);
   --zl-close-e: var(--zen-lights-close, var(--zl-close));
   --zl-min-e: var(--zen-lights-min, var(--zl-min));
   --zl-max-e: var(--zen-lights-max, var(--zl-max));
@@ -130,7 +136,10 @@
      zona util y no hay que apuntar fino.
      ------------------------------------------------------------------------ */
   .titlebar-button {
-    padding: 0 calc(var(--zl-gap-e) / 2) !important;
+    --zl-ini: 0px;
+    --zl-fin: 0px;
+    padding-block: 0 !important;
+    padding-inline: calc(var(--zl-gap-e) / 2 + var(--zl-ini)) calc(var(--zl-gap-e) / 2 + var(--zl-fin)) !important;
     align-items: center;
     justify-content: center;
     position: relative;
@@ -199,7 +208,10 @@
   .titlebar-button::after {
     content: '';
     position: absolute;
-    inset: 0;
+    /* Centrado en el circulo y no en el boton: el de la punta lleva mas relleno
+       de un lado (seccion 7). */
+    inset-block: 0;
+    inset-inline: var(--zl-ini) var(--zl-fin);
     margin: auto;
     width: var(--zl-glyph);
     height: var(--zl-glyph);
@@ -332,6 +344,33 @@
     .titlebar-max,
     .titlebar-restore {
       order: -1;
+    }
+  }
+
+  /* El aire de la punta va DENTRO del boton que cae en ella, no en su contenedor:
+     asi, con la ventana maximizada, tirar el raton a la esquina sigue pulsando el
+     boton. Cual es depende del orden y del lado. */
+  :root:not([zen-window-buttons-reversed='true']) .titlebar-close {
+    --zl-fin: var(--zl-edge);
+  }
+
+  :root[zen-window-buttons-reversed='true'] .titlebar-min {
+    --zl-ini: var(--zl-edge);
+  }
+
+  @media -moz-pref('zen-lights.mac-order') {
+    :root:not([zen-window-buttons-reversed='true']) .titlebar-close,
+    :root[zen-window-buttons-reversed='true'] .titlebar-min {
+      --zl-ini: 0px;
+      --zl-fin: 0px;
+    }
+
+    :root:not([zen-window-buttons-reversed='true']) :is(.titlebar-max, .titlebar-restore) {
+      --zl-fin: var(--zl-edge);
+    }
+
+    :root[zen-window-buttons-reversed='true'] .titlebar-close {
+      --zl-ini: var(--zl-edge);
     }
   }
 
