@@ -331,6 +331,17 @@
   box-shadow: 0 2px 12px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.22)) !important;
 }
 
+/* La cabecera de cada hoja en vista dividida. Zen le escribe en linea el color
+   que muestrea de la pagina, y cuando la pagina es transparente escribe su fondo
+   de reserva oscuro: rgb(28, 27, 34). Se busca ESE valor porque desde CSS no hay
+   otra forma de saber que la pagina no pinta fondo; con cualquier otro color la
+   cabecera encaja con su web y no se toca. */
+@media -moz-pref('acrylic-zen.transparent-content') {
+  .zen-browser-toolbar:not([developer])[style*='rgb(28, 27, 34)'] {
+    background-color: var(--az-content-veil) !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    5. Popups, paneles y menus
 
