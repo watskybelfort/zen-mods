@@ -68,7 +68,7 @@ Zen del todo despues. Para quitarlo: `node installer/instalar-modo-oscuro.mjs --
 | --- | --- |
 | `zen.modooscuro.sitios` | la lista, separada por comas. Se escribe sola; es texto normal y se puede editar a mano. Un dominio cubre sus subdominios y no cruza sufijos |
 | `zen.modooscuro.encendido` | el interruptor general. En `false` se esconde la entrada y nada se oscurece, sin vaciar la lista. Tambien en Zen Mods |
-| `zen.modooscuro.todo` | oscurecer todas las paginas http(s). Tambien en Zen Mods |
+| `zen.modooscuro.todo` | oscurecer todas las paginas http(s) que sean claras: las que tienen superficies blancas, o texto que no se lee sobre el cristal. Tambien en Zen Mods |
 | `zen.modooscuro.brillo`, `.contraste`, `.sepia` | ajustes del motor, enteros (100, 100 y 0 de fabrica) |
 | `zen.modooscuro.depurar` | vuelca a la consola del navegador lo que el motor no pudo leer |
 

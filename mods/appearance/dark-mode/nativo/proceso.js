@@ -416,25 +416,100 @@
   // Devuelve una fraccion de 0 a 1 del area de la ventana (con solape: es una
   // medida de "cuanto blanco hay", no un area exacta). Cuenta `html` y `body`
   // tambien, por los sitios donde un rescate les devuelve el lienzo solido.
-  const CODIGO_MEDIR = String.raw`(() => {
-    const alfa = (c) => {
+  // Y ADEMAS EL TEXTO. En una web cuyo unico blanco era el de `html` y `body`, la
+  // capa web ya se lo ha quitado y el area da 0, justo cuando mas falta hace: su
+  // texto negro esta sobre el cristal. Si no se lee ahi, la pagina es clara.
+  // <medida-texto> Copia EXACTA en glass-toggle y en dark-mode: los dos mods se
+  // instalan por separado y tienen que decidir igual que paginas son claras. Lo
+  // vigila dev/tools/probar-lienzo.mjs.
+  //
+  // Corre dentro de la pagina, en un sandbox. Cuenta los textos visibles que no
+  // tienen nada opaco detras (los que caen sobre el cristal) y cuantos de esos no
+  // llegan a 3:1 sobre el cristal, rgb(24,24,28), y cuantos sobre un lienzo blanco.
+  // De los demas, cuantos van sobre un color claro (`sobreClaro`).
+  // Con `zen-lienzo` o `zen-fondo-respaldo` el fondo de <html> es nuestro y no de la
+  // pagina: se mide como si no estuviera.
+  const CODIGO_TEXTO = String.raw`
+    const alfaDe = (c) => {
       const s = String(c).trim(); if (!s || s === 'transparent') return 0;
       const b = s.match(/\/\s*([\d.]+)(%?)\s*\)\s*$/); if (b) return b[2] ? parseFloat(b[1]) / 100 : parseFloat(b[1]);
       const m = s.match(/-?[\d.]+(?:e-?\d+)?/g); if (!m) return 0;
       if (/^(rgba|hsla)\(/.test(s) && m.length === 4) return parseFloat(m[3]);
       return 1;
     };
-    const luz = (c) => {
+    const luzDe = (c) => {
       const s = String(c).trim();
+      const f = (v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
       let m = s.match(/^rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
-      if (m) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]); }
-      m = s.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/); if (m) return 0.2126 * +m[1] + 0.7152 * +m[2] + 0.0722 * +m[3];
-      m = s.match(/^okl(?:ab|ch)\(([\d.]+)(%?)/); if (m) { const L = m[2] ? +m[1] / 100 : +m[1]; return Math.pow(L, 3); }
-      m = s.match(/^lab\(([\d.]+)/); if (m) return Math.pow(+m[1] / 100, 3);
+      if (m) return 0.2126 * f(+m[1] / 255) + 0.7152 * f(+m[2] / 255) + 0.0722 * f(+m[3] / 255);
+      m = s.match(/^color\([\w-]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)/);
+      if (m) return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]);
+      m = s.match(/^okl(?:ab|ch)\(([\d.]+)(%?)/); if (m) return Math.pow(m[2] ? +m[1] / 100 : +m[1], 3);
+      m = s.match(/^l(?:ab|ch)\(([\d.]+)/); if (m) return Math.pow((+m[1] + 16) / 116, 3);
       return 0.5;
     };
+    const medirTexto = () => {
+      const CRISTAL = 0.0095, LIENZO = 1;
+      const raiz = document.documentElement, cuerpo = document.body;
+      const res = { textos: 0, cristal: 0, malCristal: 0, malLienzo: 0, sobreClaro: 0 };
+      if (!raiz || !cuerpo || !innerWidth || !innerHeight) return res;
+      const nuestro = raiz.hasAttribute('zen-lienzo') || raiz.hasAttribute('zen-fondo-respaldo');
+      const tapado = new Map();
+      const tapa = (el) => {
+        if (!el || (el === raiz && nuestro)) return '';
+        let v = tapado.get(el);
+        if (v === undefined) {
+          const g = getComputedStyle(el);
+          v = alfaDe(g.backgroundColor) >= 0.5 ? g.backgroundColor : g.backgroundImage !== 'none' ? 'imagen' : tapa(el.parentElement);
+          tapado.set(el, v);
+        }
+        return v;
+      };
+      const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const it = document.createTreeWalker(cuerpo, 4);
+      const vistos = new Set();
+      let nodo, n = 0;
+      while ((nodo = it.nextNode()) && ++n < 3000 && res.textos < 300) {
+        if (nodo.data.trim().length < 2) continue;
+        const el = nodo.parentElement;
+        if (!el || vistos.has(el)) continue;
+        vistos.add(el);
+        if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TITLE)$/i.test(el.tagName)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 6 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        const g = getComputedStyle(el);
+        if (+g.opacity < 0.3) continue;
+        res.textos++;
+        const fondo = tapa(el);
+        if (fondo) { if (fondo !== 'imagen' && luzDe(fondo) > 0.5) res.sobreClaro++; continue; }
+        res.cristal++;
+        const L = luzDe(g.color), A = alfaDe(g.color);
+        if (contraste(L * A + CRISTAL * (1 - A), CRISTAL) < 3) res.malCristal++;
+        if (contraste(L * A + LIENZO * (1 - A), LIENZO) < 3) res.malLienzo++;
+      }
+      return res;
+    };`;
+
+  // Con el 30 % o mas de lo que cae sobre el cristal sin leerse, la pagina no es para
+  // el cristal. Medido en 19 webs: las claras dieron 50 % o mas y las oscuras 10 % o
+  // menos. Que darle depende de lo que dice el texto:
+  //   'lienzo'  texto oscuro de sobra: un fondo blanco lo arregla.
+  //   'propio'  hay texto claro Y oscuro (mozilla.org: menu negro y portada blanca
+  //             sobre negro), o casi no hay con que decidir: solo su propio fondo vale.
+  //   ''        se lee bien.       null   no hay texto con que decidir.
+  const UMBRAL_TEXTO = 0.3;
+  const quePide = (m, minimo) => {
+    if (!m || m.cristal < (minimo || 1)) return null;
+    if (m.malCristal / m.cristal < UMBRAL_TEXTO) return '';
+    return m.malCristal >= 2 && m.malLienzo / m.cristal < UMBRAL_TEXTO ? 'lienzo' : 'propio';
+  };
+  // </medida-texto>
+
+  const CODIGO_MEDIR = String.raw`(() => {
+    ${CODIGO_TEXTO}
     const W = innerWidth, H = innerHeight, AV = W * H;
-    if (!AV || !document.body) return 0;
+    if (!AV || !document.body) return { area: 0, texto: null };
     let area = 0, n = 0;
     for (const el of [document.documentElement, document.body, ...document.querySelectorAll('body *')]) {
       if (++n > 2500) break;
@@ -444,17 +519,18 @@
       if (x1 <= x0 || y1 <= y0) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
-      if (alfa(cs.backgroundColor) < 0.5) continue;
-      if (luz(cs.backgroundColor) > 0.5) area += (x1 - x0) * (y1 - y0);
+      if (alfaDe(cs.backgroundColor) < 0.5) continue;
+      if (luzDe(cs.backgroundColor) > 0.5) area += (x1 - x0) * (y1 - y0);
     }
-    return Math.min(1, area / AV);
+    return { area: Math.min(1, area / AV), texto: medirTexto() };
   })()`;
 
   const medirClaridad = (win) => {
     try {
       const caja = Cu.Sandbox(win, { sandboxPrototype: win, wantXrays: false, sameZoneAs: win, sandboxName: 'zen-modo-oscuro-medida' });
       const v = Cu.evalInSandbox(CODIGO_MEDIR, caja, undefined, 'zen-modo-oscuro-medida.js', 1);
-      return typeof v === 'number' ? v : 0;
+      if (!v) return 0;
+      return quePide(v.texto) ? 1 : Number(v.area) || 0;
     } catch (e) {
       registrar('no pude medir la pagina: ' + e);
       return 0;
