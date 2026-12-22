@@ -598,6 +598,10 @@ const Reloj = {
    YouTube llevan " - Topic" pegado al nombre del artista. */
 
 const RUIDO_TITULO = [
+  /* "(Official HD Video)", "(Video Oficial 4K)", "[Official Lyric Video]". Fuera
+     las que dicen que es OTRA grabacion: quitarles eso traeria la letra de
+     estudio, con otros tiempos, a un directo o a un remix. */
+  /[(\[](?![^)\]]*\b(?:live|en vivo|en directo|acoustic|ac[uú]stic[oa]?|unplugged|sessions?|demo|cover|instrumental|karaoke|remix|mix|edit|slowed|sped up|version|versi[oó]n)\b)(?=[^)\]]*\b(?:official|oficial)\b)(?=[^)\]]*(?:v[ií]deo|audio|visuali[sz]er|lyrics?|clip))[^)\]]*[)\]]/gi,
   /\((?:official\s+)?(?:music\s+)?video(?:\s+clip)?\)/gi,
   /\((?:official\s+)?(?:audio|lyrics?|lyric\s+video|visuali[sz]er|visual)\)/gi,
   /\[(?:official\s+)?(?:music\s+)?video\]/gi,
@@ -605,7 +609,7 @@ const RUIDO_TITULO = [
   /\((?:re-?master(?:ed)?|remasterizado)(?:\s+\d{4})?\)/gi,
   /\((?:video\s+)?oficial\)/gi,
   /\((?:letra|letras)\)/gi,
-  /\(HD\)|\(HQ\)|\(4K\)/gi,
+  /[(\[](?:HD|HQ|4K)[)\]]/gi,
 ];
 
 const limpiarTitulo = (t) => {
