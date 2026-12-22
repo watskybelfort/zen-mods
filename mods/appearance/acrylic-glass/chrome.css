@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Acrylic Zen — v1.10.1
+   Acrylic Zen — v1.10.2
    Cristal nativo dentro de Zen Browser. Acrilico de Windows 11 sin Mica For
    Everyone, y vibrancy de macOS sin tocar el sistema.
    --------------------------------------------------------------------------
@@ -459,6 +459,16 @@
   background-color: rgb(0 0 0 / 0.73) !important;
   box-shadow: black 0 0 30px !important;
   border-radius: 2em !important;
+}
+
+/* Zen 1.27 pone una lamina opaca (negra o blanca) justo debajo de la barra para
+   que su acrilico tenga algo que difuminar. Aqui el cristal ya tiene detras la
+   pagina difuminada: la lamina solo lo tapaba y, con un radio menor que el
+   nuestro, asomaba por las esquinas. La ventana de solo buscador se excluye
+   porque ahi esa lamina es el unico fondo. */
+:root:not([zen-little-window-urlbar-only]):has(#urlbar[breakout-extend][zen-floating-urlbar='true'])
+  #zen-urlbar-underlay {
+  display: none !important;
 }
 
 @media (prefers-color-scheme: light) {
