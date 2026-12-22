@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Motion — v1.0.2
+   Zen Motion — v1.0.3
    Movimiento y tipografia para Zen Browser. Companero de Acrylic Zen.
    --------------------------------------------------------------------------
    POR QUE UN MOD APARTE
@@ -180,9 +180,13 @@
 
 @media -moz-pref('zen-motion.tabs') {
   /* Firefox pone [fadein] en la pestana justo despues de insertarla: es el
-     unico enganche fiable para animar la apertura. */
+     unico enganche fiable para animar la apertura.
+
+     `backwards` y NUNCA `both`: una animacion que retiene su ultimo fotograma
+     sigue mandando sobre los estilos en linea, y Zen usa opacity y transform en
+     linea para cerrar la pestana y para reordenarla arrastrando. */
   .tabbrowser-tab[fadein]:not([pinned]) {
-    animation: zm-tab-in var(--zm-dur-e) var(--zm-ease-out) both;
+    animation: zm-tab-in var(--zm-dur-e) var(--zm-ease-out) backwards;
   }
 
   .tabbrowser-tab .tab-content {
