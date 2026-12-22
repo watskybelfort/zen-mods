@@ -120,8 +120,20 @@ los botones caian debajo de la URL, aplastados a 12px.
 
 Medido en una ventana de app real de 1.25b: botones en `#nav-bar` a
 `[2751, 1, 60, 38]`, toolbox en `visibility: collapse`, y el interruptor de
-Ajustes sigue funcionando en los dos sentidos sin reiniciar. En modo compacto no
-se toca nada (ese caso no cambio).
+Ajustes sigue funcionando en los dos sentidos sin reiniciar.
+
+## Lo que cambio en Zen 1.27
+
+- Con la barra lateral **a la izquierda**, Zen deja los botones de ventana en
+  `#zen-appcontent-navbar-container`, o sea debajo de la URL y aplastados a 12px.
+  Ahora se mandan a `#nav-bar` esten donde esten, no solo si cayeron en el
+  toolbox.
+- `hidesTabsToolbar` ya no se lee en un solo sitio: lo miran tambien Glance, el
+  modo compacto, la vista dividida y otros tres. Dejarlo fijo apagaba la vista
+  rapida en las apps (el enlace se abria en la ventana principal). Ahora vale
+  `true` solo durante la pasada de disposicion.
+- El modo compacto vuelve a funcionar en las apps: la barra lateral sigue sin
+  aparecer y los botones se quedan en la franja de arriba.
 
 ## Que hace el mod
 
@@ -130,17 +142,16 @@ Dos cosas, una por mitad.
 ### La pieza nativa: devolver la franja de arriba
 
 `mods/utilities/web-apps/nativo/ventana.js` corre una vez por ventana, con privilegios,
-y en las ventanas normales sale en la primera linea. En las de app hace una sola
-cosa: redefinir `hidesTabsToolbar` a `true`.
+y en las ventanas normales sale en la primera linea. En las de app envuelve
+`_updateEvent`, la pasada en la que Zen coloca las barras: mientras corre,
+`hidesTabsToolbar` vale `true`; al salir vuelve a lo que era, y si los botones de
+ventana no han quedado en `#nav-bar`, se mandan alli.
 
-Es quirurgico, y las dos razones se comprobaron antes de escribir una linea de
-codigo:
+Es quirurgico: `hidesTabsToolbar` es un **getter perezoso por ventana**
+(`ChromeUtils.defineLazyGetter`), o sea configurable y sin efecto en las demas, y
+fuera de esa pasada el resto de Zen lo lee con su valor de verdad.
 
-- es un **getter perezoso por ventana** (`ChromeUtils.defineLazyGetter`), o sea
-  configurable y sin efecto en las demas ventanas;
-- y se lee en **un unico sitio** de todo el arbol, dentro de `isSingleToolbar`.
-
-A partir de ahi no hace nada mas: **deshacer la disposicion la hace Zen**. Con
+Lo demas, **deshacer la disposicion, lo hace Zen**. Con
 `isSingleToolbar` falso, su `_updateEvent()` entra en la rama
 `else if (this._hasSetSingleToolbar)`, devuelve `#nav-bar` a su contenedor de
 arriba, quita `zen-single-toolbar` de la raiz y recoloca los botones de ventana.

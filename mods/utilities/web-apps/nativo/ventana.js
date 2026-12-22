@@ -30,12 +30,17 @@
 // fallo; lo que faltaba era decirle a Zen que esa ventana no usa barra unica.
 //
 // QUE HACE, EXACTAMENTE ------------------------------------------------------
-// Redefine `hidesTabsToolbar` a `true` en las ventanas con [taskbartab]. Es
-// quirurgico por dos motivos que se comprobaron antes de escribir una linea:
+// En las ventanas con [taskbartab] hace que `hidesTabsToolbar` valga `true`
+// SOLO MIENTRAS CORRE `_updateEvent`, que es donde se calcula `isSingleToolbar`.
+// Es un getter perezoso por ventana (`ChromeUtils.defineLazyGetter`), o sea
+// configurable y sin efecto en las demas.
 //
-//   - es un getter perezoso POR VENTANA (`ChromeUtils.defineLazyGetter`), o sea
-//     configurable y sin efecto en las demas ventanas;
-//   - y se lee en UN SOLO SITIO de todo el arbol, dentro de `isSingleToolbar`.
+// Hasta 1.26 se dejaba puesto para siempre, porque solo se leia ahi. En 1.27 lo
+// leen tambien Glance, el modo compacto, la vista dividida, la barra de
+// desarrollador, la biblioteca y el arranque, y con el valor falso puesto fijo
+// las ventanas de app perdian todo eso: un enlace abierto en vista rapida se iba
+// a la ventana principal. Lo que Zen decidio en la pasada lo recuerda en
+// `_hasSetSingleToolbar`, asi que restaurarlo al salir no deshace nada.
 //
 // El atajo evidente —ponerle `popup-window` a la raiz— haria lo mismo de paso y
 // ademas apagaria el modo compacto (ZenCompactMode.mjs:168), cambiaria la barra
@@ -74,7 +79,7 @@
   // Volver a cargarlo en la misma ventana no debe apilar observadores ni perder
   // el descriptor original. Pasa al reinstalar sin reiniciar.
   if (window[MARCA]) return;
-  const estado = { puesto: false, original: null, disponer: null, envuelto: false };
+  const estado = { puesto: false, disponer: null, envuelto: false };
   window[MARCA] = estado;
 
   const gestor = () => window.gZenVerticalTabsManager;
@@ -102,15 +107,21 @@
   // hacia 1.24b: en 1.25b `#zen-appcontent-navbar-container` es `display:
   // block` y los botones caian DEBAJO de la URL, aplastados a 12px de alto.
   // Medido dentro de `#nav-bar`: [2751, 1, 60, 38], en la misma fila.
-  // Solo fuera de compacto, que es el unico caso que cambio: en compacto se
-  // deja la decision de Zen.
+  //
+  // Y en 1.27, con la barra lateral a la IZQUIERDA, los deja en esa misma franja:
+  // la segunda fila de 12px sale igual, sin que el toolbox tenga nada que ver.
+  // Por eso no se mira donde han caido, sino si estan en `#nav-bar`.
+  //
+  // En modo compacto se respeta la decision de Zen salvo que los meta en el
+  // toolbox: ahi la guarda del CSS dejaria la barra lateral a la vista.
   const recolocarBotones = () => {
     const g = gestor();
     const caja = document.getElementById('navigator-toolbox');
     const barra = document.getElementById('nav-bar');
     const botones = g && g.actualWindowButtons;
-    if (!caja || !barra || !botones || !caja.contains(botones) || caja.contains(barra)) return;
-    if (window.gZenCompactModeManager && window.gZenCompactModeManager.preference) return;
+    if (!caja || !barra || !botones || caja.contains(barra) || barra.contains(botones)) return;
+    const compacto = window.gZenCompactModeManager && window.gZenCompactModeManager.preference;
+    if (compacto && !caja.contains(botones)) return;
     barra.append(botones);
   };
 
@@ -124,13 +135,6 @@
   const poner = () => {
     const g = gestor();
     if (!g || estado.puesto) return;
-    estado.original = Object.getOwnPropertyDescriptor(g, 'hidesTabsToolbar') || null;
-    Object.defineProperty(g, 'hidesTabsToolbar', {
-      value: true,
-      writable: true,
-      configurable: true,
-      enumerable: true,
-    });
     // `_updateEvent` es propiedad propia del objeto (no del prototipo), y Zen
     // siempre la llama como `gestor._updateEvent(...)`, asi que envolverla en
     // esta ventana no toca las demas. Es sincrona: al volver, la disposicion
@@ -140,7 +144,19 @@
     if (typeof original === 'function') {
       Object.defineProperty(g, '_updateEvent', {
         value: function (...args) {
-          const r = original.apply(this, args);
+          // Se guarda el descriptor en cada pasada y no una vez: al leerlo, el
+          // getter perezoso de Zen se sustituye a si mismo por su valor.
+          const antes = Object.getOwnPropertyDescriptor(g, 'hidesTabsToolbar');
+          let r;
+          Object.defineProperty(g, 'hidesTabsToolbar', {
+            value: true, writable: true, configurable: true, enumerable: true,
+          });
+          try {
+            r = original.apply(this, args);
+          } finally {
+            if (antes) Object.defineProperty(g, 'hidesTabsToolbar', antes);
+            else delete g.hidesTabsToolbar;
+          }
           const opciones = args[0] || {};
           if (!opciones.forCustomizableMode) {
             try { recolocarBotones(); } catch (e) { registrar('no pude recolocar los botones: ' + e); }
@@ -157,14 +173,10 @@
     rehacer();
   };
 
-  // Se devuelve el descriptor guardado y no un getter equivalente escrito a
-  // mano: si algun dia Zen cambia lo que ese getter mira, apagar la opcion
-  // tiene que devolver la conducta de ESA build, no la que supusimos aqui.
+  // `hidesTabsToolbar` no hay que devolverlo: cada pasada lo deja como estaba.
   const quitar = () => {
     const g = gestor();
     if (!g || !estado.puesto) return;
-    if (estado.original) Object.defineProperty(g, 'hidesTabsToolbar', estado.original);
-    else delete g.hidesTabsToolbar;
     // Si `_updateEvent` venia del prototipo no habia descriptor propio que
     // guardar: basta con borrar el envoltorio para que vuelva a verse el suyo.
     if (estado.disponer) Object.defineProperty(g, '_updateEvent', estado.disponer);

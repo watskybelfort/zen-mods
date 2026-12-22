@@ -46,6 +46,26 @@
       ]
     },
     {
+      "que": "los botones de ventana van en la misma fila que la URL, no en una segunda fila aplastada",
+      "js": "const b = window.gZenVerticalTabsManager && window.gZenVerticalTabsManager.actualWindowButtons; return String(!!b && !!b.closest('#nav-bar'));",
+      "espera": "true",
+      "severity": "degrada",
+      "nota": "en 1.27, con la barra lateral a la izquierda, Zen los deja en #zen-appcontent-navbar-container y salen a 12px de alto debajo de la URL",
+      "plataformas": [
+        "windows"
+      ]
+    },
+    {
+      "que": "hidesTabsToolbar vuelve a su valor fuera de la pasada de disposicion, o sea que Glance y la vista dividida siguen funcionando en la app",
+      "js": "return String(window.gZenVerticalTabsManager.hidesTabsToolbar);",
+      "espera": "false",
+      "severity": "degrada",
+      "nota": "si sale true, los enlaces en vista rapida se abren en la ventana principal",
+      "plataformas": [
+        "windows"
+      ]
+    },
+    {
       "que": "la pieza nativa esta cargada en esta ventana",
       "js": "return String(!!(window.__zenWebApps && window.__zenWebApps.puesto));",
       "espera": "true",
@@ -124,7 +144,7 @@
       "owner": "zen",
       "severity": "critico",
       "declarado_en": "chrome/browser/content/browser/ZenUIManager.mjs",
-      "para": "EL ENGANCHE DE TODO EL ARREGLO. Es lo unico que la pieza nativa toca: un getter perezoso por ventana que se lee en un unico sitio del arbol, dentro de isSingleToolbar. Redefinido a true, la ventana de app vuelve a montarse con #nav-bar fuera del toolbox",
+      "para": "EL ENGANCHE DE TODO EL ARREGLO. Es un getter perezoso por ventana del que sale isSingleToolbar. La pieza nativa lo pone a true solo mientras corre _updateEvent, y con eso la ventana de app se monta con #nav-bar fuera del toolbox. Desde 1.27 lo leen tambien Glance, el modo compacto, la vista dividida, la barra de desarrollador, la biblioteca y el arranque: por eso no se puede dejar puesto",
       "si_falta": "la pieza nativa no tiene donde agarrarse y la ventana de app se queda con la barra lateral puesta. Buscar como decide Zen la barra unica en _updateEvent() y enganchar ahi",
       "plataformas": [
         "windows"

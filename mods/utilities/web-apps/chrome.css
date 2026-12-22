@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Web Apps — v1.1.0
+   Zen Web Apps — v1.1.1
    Las ventanas de aplicacion web sin la barra lateral de Zen.
    --------------------------------------------------------------------------
    ESTE ARCHIVO ES LA MITAD DEL MOD. La otra es nativo/ventana.js, y hace
@@ -58,8 +58,8 @@
 
    La salida NO fue tocar la guarda, que es lo unico que impide una ventana sin
    boton de cerrar. Fue `nativo/ventana.js`, que le dice a Zen que esa ventana
-   no usa barra unica —redefiniendo `hidesTabsToolbar`, que es un getter
-   perezoso por ventana y se lee en un unico sitio del arbol—. Con eso Zen
+   no usa barra unica —poniendo `hidesTabsToolbar` a verdadero mientras Zen
+   calcula la disposicion, y solo entonces—. Con eso Zen
    recoloca solo, por su propia rama de vuelta atras, y aqui vuelve a haber algo
    que ocultar. Medido en una ventana de app real con la pieza puesta:
 
