@@ -76,7 +76,12 @@ function instalar() {
   for (const m of NATIVOS) {
     // Un mod a medio construir (sin su carpeta nativo/) no impide probar los demas.
     if (SIN_HACER[m] && !fs.existsSync(path.join(z.RAIZ_REPO, 'mods', ...SIN_HACER[m].split('/'), 'nativo', 'config-prefs.js'))) continue
-    correr(`instalar-${m}.mjs`, ['--ruta-zen', APP, '--perfil', PERFIL, ...(m === 'descargas' && fs.existsSync(bin) ? ['--sin-bajar'] : [])])
+    try {
+      correr(`instalar-${m}.mjs`, ['--ruta-zen', APP, '--perfil', PERFIL, ...(m === 'descargas' && fs.existsSync(bin) ? ['--sin-bajar'] : [])])
+    } catch (e) {
+      if (!SIN_HACER[m]) throw e
+      console.warn(`aviso: ${m} esta a medio hacer y no se instala`)
+    }
   }
 }
 
@@ -88,6 +93,8 @@ function escribirUserJs() {
     'browser.download.dir': bajadas, 'browser.download.folderList': 2,
     'media.volume_scale': '0.0', 'media.hardwaremediakeys.enabled': false,
     'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, 'media.block-autoplay-until-in-foreground': false,
+    // Sin esto, tras un par de caidas Zen se relanza solo en modo seguro, sin los mods.
+    'toolkit.startup.max_resumed_crashes': -1,
     'dom.disable_beforeunload': true, 'browser.shell.checkDefaultBrowser': false, 'browser.aboutwelcome.enabled': false,
     'zen.welcome-screen.seen': true, 'datareporting.policy.dataSubmissionEnabled': false,
     'browser.sessionstore.resume_from_crash': false, 'browser.tabs.warnOnClose': false,
@@ -103,9 +110,41 @@ function pids() {
   const cs = `Get-CimInstance Win32_Process -Filter "Name='zen.exe'" | Where-Object { $_.CommandLine -like '*-profile*${PERFIL}"*' -or $_.CommandLine -like '*-profile ${PERFIL} *' } | ForEach-Object { $_.ProcessId }`
   return execFileSync('powershell.exe', ['-NoProfile', '-Command', cs], { encoding: 'utf8' }).split(/\s+/).filter(Boolean)
 }
+
+/* Zen se relanza a si mismo como «zen.exe» a secas (tras una caida, o al pedirle
+   reiniciar), sin -profile en la linea de ordenes: pids() ya no lo ve y el perfil
+   queda ocupado. Lo que no miente es el candado. Se le pregunta a Windows (Restart
+   Manager) quien lo tiene abierto, y solo vale si ademas es la build de las copias:
+   asi no se puede tocar ni otra copia ni el Zen de verdad. */
+function pidsDelCandado() {
+  const candado = path.join(PERFIL, 'parent.lock')
+  try { fs.closeSync(fs.openSync(candado, 'r+')); return [] } catch (e) { if (e.code === 'ENOENT') return [] }
+  const cs = `Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class RM {
+  [StructLayout(LayoutKind.Sequential)] public struct U { public int Pid; public System.Runtime.InteropServices.ComTypes.FILETIME T; }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct I { public U P;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string A; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string S;
+    public int Tipo; public uint E; public uint Ses; [MarshalAs(UnmanagedType.Bool)] public bool R; }
+  [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] static extern int RmStartSession(out uint h, int f, StringBuilder k);
+  [DllImport("rstrtmgr.dll")] static extern int RmEndSession(uint h);
+  [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] static extern int RmRegisterResources(uint h, uint n, string[] f, uint a, IntPtr b, uint c, IntPtr d);
+  [DllImport("rstrtmgr.dll")] static extern int RmGetList(uint h, out uint faltan, ref uint n, [In, Out] I[] l, ref uint r);
+  public static int[] Quien(string f) { uint h; if (RmStartSession(out h, 0, new StringBuilder(64)) != 0) return new int[0];
+    try { RmRegisterResources(h, 1, new[] { f }, 0, IntPtr.Zero, 0, IntPtr.Zero); uint faltan, n = 16, r = 0; var l = new I[16];
+      if (RmGetList(h, out faltan, ref n, l, ref r) != 0) return new int[0]; var s = new int[n]; for (int i = 0; i < n; i++) s[i] = l[i].P.Pid; return s; } finally { RmEndSession(h); } }
+}
+'@
+foreach ($p in [RM]::Quien('${candado}')) { if ((Get-CimInstance Win32_Process -Filter "ProcessId=$p").ExecutablePath -eq '${path.join(APP, 'zen.exe')}') { $p } }`
+  return execFileSync('powershell.exe', ['-NoProfile', '-Command', '-'], { input: `${cs}\n\n`, encoding: 'utf8' }).split(/\s+/).filter(Boolean)
+}
+
 async function parar() {
-  for (const p of pids()) spawnSync('taskkill', ['/PID', p, '/T', '/F'], { stdio: 'ignore' })
+  const matar = (lista) => { for (const p of lista) spawnSync('taskkill', ['/PID', p, '/T', '/F'], { stdio: 'ignore' }) }
+  matar(pids())
   for (let i = 0; i < 20 && pids().length; i++) await dormir(250)
+  matar(pidsDelCandado())
+  for (let i = 0; i < 20 && pidsDelCandado().length; i++) await dormir(250)
 }
 
 const abierto = (puerto) => new Promise((r) => {
