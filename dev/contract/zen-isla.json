@@ -1,0 +1,198 @@
+{
+  "mod": "zen-isla",
+  "name": "Zen Isla",
+  "verificado_en": "Zen 1.27.1b / Gecko 162",
+  "testigo": "--isla-activa",
+  "nota": "El CSS solo pinta; el trabajo lo hace mods/appearance/island/nativo/ventana.js. Dos fronteras son de casa y ninguna build puede avisar de ellas: la variable --isla-activa (chrome.css la declara, ventana.js la lee para saber si el mod esta encendido) y el mensaje 'zen-descargas:a-pagina' de mods/youtube-music/downloader/nativo/descargador.js, cuyo formato esta copiado en la cabecera de ventana.js.",
+  "vivo": [
+    {
+      "que": "la pieza nativa esta en la ventana",
+      "js": "return String(!!window.ZenIsla);",
+      "espera": "true",
+      "severity": "critico"
+    },
+    {
+      "que": "en reposo no hay nada en pantalla ni animandose",
+      "js": "const e = document.getElementById('zen-isla'); return e.hidden ? String(e.getAnimations({ subtree: true }).length) : '0';",
+      "espera": "0",
+      "severity": "degrada"
+    },
+    {
+      "que": "la animacion de descarga de Zen queda apagada mientras la Isla ensena descargas",
+      "js": "return String(!Services.prefs.getBoolPref('zen.isla.descargas', true) || Services.prefs.prefHasUserValue('zen.downloads.download-animation') || !Services.prefs.getBoolPref('zen.downloads.download-animation'));",
+      "espera": "true",
+      "severity": "cosmetico"
+    }
+  ],
+  "hooks": [
+    {
+      "token": ".browserSidebarContainer",
+      "buscar": "browserSidebarContainer",
+      "kind": "class",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenViewSplitter.mjs",
+      "para": "la hoja activa: la isla se centra en ella, tambien en vista dividida",
+      "si_falta": "se centra en todo #tabbrowser-tabpanels y en vista dividida cae sobre la separacion"
+    },
+    {
+      "token": ".zen-browser-toolbar",
+      "buscar": "zen-browser-toolbar",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-browser-toolbar.css",
+      "para": "la cabecera de cada hoja: la isla nace por debajo para no tapar la direccion ni los botones",
+      "si_falta": "tapa el centro de la cabecera. Cambiar el nombre en colocar(), en ventana.js"
+    },
+    {
+      "token": "tabbrowser-tabpanels",
+      "buscar": "tabbrowser-tabpanels",
+      "kind": "id",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "saber cuando cambia de tamano el contenido (gBrowser.tabpanels) para recolocarse",
+      "si_falta": "la isla no sigue a la barra lateral hasta el siguiente aviso"
+    },
+    {
+      "token": "ZenViewSplitter:SplitViewActivated",
+      "buscar": "ZenViewSplitter:SplitViewActivated",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenViewSplitter.mjs",
+      "para": "recolocarse al dividir la vista con un aviso puesto",
+      "si_falta": "se recoloca en el siguiente aviso o al cambiar de tamano"
+    },
+    {
+      "token": "zen-compact-mode",
+      "buscar": "zen-compact-mode",
+      "kind": "attr",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenCompactMode.mjs",
+      "para": "la opcion de avisar de la musica solo en modo compacto",
+      "si_falta": "con esa opcion encendida, no se avisa nunca de la musica"
+    },
+    {
+      "token": "soundplaying",
+      "buscar": "soundplaying",
+      "kind": "attr",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "chrome/browser/content/browser/firefoxview/fxview-tab-row.css",
+      "para": "saber que una pestana suena, por TabAttrModified, igual que ZenMediaController",
+      "si_falta": "no se avisa de ninguna cancion"
+    },
+    {
+      "token": "browsingContext.mediaController",
+      "buscar": "mediaController",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "titulo, portada y posicion, los eventos metadatachange/playbackstatechange/positionstatechange y los controles",
+      "si_falta": "no se avisa de ninguna cancion"
+    },
+    {
+      "token": "mediaController.pause('user')",
+      "buscar": "pause(\"user\")",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "es la FIRMA: pause() sin motivo lanza TypeError en Gecko 162",
+      "si_falta": "el boton de pausa no hace nada y lo dice la consola. Copiar la llamada que use Zen"
+    },
+    {
+      "token": "moz-remote-image://",
+      "buscar": "moz-remote-image",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "modules",
+      "para": "cargar la portada de la pagina decodificada fuera del proceso padre",
+      "si_falta": "la isla sale sin portada ni color",
+      "comprobable": false,
+      "motivo_no_comprobable": "el protocolo lo registra xul.dll; en los omni.ja solo aparecen usuarios sueltos"
+    },
+    {
+      "token": "inDOMFullscreen",
+      "buscar": "inDOMFullscreen",
+      "kind": "attr",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/toolkit/content/global/elements/videocontrols.js",
+      "para": "ocultarse con un video a pantalla completa",
+      "si_falta": "los avisos salen encima del video"
+    },
+    {
+      "token": "Downloads.getList / addView",
+      "buscar": "onDownloadChanged",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "chrome/remote/content/shared/listeners/DownloadListener.sys.mjs",
+      "para": "seguir las descargas",
+      "si_falta": "no se avisa de las descargas"
+    },
+    {
+      "token": "Tools:Downloads",
+      "buscar": "Tools:Downloads",
+      "kind": "id",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-sets.js",
+      "para": "al pulsar el avance de una descarga, abrir la biblioteca de Zen o el panel: el comando elige. DownloadsPanel.showPanel() no abre nada con la biblioteca encendida",
+      "si_falta": "pulsar el avance no abre nada"
+    },
+    {
+      "token": "zen.downloads.download-animation",
+      "buscar": "zen.downloads.download-animation",
+      "kind": "pref",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenDownloadAnimation.mjs",
+      "para": "apagar la animacion de Zen mientras la Isla ensena las descargas. Se escribe en la rama por defecto: no toca lo que eligio el usuario y se deshace sola",
+      "si_falta": "salen los dos avisos a la vez"
+    },
+    {
+      "token": "zen.mods.updated-value-observer",
+      "buscar": "zen.mods.updated-value-observer",
+      "kind": "pref",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenMods.mjs",
+      "para": "enterarse de que el mod se enciende o se apaga desde Ajustes",
+      "si_falta": "al apagar el mod se quita el aspecto, pero la animacion de Zen no vuelve hasta reiniciar",
+      "sin_default": true
+    },
+    {
+      "token": "chrome://browser/skin/zen-icons/media-pause.svg",
+      "buscar": "media-pause",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/skin/classic/browser/zen-icons/media-pause.svg",
+      "para": "los iconos de los controles",
+      "si_falta": "los botones salen vacios",
+      "comprobable": false,
+      "motivo_no_comprobable": "es un .svg y el verificador solo lee texto css/js/xhtml"
+    },
+    {
+      "token": ".ad-showing",
+      "buscar": "ad-showing",
+      "kind": "class",
+      "owner": "youtube",
+      "severity": "degrada",
+      "declarado_en": "reproductor de YouTube, no la build",
+      "para": "no avisar de un anuncio como si fuera una cancion",
+      "si_falta": "los anuncios de YouTube Music salen en la isla. Es la misma marca que usan Live Lyrics, Crossfade y OBS Now Playing",
+      "comprobable": false,
+      "motivo_no_comprobable": "vive en la pagina de YouTube",
+      "transitorio": true,
+      "motivo_transitorio": "solo existe en la pagina y mientras hay un anuncio"
+    }
+  ]
+}
