@@ -66,6 +66,8 @@
 
   const PREF_SITIOS = 'zen.sincristal.sitios';
   const PREF_ENCENDIDO = 'zen.sincristal.encendido';
+  const PREF_LIENZO = 'zen.sincristal.lienzo';
+  const PREF_EXCEPTO = 'zen.sincristal.lienzo.excepto';
 
   // El timbre de la lista de paginas pendientes. NO lleva la lista: lleva
   // "<cuantas>@<milisegundos>", o sea algo que cambia siempre. Su unico trabajo
@@ -95,6 +97,8 @@
   const ID_RAIZ = 'zen-cristal-menu';
   const ID_POPUP = 'zen-cristal-popup';
   const ID_APAGAR = 'zen-cristal-apagar';
+  const ID_LIENZO = 'zen-cristal-lienzo';
+  const ID_LIENZO_SITIO = 'zen-cristal-lienzo-sitio';
   const ID_SEP = 'zen-cristal-sep';
   const ID_GUARDAR = 'zen-cristal-guardar';
   const ID_EXPORTAR = 'zen-cristal-exportar';
@@ -140,14 +144,14 @@
     .map((s) => s.trim().replace(/^\.+/, ''))
     .filter(Boolean);
 
-  const leer = () => {
-    try { return partir(SV.prefs.getStringPref(PREF_SITIOS, '')); } catch (e) { return []; }
+  const leer = (pref = PREF_SITIOS) => {
+    try { return partir(SV.prefs.getStringPref(pref, '')); } catch (e) { return []; }
   };
 
   // Se guarda separado por comas y espacio: es lo que mejor se lee cuando uno
   // acaba mirandolo en about:config, que es donde se mira cuando algo va raro.
-  const escribir = (lista) => {
-    try { SV.prefs.setStringPref(PREF_SITIOS, lista.join(', ')); } catch (e) { registrar('no pude escribir la lista: ' + e); }
+  const escribir = (lista, pref = PREF_SITIOS) => {
+    try { SV.prefs.setStringPref(pref, lista.join(', ')); } catch (e) { registrar('no pude escribir la lista: ' + e); }
   };
 
   // --- Que sitio es este ----------------------------------------------------
@@ -336,28 +340,39 @@
   const popup = crear('menupopup', ID_POPUP);
   const itemApagar = crear('menuitem', ID_APAGAR, { type: 'checkbox', label: tr('See this site without glass', 'Ver este sitio sin cristal') });
 
+  // El lienzo de las webs claras lo decide proceso.js midiendo. Aqui solo se manda:
+  // si o no en general, y si o no en este sitio.
+  const itemLienzoSitio = crear('menuitem', ID_LIENZO_SITIO, { type: 'checkbox' });
+  const itemLienzo = crear('menuitem', ID_LIENZO, { type: 'checkbox' });
+
   const sep = crear('menuseparator', ID_SEP);
   const itemGuardar = crear('menuitem', ID_GUARDAR, { type: 'checkbox', label: tr('Save this page for review', 'Guardar esta página para revisar') });
   const itemExportar = crear('menuitem', ID_EXPORTAR, { label: tr('Export the list…', 'Exportar la lista…') });
   const itemImportar = crear('menuitem', ID_IMPORTAR, { label: tr('Import a list…', 'Importar una lista…') });
 
-  popup.append(itemApagar, sep, itemGuardar, itemExportar, itemImportar);
+  popup.append(itemApagar, itemLienzoSitio, itemLienzo, sep, itemGuardar, itemExportar, itemImportar);
   raiz.appendChild(popup);
 
   const vecino = VECINOS.map((id) => document.getElementById(id)).find((n) => n && n.parentNode === menu);
   if (vecino) menu.insertBefore(raiz, vecino);
   else menu.appendChild(raiz);
 
-  itemApagar.addEventListener('command', () => {
+  const alternar = (pref) => {
     const sitio = sitioActual();
     if (!sitio) return;
-    const lista = leer();
+    const lista = leer(pref);
     const i = lista.indexOf(sitio);
     if (i >= 0) lista.splice(i, 1);
     else lista.push(sitio);
-    escribir(lista);
-  });
+    escribir(lista, pref);
+  };
+  itemApagar.addEventListener('command', () => alternar(PREF_SITIOS));
+  itemLienzoSitio.addEventListener('command', () => alternar(PREF_EXCEPTO));
 
+  const hayLienzo = () => { try { return SV.prefs.getBoolPref(PREF_LIENZO, true); } catch (e) { return true; } };
+  itemLienzo.addEventListener('command', () => {
+    try { SV.prefs.setBoolPref(PREF_LIENZO, !hayLienzo()); } catch (e) { registrar('no pude cambiar el fondo automatico: ' + e); }
+  });
 
   // --- Exportar e importar --------------------------------------------------
   // SE USA EL SELECTOR DE ARCHIVOS Y NO UNA RUTA FIJA. Una ruta fija obliga a
@@ -507,6 +522,16 @@
       itemImportar.setAttribute('label', tr('Import a list…', 'Importar una lista…'));
       if (leer().includes(sitio)) itemApagar.setAttribute('checked', 'true');
       else itemApagar.removeAttribute('checked');
+    }
+
+    const marcar = (item, si) => { if (si) item.setAttribute('checked', 'true'); else item.removeAttribute('checked'); };
+    itemLienzo.setAttribute('label', tr('Solid background on light sites', 'Poner fondo en las webs claras'));
+    marcar(itemLienzo, hayLienzo());
+    // En un sitio sin cristal no hay nada que decidir: ya se ve con su fondo.
+    itemLienzoSitio.hidden = !sitio || !hayLienzo() || leer().includes(sitio);
+    if (!itemLienzoSitio.hidden) {
+      itemLienzoSitio.setAttribute('label', tr(`Solid background on ${sitio} if it is light`, `Poner fondo en ${sitio} si es clara`));
+      marcar(itemLienzoSitio, !leer(PREF_EXCEPTO).includes(sitio));
     }
 
     // GUARDAR NO APARECE EN UNA VENTANA PRIVADA, y el interruptor si. No es una

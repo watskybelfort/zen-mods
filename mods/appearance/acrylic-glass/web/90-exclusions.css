@@ -16,8 +16,9 @@
    el fondo, ese texto queda sobre el acrilico oscuro y no se lee. Aqui se les
    devuelve el lienzo solido y su esquema de color normal.
 
-   Si alguna web se te ve "vacia", con solo los enlaces visibles, es esto:
-   copia un dominio a esta lista y vuelve a ejecutar el instalador.
+   Las demas las detecta sola Zen Sin Cristal midiendo el texto (`zen-lienzo`, al
+   final de este archivo). Esta lista se queda para las conocidas: aqui el lienzo
+   esta desde el primer pintado, sin esperar a medir.
    Al reves tambien vale: si activas el modo oscuro de tu cuenta en alguno de
    estos, sacalo de aqui y volvera a ser de cristal.
    ------------------------------------------------------------------------- */
@@ -101,6 +102,13 @@
   html:not(:where([zen-modo-oscuro])),
   :where(html:not([zen-modo-oscuro])) body {
     background-color: Canvas !important;
+  }
+
+  /* Son webs claras: el velo oscuro de 45-emergentes.css taparia sus menus. */
+  :where(html:not([zen-modo-oscuro])) body > :is([role='menu'], [role='dialog'], [role='listbox'], [role='tooltip'], dialog),
+  :where(html:not([zen-modo-oscuro])) [popover] {
+    background-image: none !important;
+    backdrop-filter: none !important;
   }
 }
 
@@ -353,6 +361,13 @@
   :where(html:not([zen-modo-oscuro])) body {
     background-color: Canvas !important;
   }
+
+  /* Son webs claras: el velo oscuro de 45-emergentes.css taparia sus menus. */
+  :where(html:not([zen-modo-oscuro])) body > :is([role='menu'], [role='dialog'], [role='listbox'], [role='tooltip'], dialog),
+  :where(html:not([zen-modo-oscuro])) [popover] {
+    background-image: none !important;
+    backdrop-filter: none !important;
+  }
 }
 
 /* Visor de PDF y lectores integrados: pintan sobre su propio lienzo y con
@@ -380,4 +395,20 @@
    aqui se le hace caso. */
 html[zen-fondo-respaldo]:not(:where([zen-modo-oscuro])) {
   background-color: light-dark(#fff, #111) !important;
+}
+
+/* --- LAS WEBS CLARAS QUE NO ESTAN EN NINGUNA LISTA: html[zen-lienzo] ------
+   La marca la pone Zen Sin Cristal en dos casos: el texto de la pagina no se lee
+   sobre el cristal (lo mide), o el sitio esta apagado y no declara fondo propio.
+   Una sola marca y una sola regla para los dos. En un iframe vale `marco` y solo
+   se le quita el esquema oscuro: el fondo se lo da la pagina que lo lleva.
+
+   El esquema solo se toca con el cristal puesto, que es cuando 00-base.css lo
+   habia forzado a oscuro: en un sitio apagado manda el que declare la pagina. */
+html[zen-lienzo='']:not(:where([zen-modo-oscuro])) {
+  background-color: Canvas !important;
+}
+
+html[zen-lienzo]:not(:where([zen-modo-oscuro], [zen-sin-cristal])) {
+  color-scheme: normal !important;
 }

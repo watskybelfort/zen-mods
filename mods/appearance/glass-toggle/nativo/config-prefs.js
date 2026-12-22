@@ -50,6 +50,15 @@ pref('zen.sincristal.sitios', '');
 // contenido y las paginas abiertas se enteran solas.
 pref('zen.sincristal.encendido', true);
 
+// El lienzo automatico: una web que se pinta en clara y cuyo texto no se leeria
+// sobre el cristal recibe un fondo solido sola. En false no se mide ninguna pagina.
+// Se cambia tambien en el clic derecho > Zen Cristal, y se nota al momento.
+pref('zen.sincristal.lienzo', true);
+
+// Los sitios donde NO se quiere ese lienzo aunque sean claros. Mismo formato que la
+// lista de arriba; la escribe el menu.
+pref('zen.sincristal.lienzo.excepto', '');
+
 // El timbre de la lista de paginas pendientes de revisar. NO lleva la lista:
 // lleva "<cuantas>@<milisegundos>", que es algo que cambia siempre, y su unico
 // trabajo es que las demas ventanas se enteren de que el archivo cambio. Leida

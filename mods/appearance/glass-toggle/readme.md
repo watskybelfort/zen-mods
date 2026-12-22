@@ -5,11 +5,10 @@ y sin reinstalar nada. Clic derecho en la pagina > **Zen Cristal > Ver
 ejemplo.com sin cristal**, y esa web vuelve a verse como se ve en un navegador
 normal.
 
-Existe por el limite que el README general ya cuenta y que no tiene arreglo
-automatico: el cristal va tenido de oscuro, y una web que se pinta en claro y no
-sabe pintarse oscura acaba con su texto negro sobre el acrilico. `web/` trae una
-lista de rescate para los sitios conocidos, pero esa lista no puede adivinar la
-web a la que entraste hoy por primera vez. Esto es el interruptor para esa web.
+Existe por el limite que el README general ya cuenta: el cristal va tenido de
+oscuro, y una web que se pinta en claro y no sabe pintarse oscura acaba con su
+texto negro sobre el acrilico. Las webs claras las detecta solas (abajo), y para
+todo lo demas que no te guste con cristal esta el interruptor.
 
 ## Que pasa al pulsarlo
 
@@ -33,6 +32,34 @@ fondo —su color, su imagen, su degradado— y no un sustituto nuestro.
 Se nota en el acto, sin recargar: la pref llega replicada a los procesos de
 contenido y el inyector repasa los documentos que ya estaban abiertos.
 
+Si el sitio no declara fondo (BBC, por ejemplo), el mod le pone un lienzo solido:
+Zen pinta las paginas transparentes y sin nada detras se seguiria viendo el cristal.
+
+## Las webs claras, solas
+
+En cada pagina se mide el texto que cae directamente sobre el cristal. Si el 30 % o
+mas no llega a un contraste de 3:1, la pagina no es para el cristal:
+
+| Lo que se mide | Lo que se hace | Ejemplos (22-12-2026) |
+| --- | --- | --- |
+| Texto oscuro de sobra | `<html zen-lienzo>`: fondo solido y su esquema claro | BBC, Bing, El Pais, El Tiempo, iana.org, los captchas de Google e IMDb |
+| Texto claro **y** oscuro, o casi nada con que decidir | se le devuelve su fondo entero, como si estuviera sin cristal | mozilla.org, Gymshark |
+| Se lee bien | nada | GitHub, MDN, YouTube, Reddit, X, Hacker News, DuckDuckGo, npm |
+
+- Se mide antes de cada fotograma mientras carga (2-4 ms), al terminar, y cuando la
+  pagina cambia de tema o de vista: si pasa a oscura, el lienzo se quita.
+- Lo que se decidio se recuerda en memoria para las siguientes paginas de la pestana.
+  Nada va al disco.
+- **Mandas tu.** Un sitio sin cristal no se mide. En **Zen Cristal > Poner fondo en
+  ejemplo.com si es clara** se quita para ese sitio, y **Poner fondo en las webs
+  claras** lo apaga en todas.
+- Con el modo oscuro puesto en la pagina el lienzo no aplica, y con "oscurecer todas"
+  ni se mide: de las claras se encarga el.
+
+La regla que lo pinta es una, al final de
+`mods/appearance/acrylic-glass/web/90-exclusions.css`. Los umbrales los prueba
+`node dev/tools/probar-lienzo.mjs`.
+
 ## Instalar
 
 ```
@@ -48,12 +75,14 @@ Para quitarlo: `node installer/instalar-sin-cristal.mjs --desinstalar`.
 
 ## Lo que se guarda
 
-Dos prefs, las dos en `about:config`:
+En `about:config`:
 
 | Pref | Que es |
 | --- | --- |
 | `zen.sincristal.sitios` | la lista, separada por comas. Se escribe sola, pero es texto normal y se puede editar a mano |
 | `zen.sincristal.encendido` | el interruptor general. En `false` vuelve el cristal en todos los sitios sin vaciar la lista |
+| `zen.sincristal.lienzo` | el fondo automatico de las webs claras. `true` de fabrica |
+| `zen.sincristal.lienzo.excepto` | los sitios donde no se quiere, con el mismo formato que la lista |
 
 No se asoman al panel de mods a proposito: las opciones que salen ahi las siembra
 el instalador de la capa web en cada pasada, asi que la lista se vaciaria sola

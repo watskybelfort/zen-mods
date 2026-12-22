@@ -37,8 +37,14 @@
    origen del NAVEGADOR, no al del sitio (00-base.css lo explica entero). Un
    degradado plano se pinta ENCIMA del color del sitio:
 
-     transparente  ->  velo del 78% sobre el negro compuesto: se lee
-     ya opaco      ->  un punto mas oscuro, y sigue siendo opaco
+     transparente      ->  velo del 78% sobre el negro compuesto: se lee
+     oscuro y opaco    ->  un punto mas oscuro, y sigue siendo opaco
+     CLARO y opaco     ->  gris oscuro con la letra oscura del sitio: no se lee
+
+   El tercero no se puede ver desde un selector, asi que lo marca Zen Sin Cristal
+   (`zen-emergente-claro` en el propio emergente) y aqui se le deja como estaba.
+   En una pagina con lienzo (`zen-lienzo`, 90-exclusions.css) el velo no entra: son
+   webs claras. Las de la lista de rescate se lo quitan alli mismo.
 
    Y apagarlo es exacto y sin perdida: `background-image: none`.
 
@@ -64,12 +70,12 @@
    pagina entera.
    ========================================================================== */
 
-:where(html:not([zen-sin-cristal])) body > [role='menu'],
-:where(html:not([zen-sin-cristal])) body > [role='dialog'],
-:where(html:not([zen-sin-cristal])) body > [role='listbox'],
-:where(html:not([zen-sin-cristal])) body > [role='tooltip'],
-:where(html:not([zen-sin-cristal])) body > dialog,
-:where(html:not([zen-sin-cristal])) [popover] {
+:where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='menu']:not(:where([zen-emergente-claro])),
+:where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='dialog']:not(:where([zen-emergente-claro])),
+:where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='listbox']:not(:where([zen-emergente-claro])),
+:where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='tooltip']:not(:where([zen-emergente-claro])),
+:where(html:not([zen-sin-cristal], [zen-lienzo])) body > dialog:not(:where([zen-emergente-claro])),
+:where(html:not([zen-sin-cristal], [zen-lienzo])) [popover]:not(:where([zen-emergente-claro])) {
   background-image: linear-gradient(rgb(16 16 19 / 0.78), rgb(16 16 19 / 0.78)) !important;
   backdrop-filter: blur(26px) saturate(140%) !important;
 }
@@ -82,12 +88,12 @@
    Apagar es exacto porque el velo es una imagen: se quita la imagen y debajo
    esta intacto el color que puso el sitio. */
 @media (not -moz-pref('acrylic-zen.web-popups')) {
-  :where(html:not([zen-sin-cristal])) body > [role='menu'],
-  :where(html:not([zen-sin-cristal])) body > [role='dialog'],
-  :where(html:not([zen-sin-cristal])) body > [role='listbox'],
-  :where(html:not([zen-sin-cristal])) body > [role='tooltip'],
-  :where(html:not([zen-sin-cristal])) body > dialog,
-  :where(html:not([zen-sin-cristal])) [popover] {
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='menu']:not(:where([zen-emergente-claro])),
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='dialog']:not(:where([zen-emergente-claro])),
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='listbox']:not(:where([zen-emergente-claro])),
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) body > [role='tooltip']:not(:where([zen-emergente-claro])),
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) body > dialog:not(:where([zen-emergente-claro])),
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) [popover]:not(:where([zen-emergente-claro])) {
     background-image: none !important;
     backdrop-filter: none !important;
   }

@@ -83,17 +83,18 @@
    EL LIMITE REAL DE ESTO, Y COMO SE GESTIONA
    El cristal va tenido de oscuro. Un sitio que se pinta en claro tiene el texto
    en negro: al quitarle el fondo blanco, ese texto queda sobre el acrilico
-   oscuro y se vuelve ilegible. No es un fallo del CSS, es contraste: no hay
-   forma en CSS de detectar si una pagina se esta renderizando clara u oscura,
-   asi que no se puede decidir automaticamente.
+   oscuro y se vuelve ilegible. No es un fallo del CSS, es contraste, y desde el
+   CSS no hay forma de saber si una pagina se esta pintando clara u oscura.
 
-   Se ataca por dos lados:
+   Se ataca por tres lados:
      1. Aqui abajo se fuerza `color-scheme: dark`, y la pref
         layout.css.prefers-color-scheme.content-override = 0 hace lo propio con
         prefers-color-scheme. Con eso todo sitio que SEPA pintarse oscuro lo
         hace, y esos quedan perfectos.
      2. Los que no saben (Wikipedia sin cuenta, muchas webs viejas) van a la
         lista de rescate de 90-exclusions.css, donde recuperan su fondo solido.
+     3. Los que no estan en la lista los mide Zen Sin Cristal, que si puede leer
+        colores, y les pone `zen-lienzo` (la regla, al final de 90-exclusions.css).
    -------------------------------------------------------------------------- */
 
 /* Hace que el UA use su paleta oscura para lo que el sitio no pinte: lienzo,

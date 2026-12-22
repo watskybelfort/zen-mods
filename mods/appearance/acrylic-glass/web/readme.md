@@ -82,6 +82,17 @@ cristal, y lo demas lo hace el motor.
 `Canvas` que no viva dentro de un `@-moz-document` de `about:`, `resource:` o
 `view-source:` (donde el motor no corre) tiene que nombrarla en cada selector.
 
+## Las otras marcas que lee esta capa
+
+| Marca | La pone | Que hace aqui |
+| --- | --- | --- |
+| `html[zen-lienzo]` | Zen Sin Cristal, al medir que la pagina es clara | fondo `Canvas` y esquema normal (`90-exclusions.css`); los emergentes van sin velo |
+| `[zen-emergente-claro]` | Zen Sin Cristal, en un menu o dialogo claro y opaco | `45-emergentes.css` no le pinta el velo |
+| `html[zen-fondo-respaldo]` | Zen Inmersivo, con Alt+Mayus+B | su fondo de respaldo (`90-exclusions.css`) |
+
+La lista fija de `90-exclusions.css` sigue teniendo sentido: ahi el fondo esta desde el
+primer pintado, sin esperar a medir.
+
 ## Como se anade un sitio
 
 1. Abrelo en Zen y pega `dev/tools/auditar-opacos.js` en la consola (F12). Te dice

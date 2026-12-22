@@ -171,6 +171,19 @@
       "para": "saber donde esta el perfil para poner ahi el archivo de pendientes. Mismo sitio y misma forma que zen-themes.json y zen-keyboard-shortcuts.json, que es lo que hace que un agente lo encuentre sin preguntar",
       "si_falta": "el mod no sabe donde escribir la lista y guardar deja de funcionar. El respaldo seria Services.dirsvc.get(\"ProfD\", Ci.nsIFile).path, que es lo que usa core/config.js",
       "nota_ancla": "expuesto como global en todo contexto con principal de sistema"
+    },
+    {
+      "token": "nsIWebProgress.NOTIFY_LOCATION",
+      "buscar": "NOTIFY_LOCATION",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "cosmetico",
+      "opcional": true,
+      "motivo": "solo avisa de que una aplicacion de una pagina cambio de vista sin cargar otro documento. Sin el, la medida se repite igual al cargar y cuando cambian los atributos de <html> o <body>",
+      "declarado_en": "xul.dll (nsIWebProgress.idl); sus usuarios, en moz-src/zen/library/sections/ZenLibraryBoostsSection.mjs",
+      "para": "volver a medir si la pagina es clara (zen-lienzo) al navegar dentro de una aplicacion web",
+      "si_falta": "en alguna aplicacion web que mezcle vistas claras y oscuras el lienzo tarda en ponerse o en quitarse. Esta en vigilarLienzo de mods/appearance/glass-toggle/nativo/proceso.js, y lo dice en la consola con 'sin aviso de cambios de ruta'",
+      "nota_ancla": "la interfaz esta compilada; se comprueba en vivo cambiando de vista en una web de una sola pagina"
     }
   ]
 }
