@@ -342,6 +342,10 @@
    bloque —solo el margen, la barra y el folio intactos— y aqui se quedan los
    demas, nombrados por ruta uno a uno en vez de por dominio.
 
+   STRIPE SALIO DE AQUI el 22-12-2026: declara `color-scheme: dark`, asi que Canvas le
+   daba negro con su menu azul marino encima. Sin la regla, la deteccion de webs claras
+   (zen-lienzo) le pone el blanco que espera.
+
    Ninguno de los tres tiene modo oscuro en la web, asi que esto NO es una
    preferencia: es el limite de contraste. El texto de su interfaz sale en
    rgb(31, 31, 31) con el navegador pidiendo oscuro.
@@ -350,7 +354,6 @@
    Drive nada mas abrirse, que si tiene cristal. Si aparece alguna pantalla mas
    de Google en claro, se anade su ruta a esta misma lista. */
 @-moz-document domain(paypal.com),
-  domain(stripe.com),
   domain(figma.com),
   url-prefix(https://docs.google.com/spreadsheets/),
   url-prefix(https://docs.google.com/presentation/),
