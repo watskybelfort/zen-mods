@@ -198,7 +198,9 @@
       background-color var(--zm-dur-fast) var(--zm-ease);
   }
 
-  .tabbrowser-tab:hover:not([selected]) .tab-content {
+  /* Solo en las filas con texto. En los esenciales y con la barra plegada lo que
+     hay es una rejilla de iconos, y el empujon descentra el icono en su casilla. */
+  :root[zen-sidebar-expanded='true'] .tabbrowser-tab:hover:not([selected], [zen-essential]) .tab-content {
     transform: translateX(2px);
   }
 
