@@ -104,6 +104,19 @@
   }
 }
 
+/* AMAZON: SU BARRA DE ARRIBA. El tema de Zen Inmersivo vacia #navbar, #nav-belt y
+   #nav-main contando con que detras hay cristal, y aqui detras va el lienzo blanco:
+   letra blanca sobre blanco, 17 de 68 textos. Se le devuelven sus dos azules. */
+@-moz-document domain(amazon.com) {
+  :where(html:not([zen-modo-oscuro])) :is(#navbar, #nav-belt) {
+    background-color: #131921 !important;
+  }
+
+  :where(html:not([zen-modo-oscuro])) #nav-main {
+    background-color: #232f3e !important;
+  }
+}
+
 /* STACK OVERFLOW, CON CONDICION ------------------------------------ MEDIDO -
    Sin sesion sirve el tema claro: medido el 24-09-2026 en /questions, el 63%
    del texto visible directamente sobre el cristal, en negro. Pero a diferencia
