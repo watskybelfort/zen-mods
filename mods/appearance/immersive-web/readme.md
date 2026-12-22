@@ -15,7 +15,8 @@ acercar el ratón... todo sale del mismo catálogo que usa la extensión
 - Cada función de cada web se puede apagar.
 - Interruptores globales: estilos, transparencia, efectos al pasar el ratón, pies de
   página, ajustes para Dark Reader, forzar en webs sin tema, listas blanca o negra.
-- Fondo de respaldo por web (sólido en vez de transparente).
+- Fondo de respaldo por web (sólido en vez de transparente), también con la capa web de
+  Acrylic Zen puesta.
 - Baja el catálogo nuevo cada 2 horas.
 - El chat en directo de YouTube se mueve, cambia de tamaño y de opacidad en modo cine.
 - El aviso animado al usar los atajos.

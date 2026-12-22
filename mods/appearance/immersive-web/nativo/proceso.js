@@ -62,6 +62,10 @@
   // --- La hoja ------------------------------------------------------------------------
   const docs = new Set(); // WeakRef de los documentos con hoja o candidatos
 
+  // El fondo de respaldo va tambien como marca: la regla de la hoja es de autor y la
+  // capa web de Acrylic Zen, de usuario, le gana. 90-exclusions.css la obedece.
+  const RESPALDO = 'zen-fondo-respaldo';
+
   const ponerUltima = (doc, el) => {
     const head = doc.head || doc.documentElement;
     if (head && head.lastChild !== el) head.appendChild(el);
@@ -73,6 +77,8 @@
       if (!win) return;
       const host = doc.location.hostname;
       const css = activo() ? cssPara(host) : '';
+      const respaldo = !!css && (ajustes.fondo || []).includes(host.replace(/^www\./, ''));
+      if (respaldo !== doc.documentElement.hasAttribute(RESPALDO)) doc.documentElement.toggleAttribute(RESPALDO, respaldo);
       let el = doc.getElementById(ID);
       if (!css) {
         if (el) el.textContent = '';

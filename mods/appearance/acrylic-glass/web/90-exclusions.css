@@ -373,3 +373,11 @@
     background-color: Canvas !important;
   }
 }
+
+/* --- FONDO DE RESPALDO DE ZEN INMERSIVO (Alt+Mayus+B) ---------------------
+   Inmersivo ya mete este mismo fondo en su hoja, pero es de autor y el
+   `transparent !important` de 00-base.css le gana. Su inyector pone la marca y
+   aqui se le hace caso. */
+html[zen-fondo-respaldo]:not(:where([zen-modo-oscuro])) {
+  background-color: light-dark(#fff, #111) !important;
+}
