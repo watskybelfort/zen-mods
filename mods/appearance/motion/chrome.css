@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Motion — v1.0.3
+   Zen Motion — v1.1.0
    Movimiento y tipografia para Zen Browser. Companero de Acrylic Zen.
    --------------------------------------------------------------------------
    POR QUE UN MOD APARTE
@@ -210,6 +210,50 @@
       transform var(--zm-dur-e) var(--zm-ease-out),
       background-color var(--zm-dur-e) var(--zm-ease-out);
   }
+}
+
+/* 4.bis Al cerrar, "con caida". Quien crea la capa y la ficha es la pieza nativa
+   (nativo/ventana.js); el rebote de las demas pestanas va entero alli. La capa
+   cuelga de la barra lateral y recorta: nada puede pasar por encima de la pagina. */
+#zen-motion-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+}
+
+.zen-motion-ficha {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--toolbox-textcolor, #ddd) 16%, light-dark(rgb(236 236 240 / 0.94), rgb(38 38 46 / 0.94)));
+  color: var(--toolbox-textcolor, light-dark(#222, #eee));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  font-family: var(--zm-font-e);
+  font-size: 13px;
+  will-change: transform, opacity;
+}
+
+.zen-motion-ficha > img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.zen-motion-ficha > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tabbrowser-tab[zen-motion-fuera] > .tab-stack {
+  visibility: hidden;
 }
 
 /* --------------------------------------------------------------------------

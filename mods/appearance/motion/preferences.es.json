@@ -38,6 +38,26 @@
     "defaultValue": true
   },
   {
+    "property": "zen-motion.close-tabs",
+    "label": "Al cerrar pestañas (necesita la parte nativa: node installer/instalar-motion.mjs)",
+    "type": "dropdown",
+    "defaultValue": "soft",
+    "options": [
+      {
+        "label": "Apagado: solo el desvanecido de Zen",
+        "value": "off"
+      },
+      {
+        "label": "Suave: las de abajo suben con un pequeño rebote",
+        "value": "soft"
+      },
+      {
+        "label": "Con caída: la pestaña cerrada cae por la barra lateral",
+        "value": "fall"
+      }
+    ]
+  },
+  {
     "property": "zen-motion.font",
     "label": "Tipografía de la interfaz (vacío = Montserrat)",
     "type": "string",

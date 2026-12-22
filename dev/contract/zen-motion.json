@@ -22,6 +22,12 @@
       "js": "const e = document.querySelector('.tabbrowser-tab[fadein]:not([pinned])'); return e ? getComputedStyle(e).animationFillMode : 'sin-pestana';",
       "espera": "regex:^(sin-pestana|backwards)$",
       "severity": "degrada"
+    },
+    {
+      "que": "en reposo no queda nada del cierre de pestanas: ni la capa ni pestanas marcadas",
+      "js": "return String(document.querySelectorAll('#zen-motion-capa, [zen-motion-fuera]').length);",
+      "espera": "0",
+      "severity": "degrada"
     }
   ],
   "vivo_app": [
@@ -37,6 +43,46 @@
     }
   ],
   "hooks": [
+    {
+      "token": "evento TabClose",
+      "buscar": "new this.documentGlobal.CustomEvent(\"TabClose\"",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "moz-src/browser/components/tabbrowser/Tabbrowser.sys.mjs",
+      "para": "la pieza nativa (nativo/ventana.js) decide con el que se mueve al cerrar. detail.adoptedBy distingue mandar la pestana a otra ventana",
+      "si_falta": "las pestanas se cierran solo con el desvanecido de Zen"
+    },
+    {
+      "token": "animateItemClose",
+      "buscar": "animateItemClose",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "modules/zen/ZenVerticalTabsManager.mjs",
+      "para": "no se llama: es la animacion de Zen (200 ms, opacity, transform y margin-bottom en linea) sobre la que se monta el rebote. El CSS la respeta usando backwards y no both",
+      "si_falta": "medir de nuevo cuanto tardan en subir las pestanas de debajo y ajustar ESPERA y REBOTE en ventana.js"
+    },
+    {
+      "token": "ariaFocusableItems",
+      "buscar": "ariaFocusableItems",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/tabbrowser/tabs.js",
+      "para": "la lista de pestanas y carpetas visibles, de donde salen las que rebotan",
+      "si_falta": "no hay rebote; queda un aviso [zen-motion] en la consola"
+    },
+    {
+      "token": "gZenWorkspaces.activeScrollbox",
+      "buscar": "activeScrollbox",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "modules/zen/ZenSpaceManager.mjs",
+      "para": "la ventana de la lista: una pestana desplazada fuera de la vista no lanza ficha",
+      "si_falta": "con caida, la ficha puede salir de una pestana que no se ve"
+    },
     {
       "token": "#urlbar[breakout-extend]",
       "buscar": "breakout-extend",

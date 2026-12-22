@@ -1,9 +1,9 @@
 {
   "id": "zen-motion-local",
   "name": "Zen Motion",
-  "description": "Movimiento y tipografia para Zen: buscador animado con resultados en cascada, apertura de pestanas, micro-interacciones y tipografia Montserrat. Companero de Acrylic Zen, instalable por separado.",
+  "description": "Movimiento y tipografia para Zen: buscador animado con resultados en cascada, apertura y cierre de pestanas, micro-interacciones y tipografia Montserrat. Companero de Acrylic Zen, instalable por separado.",
   "author": "local",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "preferences": true,
   "enabled": true,
   "tags": ["animations", "motion", "typography", "urlbar"]

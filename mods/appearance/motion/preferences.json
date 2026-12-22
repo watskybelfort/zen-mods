@@ -38,6 +38,26 @@
     "defaultValue": true
   },
   {
+    "property": "zen-motion.close-tabs",
+    "label": "When closing tabs (needs the native part: node installer/instalar-motion.mjs)",
+    "type": "dropdown",
+    "defaultValue": "soft",
+    "options": [
+      {
+        "label": "Off: only Zen's own fade",
+        "value": "off"
+      },
+      {
+        "label": "Soft: the tabs below move up with a small bounce",
+        "value": "soft"
+      },
+      {
+        "label": "With a fall: the closed tab drops down the sidebar",
+        "value": "fall"
+      }
+    ]
+  },
+  {
     "property": "zen-motion.font",
     "label": "Interface font (empty = Montserrat)",
     "type": "string",
