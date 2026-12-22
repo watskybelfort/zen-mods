@@ -49,6 +49,18 @@ const PARCIALES = {
   paranoid: ['00-balanced.user.js', '10-strict.user.js', '20-paranoid.user.js'],
 }
 
+// Prefs que llevaron versiones anteriores y ya no van en ningun nivel. Se quitan
+// SIEMPRE, al aplicar y al revertir: quien blindo antes las tiene en su perfil, y
+// con ellas puestas la interfaz de Zen se queda sin JIT (jit_trustedprincipals no
+// hace nada en Gecko 162) aunque los archivos de arriba ya esten bien.
+const RETIRADAS = [
+  'javascript.options.ion',
+  'javascript.options.baselinejit',
+  'javascript.options.jit_trustedprincipals',
+  'javascript.options.blinterp',
+  'javascript.options.asmjs',
+]
+
 z.principal(() => {
   const args = z.parsearArgs(process.argv.slice(2), {
     interruptores: ['bloquear', 'revertir'],
@@ -84,6 +96,7 @@ z.principal(() => {
       Object.values(PARCIALES)
         .flat()
         .flatMap((p) => [...z.leerArchivoPrefs(path.join(origen, p)).keys()])
+        .concat(RETIRADAS)
     ),
   ]
 
@@ -131,7 +144,7 @@ z.principal(() => {
     console.log('  - Videollamadas en el navegador desactivadas (WebRTC).')
     console.log('  - Figma, Google Earth y similares no funcionaran (WebAssembly).')
     if (nivel === 'paranoid') {
-      console.log('  - Mapas 3D y juegos web no funcionaran (WebGL).')
+      console.log('  - Mapas 3D y juegos web no funcionaran (WebGL y WebGPU).')
       console.log('  - Sin modo offline ni notificaciones push (service workers).')
     }
     console.log('')

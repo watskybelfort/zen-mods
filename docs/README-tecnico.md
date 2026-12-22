@@ -717,13 +717,15 @@ exista esa ventana de exposicion haya menos motor alcanzable.
 | Nivel | Que apaga | Coste |
 | --- | --- | --- |
 | `balanced` | Rastreo en modo estricto, HTTPS obligatorio, prefetch, JavaScript y XFA en los PDF. **Por defecto.** | Ninguno perceptible. |
-| `strict` | + JIT de JavaScript, asm.js y WebAssembly **para contenido web**, WebRTC. | Webs con mucho JS mas lentas; sin videollamadas; sin Figma ni Google Earth. |
-| `paranoid` | + interprete baseline, regex nativo, WebGL, service workers. | Equivalente al "Safest" de Tor. Sin mapas 3D, juegos web ni modo offline. |
+| `strict` | + JIT de JavaScript y WebAssembly **para contenido web**, WebRTC. | Webs con mucho JS mas lentas; sin videollamadas; sin Figma ni Google Earth. |
+| `paranoid` | + regex nativo, WebGL, WebGPU, service workers. | Equivalente al "Safest" de Tor. Sin mapas 3D, juegos web ni modo offline. |
 
-La pieza que hace `strict` asumible es `javascript.options.jit_trustedprincipals`:
-apaga el JIT para las paginas y lo **deja encendido para el codigo privilegiado
-del navegador**, asi que la interfaz de Zen sigue yendo fina. Solo surte efecto
-si `ion` y `baselinejit` estan ambas en `false`; por eso las tres van juntas.
+La pieza que hace `strict` asumible es `javascript.options.other_processes_disable_jit`:
+apaga el JIT en los procesos de contenido, que es donde viven las paginas, y lo
+**deja encendido en el proceso de la interfaz**, asi que Zen sigue yendo fino. Antes
+lo hacian `ion`, `baselinejit` y `jit_trustedprincipals`, pero en Gecko 162 la tercera
+ya no hace nada y la interfaz se quedaba tambien sin JIT, unas seis veces mas lenta;
+`blindar.mjs` quita las tres del perfil al volver a aplicar un nivel.
 El JIT concentra alrededor del 45% de los CVE del motor de JavaScript.
 
 Se instala aparte del acrilico a proposito: quien quiera el mod por estetica no
@@ -797,7 +799,7 @@ mods/                      los mods, por categoria; cada carpeta con theme.json
     privacy-hardening/     blindaje, se acumulan por nivel; lo aplica blindar.mjs
       00-balanced.user.js  red, PDF y rastreo          (siempre)
       10-strict.user.js    JIT y wasm fuera del contenido web
-      20-paranoid.user.js  WebGL, service workers, resto del JIT
+      20-paranoid.user.js  WebGL, WebGPU, service workers y regex
   youtube-music/
     live-lyrics/           Zen Letra Viva (src/, dist/); su propio readme
     crossfade/             Zen Mezcla: fundido entre canciones; su propio readme

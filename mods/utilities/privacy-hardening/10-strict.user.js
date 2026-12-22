@@ -17,40 +17,29 @@
 // JavaScript: WebAssembly component". Ese es el tipo de fallo que estas prefs
 // dejan fuera de alcance.
 //
-// El truco que hace esto asumible: jit_trustedprincipals. Apaga el JIT para el
-// contenido web y lo DEJA ENCENDIDO para el codigo privilegiado del propio
-// navegador (la interfaz de Zen, sus paneles, las extensiones). Sin esa pref,
-// apagar el JIT dejaria la interfaz entera arrastrandose.
+// El truco que hace esto asumible: other_processes_disable_jit. Apaga el JIT en
+// los procesos de contenido —donde viven las paginas— y lo DEJA ENCENDIDO en el
+// proceso padre, que es el de la interfaz de Zen.
 //
-// IMPORTANTE: jit_trustedprincipals solo surte efecto si 'ion' y 'baselinejit'
-// estan ambas en false. Si una de las dos queda en true, se ignora en silencio.
-// Por eso las tres van juntas y no tiene sentido aplicar una suelta.
+// POR QUE NO ion + baselinejit + jit_trustedprincipals, que es lo que habia aqui:
+// en Gecko 162 jit_trustedprincipals ya no hace nada, asi que apagar los dos
+// compiladores se los quitaba tambien a la interfaz. Medido con el mismo bucle:
+// la interfaz pasaba de 100 ms a 670. Con esta pref se queda en 100 y las paginas
+// siguen sin JIT. blindar.mjs quita las tres viejas al volver a aplicar.
 //
 // Coste real: las webs con mucho JavaScript (editores online, hojas de calculo,
 // mapas, juegos) van notablemente mas lentas. Navegacion, lectura, video y
 // redes sociales apenas se enteran.
 // ===========================================================================
 
-// Compilador optimizador. El de mayor superficie: es donde viven las
-// optimizaciones especulativas y los bugs de type confusion.
-user_pref("javascript.options.ion", false);
-
-// Compilador de primer nivel. Tiene que apagarse tambien o el de arriba no
-// cuenta: sigue habiendo generacion de codigo en tiempo de ejecucion.
-user_pref("javascript.options.baselinejit", false);
-
-// La pref que hace todo esto usable: el navegador conserva JIT para su propio
-// codigo, las webs no. Solo se lee cuando las dos anteriores estan en false.
-user_pref("javascript.options.jit_trustedprincipals", true);
-
-// asm.js: ruta de compilacion adelantada, anterior a WebAssembly. Ya casi nadie
-// la usa y sigue siendo codigo generado en caliente.
-user_pref("javascript.options.asmjs", false);
+// Sin JIT en ningun proceso que no sea el padre: ni el compilador de primer nivel
+// ni el optimizador, que es donde viven los bugs de type confusion.
+user_pref("javascript.options.other_processes_disable_jit", true);
 
 // WebAssembly para contenido web. Es codigo binario compilado a nativo dentro
 // del navegador; su superficie es enorme y es la componente del CVE critico
 // citado arriba. wasm_trustedprincipals mantiene wasm disponible para el propio
-// navegador, igual que jit_trustedprincipals con el JIT.
+// navegador.
 //
 // Rompe: Figma, Google Earth, emuladores web, algun editor de video online.
 user_pref("javascript.options.wasm", false);

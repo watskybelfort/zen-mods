@@ -47,7 +47,7 @@
     "instalador|#setDefaults": "ok",
     "instalador|#writeStylesheet": "ok",
     "instalador|browser.taskbarTabs.enabled": "ok",
-    "instalador|javascript.options.jit_trustedprincipals": "sin-comprobar",
+    "instalador|javascript.options.other_processes_disable_jit": "sin-comprobar",
     "instalador|layout.css.prefers-color-scheme.content-override": "ok",
     "instalador|profiles.ini seccion [Install...]": "sin-comprobar",
     "instalador|sanitizeModName": "ok",

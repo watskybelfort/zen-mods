@@ -85,17 +85,17 @@
       "si_falta": "las webs se pintarian claras sobre cristal oscuro: texto negro ilegible. Si desaparece, la salida es -WebLevel off"
     },
     {
-      "token": "javascript.options.jit_trustedprincipals",
-      "buscar": "javascript.options.jit_trustedprincipals",
+      "token": "javascript.options.other_processes_disable_jit",
+      "buscar": "javascript.options.other_processes_disable_jit",
       "kind": "pref",
       "owner": "firefox",
       "severity": "degrada",
       "comprobable": false,
       "sin_default": true,
-      "motivo_no_comprobable": "no se puede comprobar por ninguna de las dos vias, y las dos dan una respuesta enganosa: cero apariciones en los omni.ja, y Services.prefs.getPrefType devuelve 0 en un Zen recien abierto. Eso NO significa que no exista: la cadena 'javascript.options.jit_trustedprincipals' esta dentro de xul.dll (medido), o sea que hay codigo leyendola y la pref surte efecto al escribirla; lo que no tiene es valor por defecto registrado. Sus vecinas ion y baselinejit si lo tienen (tipo 128, true), y ese contraste es justo lo que invita al error de darla por retirada",
+      "motivo_no_comprobable": "la lee el motor al arrancar cada proceso (xul.dll), no un archivo del omni.ja. Se comprueba midiendo: el mismo bucle en la interfaz y en una pagina",
       "declarado_en": "xul.dll",
-      "para": "es la pieza que hace asumible el nivel strict del blindaje: apaga el JIT para las paginas y lo deja encendido para el codigo privilegiado del navegador, asi que la interfaz de Zen sigue yendo fina. Solo surte efecto si ion y baselinejit estan ambas en false",
-      "si_falta": "si Mozilla la retira, el nivel strict pasa a apagar el JIT tambien para el chrome y la interfaz se arrastra. Habria que degradar strict o avisar en el instalador"
+      "para": "es la pieza que hace asumible el nivel strict del blindaje: quita el JIT a los procesos de contenido y lo deja en el proceso de la interfaz. Sustituye a ion + baselinejit + jit_trustedprincipals, que en Gecko 162 dejaban sin JIT tambien a la interfaz",
+      "si_falta": "las paginas vuelven a tener JIT y el nivel strict deja de proteger eso, sin ningun aviso. Medir el bucle en una pagina: si va igual de rapido que sin blindar, la pref ya no existe"
     },
     {
       "token": "browser.taskbarTabs.enabled",
