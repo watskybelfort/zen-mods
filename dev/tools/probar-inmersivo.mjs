@@ -167,9 +167,21 @@ prueba('YouTube Music estrecho: el reproductor solo se recoloca desde 616 px', (
   if ((css.match(/@media \(min-width: 616px\)/g) || []).length !== 7) throw new Error('una de las siete funciones ya no existe en el catalogo');
   // Quitando las envolturas tiene que quedar el mismo CSS.
   const sin = css.replace(/@media \(min-width: 616px\) \{\n([\s\S]*?)\n\}(?=\n(?:@media|[^\n]))/g, '$1');
-  if (sin.length > original.length + 200) throw new Error('la envoltura ha cambiado el CSS');
+  if (sin.length > original.length + 500) throw new Error('la envoltura ha cambiado el CSS');
   if (!/--ts-body-color: #00000000/.test(css.split('@media')[0])) throw new Error('la transparencia tiene que seguir en estrecho');
   if (P.cssPara('youtube.com', copia, {}).css !== P.cssPara('youtube.com', catalogo, {}).css) throw new Error('ha cambiado otra web');
+});
+
+prueba('YouTube Music, barra nueva: un solo marco, y el catalogo de partida intacto', () => {
+  const copia = P.adaptar(JSON.parse(JSON.stringify(catalogo)));
+  const css = P.cssPara('music.youtube.com', copia, {}).css;
+  if (!css.includes('ytmusic-app:has(ytmusic-miniplayer) #player-bar-background')) throw new Error('falta el arreglo del doble marco');
+  if (P.cssPara('music.youtube.com', copia, { sitios: { 'music.youtube.com': { 'Player bar styling': false } } }).css.includes('ytmusic-miniplayer)')) throw new Error('tiene que irse al apagar «Player bar styling»');
+});
+
+prueba('linear.app: la portada conserva su marco oscuro', () => {
+  const copia = P.adaptar(JSON.parse(JSON.stringify(catalogo)));
+  if (!P.cssPara('linear.app', copia, {}).css.includes(":not(:has(> body > div > [class$='_root'] > [class$='_frame']))")) throw new Error('el catalogo ha cambiado: revisar el arreglo');
 });
 
 console.log(`\n${bien} bien, ${mal} mal`);

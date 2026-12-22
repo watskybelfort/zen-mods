@@ -299,8 +299,34 @@
       funciones: ['Player sidebar', 'Centered player', 'Nav background removal', 'Player bar styling', 'Mini player tweaks', 'Immersive player', 'Centered player bar'],
     },
   };
+  // La barra nueva de YouTube Music (ytmusic-miniplayer) no la conoce el catalogo: seguia
+  // dando forma flotante al fondo de la vieja, que asomaba detras como un doble marco.
+  const ANADIDOS = {
+    'music.youtube.com.css': {
+      'Player bar styling': `
+ytmusic-app:has(ytmusic-miniplayer) #player-bar-background {
+  opacity: 0 !important;
+}
+ytmusic-miniplayer {
+  margin: 0 14px 14px !important;
+  width: calc(100% - 28px) !important;
+  border-radius: 10px !important;
+}`,
+    },
+  };
   const adaptar = (catalogo) => {
     const web = (catalogo && catalogo.website) || {};
+    for (const [clave, extra] of Object.entries(ANADIDOS)) {
+      const suyas = web[clave] || {};
+      for (const [f, css] of Object.entries(extra)) if (typeof suyas[f] === 'string') suyas[f] += css;
+    }
+    // La portada de linear.app es un marco oscuro sobre una lamina blanca. Vaciar sus
+    // variables borraba el marco y dejaba letra blanca sobre blanco. La aplicacion no
+    // tiene ese marco y conserva el estilo entero.
+    const lin = web['+linear.app.css'];
+    if (lin && typeof lin['lin-css vars'] === 'string') {
+      lin['lin-css vars'] = lin['lin-css vars'].replace(/^:root(?=\s*\{)/, ":root:not(:has(> body > div > [class$='_root'] > [class$='_frame']))");
+    }
     for (const [clave, { consulta, funciones }] of Object.entries(SOLO_ANCHO)) {
       const suyas = web[clave] || {};
       for (const f of funciones) if (typeof suyas[f] === 'string') suyas[f] = `@media ${consulta} {\n${suyas[f]}\n}`;
