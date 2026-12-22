@@ -265,8 +265,9 @@
        es suya y le pueden cambiar las clases cualquier dia. Los selectores son
        los mismos que Zen Letra Viva tiene medidos en mods\youtube-music\live-lyrics\src\10-puntos.js. */
     const delDom = () => {
-      const titulo = txt(q('ytmusic-player-bar .title'));
-      const linea = txt(q('ytmusic-player-bar .byline'));
+      // Dos barras: YouTube Music sortea la de siempre o la nueva (miniplayer).
+      const titulo = txt(q('ytmusic-player-bar .title') || q('ytmusic-miniplayer .ytmusicTrackInfoTitle'));
+      const linea = txt(q('ytmusic-player-bar .byline') || q('ytmusic-miniplayer .ytmusicTrackInfoBylineItem'));
       // La byline es "Artista <bullet> Album <bullet> Ano". El separador se
       // escribe con su escape y no con el caracter: este archivo se copia tal
       // cual al perfil y lo lee el cargador de scripts del navegador, y un
@@ -274,7 +275,13 @@
       // que llegue mal decodificado sin que nadie lo note. En un comentario da
       // igual; en un separador que decide un split, no.
       const partes = linea.split('\u2022').map((p) => p.trim()).filter(Boolean);
-      return { titulo, artista: partes[0] || '', album: partes[1] || '' };
+      // En un videoclip la byline es "Artista <bullet> 1.8B views <bullet> 19M likes" y
+      // no hay album. Si acaba en un ano es un disco, y el album es lo de en medio
+      // aunque empiece por numero ("1989"); si no, lo que no parezca un contador.
+      const esContador = (p) => /^\d/.test(p) || /(views|visualizaciones|reproducciones|likes|me gusta)/i.test(p);
+      const conAno = partes.length > 2 && /^\d{4}$/.test(partes[partes.length - 1]);
+      const album = conAno ? partes[1] : partes.slice(1).find((p) => !esContador(p)) || '';
+      return { titulo, artista: partes[0] || '', album };
     };
 
     const esAnuncio = () => {
@@ -299,7 +306,9 @@
         sonando: !!(v && !v.paused && !v.ended),
         titulo: (md && md.title) || dom.titulo || '',
         artista: (md && md.artist) || dom.artista || '',
-        album: (md && md.album) || dom.album || '',
+        // Al cambiar de cancion la barra y mediaSession no cambian a la vez: el album
+        // de la barra solo vale si la barra habla de la misma cancion.
+        album: (md && md.album) || ((!md || !md.title || md.title === dom.titulo) && dom.album) || '',
         portada: dePortada(md) || '',
         posicion: (v && Number.isFinite(v.currentTime)) ? v.currentTime : 0,
         duracion: (v && Number.isFinite(v.duration)) ? v.duration : 0,
@@ -313,7 +322,7 @@
     let ultimaClave = '';
     let ultimoEnvio = 0;
 
-    const clave = (d) => [d.titulo, d.artista, d.sonando, d.anuncio].join('|');
+    const clave = (d) => [d.titulo, d.artista, d.album, d.sonando, d.anuncio].join('|');
 
     const publicar = (forzar) => {
       let d;

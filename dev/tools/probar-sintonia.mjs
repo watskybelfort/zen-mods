@@ -44,6 +44,7 @@ const montar = ({ host = 'music.youtube.com', esTope = true } = {}) => {
   const pagina = {
     titulo: 'Titulo por DOM',
     byline: 'Artista por DOM • Album por DOM • 2024',
+    barraNueva: false,
     clasesReproductor: [],
     metadata: {
       title: 'Cancion de prueba',
@@ -61,8 +62,11 @@ const montar = ({ host = 'music.youtube.com', esTope = true } = {}) => {
     querySelector(sel) {
       if (sel === 'video') return video;
       if (sel === '#movie_player') return { classList: { contains: (c) => pagina.clasesReproductor.includes(c) } };
-      if (sel === 'ytmusic-player-bar .title') return { textContent: pagina.titulo };
-      if (sel === 'ytmusic-player-bar .byline') return { textContent: pagina.byline };
+      const [titulo, byline] = pagina.barraNueva
+        ? ['ytmusic-miniplayer .ytmusicTrackInfoTitle', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem']
+        : ['ytmusic-player-bar .title', 'ytmusic-player-bar .byline'];
+      if (sel === titulo) return { textContent: pagina.titulo };
+      if (sel === byline) return { textContent: pagina.byline };
       return null;
     },
   };
@@ -220,6 +224,40 @@ grupo('El respaldo por DOM');
   ok('sin mediaSession, el titulo sale de la barra', c.titulo === 'Titulo por DOM', c.titulo);
   ok('y el artista, de la byline', c.artista === 'Artista por DOM', c.artista);
   ok('y el album, del segundo trozo', c.album === 'Album por DOM', c.album);
+}
+
+grupo('El album, en las dos barras');
+{
+  // En los videoclips mediaSession no trae album y la byline lleva contadores: se
+  // mandaba '1.8B views' como nombre del album. Casos medidos en vivo.
+  for (const barraNueva of [false, true]) {
+    for (const [byline, album] of [
+      ['Rick Astley • 1.8B views • 19M likes', ''],
+      ['Rick Astley • 1,8 mil M de visualizaciones • 19 M Me gusta', ''],
+      ['Daft Punk • Random Access Memories • 2013', 'Random Access Memories'],
+      ['Taylor Swift • 1989 • 2014', '1989'],
+      ['Artista', ''],
+    ]) {
+      const m = montar();
+      m.pagina.metadata.album = '';
+      m.pagina.titulo = m.pagina.metadata.title;
+      m.pagina.barraNueva = barraNueva;
+      m.pagina.byline = byline;
+      m.inyectar();
+      const c = m.ultimo().cuerpo;
+      ok(`barra ${barraNueva ? 'nueva' : 'de siempre'}: «${byline}»`, c.album === album, c.album);
+    }
+  }
+}
+
+grupo('El album no se cruza entre canciones');
+{
+  // Medido: 'Voyager | Daft Punk | Proof of Heaven', con el album de la siguiente.
+  const m = montar();
+  m.pagina.metadata.album = '';
+  m.pagina.titulo = 'La siguiente';
+  m.inyectar();
+  ok('si la barra habla de otra cancion, su album no se usa', m.ultimo().cuerpo.album === '', m.ultimo().cuerpo.album);
 }
 
 grupo('Anuncios');

@@ -38,7 +38,7 @@
       "si_falta": "el nombre del anuncio aparece en el stream como si fuera una cancion. Es el mismo enganche que letra-viva; buscar la clase nueva en #movie_player con un anuncio en marcha y ajustar esAnuncio() en mods\\youtube-music\\obs-now-playing\\nativo\\proceso.js"
     },
     {
-      "token": "ytmusic-player-bar .title",
+      "token": "ytmusic-player-bar .title / ytmusic-miniplayer .ytmusicTrackInfoTitle",
       "buscar": "-",
       "kind": "class",
       "owner": "youtube-music",
@@ -49,14 +49,14 @@
       "si_falta": "no se nota mientras mediaSession funcione. Si fallan los dos a la vez, no hay cancion que mandar y el widget se oculta"
     },
     {
-      "token": "ytmusic-player-bar .byline",
+      "token": "ytmusic-player-bar .byline / ytmusic-miniplayer .ytmusicTrackInfoBylineItem",
       "buscar": "-",
       "kind": "class",
       "owner": "youtube-music",
       "severity": "cosmetico",
       "comprobable": "vivo",
       "declarado_en": "la barra del reproductor, bajo el titulo",
-      "para": "artista y album por DOM, separados por un bullet. Es RESPALDO igual que el anterior",
+      "para": "artista y album por DOM, separados por un bullet. El artista es RESPALDO; el album casi siempre sale de aqui, porque mediaSession no lo trae en los videoclips. Ahi la byline lleva contadores (1.8B views, 19M likes), que se descartan",
       "si_falta": "lo mismo. Si cambian el separador, el artista sale pegado al album, y eso ya indica que mediaSession habia fallado antes"
     },
     {
