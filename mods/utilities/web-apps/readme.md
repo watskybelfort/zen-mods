@@ -224,11 +224,11 @@ mide:
   fuera. (Le pasaba a **Acrylic Zen** —su capa de brillo no llegaba a las
   ventanas de app— y a **Zen Motion**, que se quedaba sin Montserrat. Desde el
   24-09-2026 los dos escriben la raiz como `:root:is(#main-window, [taskbartab])`.)
-- **No hay `<div id="theme-...">`.** Zen no inyecta ahi el elemento de
-  preferencias del mod, asi que el truco de `:root:has(#theme-X[atributo])` que
-  usan los otros mods del repo para sus desplegables no funciona. Lo que si
-  funciona es `@media -moz-pref()`, que lee la pref directamente — por eso las
-  opciones de este mod son las dos de tipo checkbox.
+- **El `<div id="theme-...">` llega solo desde Zen 1.27.** Antes no se inyectaba
+  ahi el elemento de preferencias del mod, asi que el truco de
+  `:root:has(#theme-X[atributo])` de los desplegables no funcionaba. Lo que
+  funciona en todas las versiones es `@media -moz-pref()`, que lee la pref
+  directamente — por eso las opciones de este mod son las dos de tipo checkbox.
 
 Y una tercera, que es la que ensena este mod entero:
 

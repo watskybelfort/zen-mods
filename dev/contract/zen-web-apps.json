@@ -255,14 +255,14 @@
       ]
     },
     {
-      "token": "sin <div id='theme-...'> en ventanas de app",
+      "token": "<div id='theme-...'> en ventanas de app",
       "buscar": "sanitizeModName",
       "kind": "api",
       "owner": "zen",
       "severity": "degrada",
       "declarado_en": "chrome/browser/content/browser/zen-components/ZenMods.mjs",
-      "para": "medido: en las ventanas de app Zen no inyecta el div de preferencias, asi que aqui NO sirve :root:has(#theme-X[attr]). Todo lo configurable de este mod pasa por @media -moz-pref()",
-      "si_falta": "si algun dia Zen si lo inyecta, se podrian usar desplegables aqui tambien. Mientras no, no anadir opciones tipo dropdown a este mod",
+      "para": "medido: hasta 1.26 las ventanas de app no recibian el div de preferencias; desde 1.27 si (4 elementos). Lo configurable de este mod pasa por @media -moz-pref(), que vale en las dos",
+      "si_falta": "los desplegables de los otros mods dejan de llegar a las ventanas de app; este no usa ninguno",
       "plataformas": [
         "windows"
       ]

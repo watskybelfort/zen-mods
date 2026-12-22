@@ -54,9 +54,9 @@
    DEGRADACION SEGURA
    Las reglas base = punto + pastilla abajo a la derecha, con la etiqueta por
    defecto. Todo lo demas son variantes que cuelgan de `:has(#theme-...)` o de
-   `@media -moz-pref()`. Si esas piezas no estuviesen disponibles —y en las
-   ventanas de app web la primera NO lo esta, porque ahi Zen no inyecta el div
-   de preferencias— se descartan las variantes y queda el indicador por defecto.
+   `@media -moz-pref()`. Si esas piezas no estuviesen disponibles (en las
+   ventanas de app web la primera falto hasta Zen 1.27, que ya les pone el div de
+   preferencias) se descartan las variantes y queda el indicador por defecto.
    Nunca media pastilla ni una caja sin pintar.
 
    Las dos capas van con `pointer-events: none`. No es un detalle estetico: un
@@ -342,9 +342,9 @@
    tambien esto dejaria la sesion sin ningun indicador. Por eso el `:not(:has())`
    en vez de ocultarlo a secas.
 
-   En las ventanas de app web no hay div de preferencias, luego el `:has()` no
-   casa, luego el `:not()` si: se oculta el robot y se ve la pastilla. Que es
-   justo lo que toca, porque ahi la pastilla sale con los valores por defecto. */
+   Donde no hubiera div de preferencias (las ventanas de app web hasta Zen 1.27),
+   el `:has()` no casa y el `:not()` si: se oculta el robot y se ve la pastilla
+   con los valores por defecto, que es justo lo que toca. */
 @media -moz-pref('zen-claude.hide-robot') {
   :root[remotecontrol]:not(:has(#theme-Zen-Claude-Link[zen-claude-position='off']))
     #remote-control-box {

@@ -139,12 +139,11 @@ buscador se siga abriendo animado con un agente conectado.
 
 ## Las dos trampas conocidas
 
-- **En las ventanas de aplicacion web no hay desplegables.** Zen no inyecta ahi
-  el `<div id="theme-...">` de las preferencias, asi que posicion, etiqueta y
-  tamano se quedan en sus valores por defecto. Los interruptores (latido,
-  anillo, robot, aviso rojo) si funcionan: esos van por `@media -moz-pref()`,
-  que lee la pref directamente. El indicador sale igual, solo que abajo a la
-  derecha y poniendo "Claude".
+- **En las ventanas de aplicacion web, los desplegables dependen de la version.**
+  Desde Zen 1.27 llegan (posicion, etiqueta y tamano); antes Zen no inyectaba ahi
+  el `<div id="theme-...">` de las preferencias y se quedaban en sus valores por
+  defecto. Los interruptores funcionan en todas: van por `@media -moz-pref()`,
+  que lee la pref directamente.
 - **Los popups tapan la pastilla.** Los paneles de Zen se pintan en el *top
   layer*, que siempre queda por encima de cualquier `z-index`. Es preferible a
   lo contrario: un indicador que tapase el menu abierto seria peor.
@@ -154,7 +153,7 @@ buscador se siga abriendo animado con un agente conectado.
 Las reglas base son punto y pastilla abajo a la derecha con la etiqueta por
 defecto, y no dependen de ninguna caracteristica privilegiada. Todo lo demas
 cuelga de `:has(#theme-...)` o de `@media -moz-pref()`. Si esas piezas faltan
-—y en las ventanas de app web la primera falta de verdad— las variantes se
+(en las ventanas de app web, la primera falto hasta Zen 1.27) las variantes se
 descartan y queda el indicador por defecto. Nunca media pastilla, nunca una caja
 sin pintar.
 

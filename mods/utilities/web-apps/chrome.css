@@ -90,11 +90,11 @@
    de las dos cosas devuelve la URL a su sitio. Lo unico que falla en esa
    disposicion es una decision de Zen, y se corrige donde se tomo.
 
-   OJO al configurar: en las ventanas de app Zen NO inyecta el
-   `<div id="theme-...">` de las preferencias del mod (comprobado: el documento
-   no tiene ningun `[id^="theme-"]`). Aqui no sirve el truco de
-   `:root:has(#theme-X[atributo])` que usan los otros mods del repo para sus
-   desplegables. Lo configurable pasa por `@media -moz-pref()`, que lee la pref
+   OJO al configurar: hasta Zen 1.26 las ventanas de app no recibian el
+   `<div id="theme-...">` de las preferencias del mod, y el truco de
+   `:root:has(#theme-X[atributo])` de los desplegables no servia aqui. Desde la
+   1.27 si lo reciben (medido: cuatro `[id^="theme-"]`). Lo configurable de este
+   mod se queda en `@media -moz-pref()`, que lee la pref
    directamente y si funciona en estas ventanas — o por la pieza nativa, que al
    ser codigo privilegiado puede leer cualquier pref: asi funciona su
    interruptor `zen-web-apps.restore-top-bar`.
@@ -161,8 +161,8 @@
    Si escribes otro mod pensado para estas ventanas, recuerda las tres trampas
    de arriba, que no son evidentes hasta que se miden:
      - la raiz es `#taskbartab-<uuid>`, no `#main-window`
-     - no hay `<div id="theme-...">`, asi que las preferencias tipo desplegable
-       no llegan: usa `@media -moz-pref()`
+     - el `<div id="theme-...">` solo llega desde Zen 1.27: para que una opcion
+       valga tambien en las anteriores, usa `@media -moz-pref()`
      - y Zen no promete tratar estas ventanas de ninguna manera concreta: en
        1.22.2b cambio de idea sin renombrar nada. Escribe la regla con guarda y
        comprueba el efecto DENTRO de una ventana de app, con
