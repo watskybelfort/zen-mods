@@ -93,7 +93,7 @@
   const ICONOS = 'chrome://browser/skin/zen-icons/';
   const ESPERA_RATON = 250;
   const ALTO = 40;
-  const DURA = { musica: 4200, fin: 3400, pildora: 3500 };
+  const DURA = { musica: 4200, fin: 3400, pildora: 3000 };
   const PREF = { musica: 'zen.isla.musica', compacto: 'zen.isla.musica-solo-compacto', descargas: 'zen.isla.descargas' };
   const PREF_ZEN = 'zen.downloads.download-animation';
   const PREF_FABRICA = 'zen.isla.animacion-de-fabrica';

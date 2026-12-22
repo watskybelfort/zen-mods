@@ -7,7 +7,7 @@ elemento está oculto, vacío y sin animaciones.
 | Cuándo | Qué enseña |
 | --- | --- |
 | Cambia la canción en una pestaña que no estás mirando | Portada, título y artista durante unos 4 segundos, con las barritas del color de la portada |
-| Hay una descarga en marcha | Nombre, velocidad y un anillo que avanza. A los 3,5 segundos se encoge hasta quedar solo el anillo (40 px) |
+| Hay una descarga en marcha | Nombre, velocidad y un anillo que avanza. A los 3 segundos se encoge hasta quedar solo el anillo (40 px) |
 | Hay varias descargas a la vez | Un solo aviso con el avance de todas juntas |
 | Suena otra canción mientras descargas | La canción en la píldora y el anillo aparte, en una gota al lado |
 | Termina una descarga | El anillo se convierte en una marca de verificación. Clic para ver el archivo |
