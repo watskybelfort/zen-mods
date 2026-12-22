@@ -45,12 +45,14 @@ z.principal(() => {
     if (fs.existsSync(web)) {
       archivos.push(...fs.readdirSync(web).filter((f) => f.endsWith('.css')).map((f) => path.join(web, f)))
     }
-    if (fs.existsSync(mods)) {
-      for (const d of fs.readdirSync(mods)) {
-        const css = path.join(mods, d, 'chrome.css')
-        if (fs.existsSync(css)) archivos.push(css)
-      }
-    }
+    // Los mods viven en mods/<grupo>/<mod>/. Si no sale ninguno es que han
+    // cambiado de sitio otra vez: se dice, en vez de acabar en verde sin mirar.
+    const delChrome = !fs.existsSync(mods) ? [] : fs.readdirSync(mods)
+      .filter((g) => fs.statSync(path.join(mods, g)).isDirectory())
+      .flatMap((g) => fs.readdirSync(path.join(mods, g)).map((m) => path.join(mods, g, m, 'chrome.css')))
+      .filter((css) => fs.existsSync(css))
+    if (!delChrome.length) throw new Error('No encuentro ningun mods/<grupo>/<mod>/chrome.css: ¿se han movido los mods?')
+    archivos.push(...delChrome)
   }
   if (!archivos.length) throw new Error('No hay ningun CSS que revisar.')
 
@@ -75,6 +77,7 @@ z.principal(() => {
   for (const archivo of archivos) {
     const txt = fs.readFileSync(archivo, 'utf8')
     const nombre = path.basename(archivo)
+    const visible = path.relative(z.RAIZ_REPO, path.resolve(archivo)).replaceAll('\\', '/')
     const problemas = revisar(txt)
     // La guarda solo se exige donde existe el acuerdo. Si el comentario roto ya
     // descuadro el archivo, no se mira: las lineas que saldrian serian ruido.
@@ -85,12 +88,11 @@ z.principal(() => {
     if (problemas.length || huecos.length) {
       fallos++
       sinGuarda += huecos.length
-      console.log(z.tinta.rojo(`FALLA  ${nombre}`))
+      console.log(z.tinta.rojo(`FALLA  ${visible}`))
       for (const p of problemas) console.log(`         ${p}`)
       for (const h of huecos) console.log(`         ${h}`)
-      console.log(z.tinta.gris(`         ${archivo}`))
     } else {
-      console.log(z.tinta.gris(`ok     ${nombre}`))
+      console.log(z.tinta.gris(`ok     ${visible}`))
     }
   }
 
