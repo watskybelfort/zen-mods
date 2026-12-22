@@ -158,7 +158,7 @@ grupo('Cache: cuanto dura un acierto');
 
   avanzarDias(2);
   ok('a los 31 se descarta', Cache.obtener('larga') === null);
-  ok('y se borra del almacen, no se queda ocupando', datos.get('zen-letra:cache:larga') === undefined);
+  ok('y se borra del almacen, no se queda ocupando', datos.get('zen-letra:cache2:larga') === undefined);
 }
 
 grupo('Cache: un fallo caduca antes que un acierto');
@@ -180,13 +180,32 @@ grupo('Cache: tope y vaciado');
   for (let i = 0; i <= 300; i++) Cache.guardar(`c${i}`, { fuente: 'lrclib' });
   ok('el indice no pasa del tope', Cache.cuantas() === 300, `${Cache.cuantas()}`);
   ok('la mas vieja se borra tambien del almacen',
-    datos.get('zen-letra:cache:c0') === undefined && datos.get('zen-letra:cache:c1') !== undefined);
+    datos.get('zen-letra:cache2:c0') === undefined && datos.get('zen-letra:cache2:c1') !== undefined);
 
   Cache.vaciar();
   ok('vaciar deja el indice a cero', Cache.cuantas() === 0, `${Cache.cuantas()}`);
   ok('y no deja entradas sueltas',
-    [...datos.keys()].every((k) => !k.startsWith('zen-letra:cache:') || k === 'zen-letra:cache:indice'),
+    [...datos.keys()].every((k) => !k.startsWith('zen-letra:cache2:') || k === 'zen-letra:cache2:indice'),
     [...datos.keys()].join(', '));
+}
+
+grupo('Cache: la de antes de la 1.3 se tira una vez');
+{
+  /* Podia tener letras cruzadas entre canciones y "sin letra" salidos de un
+     anuncio. Los ajustes y los desfases no se tocan. */
+  datos.clear();
+  datos.set('zen-letra:cache:indice', '["vieja1","vieja2"]');
+  datos.set('zen-letra:cache:vieja1', '{"fuente":"lrclib","at":0}');
+  datos.set('zen-letra:cache:vieja2', '{"vacio":true,"at":0}');
+  datos.set('zen-letra:ajustes', '{"tamano":30}');
+  datos.set('zen-letra:desfases', '{"vieja1":0.5}');
+  Cache.guardar('nueva', { fuente: 'lrclib' });
+  ok('lo viejo no se lee', Cache.obtener('vieja1') === null);
+  Cache.tirarVieja();
+  ok('no queda nada con el prefijo viejo', ![...datos.keys()].some((k) => k.startsWith('zen-letra:cache:')), [...datos.keys()].join(', '));
+  ok('lo nuevo, los ajustes y los desfases siguen', !!Cache.obtener('nueva') && datos.has('zen-letra:ajustes') && datos.has('zen-letra:desfases'));
+  Cache.tirarVieja();
+  ok('repetirlo no hace nada', !!Cache.obtener('nueva'));
 }
 
 grupo('Almacen: cuando el navegador dice que esta lleno');

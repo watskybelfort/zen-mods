@@ -254,7 +254,7 @@ const Letra = {
       return ProveedorLrclib.cuantasVersiones(id);
     }
 
-    Almacen.borrar(`cache:${id.id}`);
+    Cache.olvidar(id.id);
     this.cargar(id, { ignorarCache: true });
     return null;
   },
@@ -263,7 +263,7 @@ const Letra = {
   recargar() {
     const id = Tema.actual();
     if (!id) return;
-    Almacen.borrar(`cache:${id.id}`);
+    Cache.olvidar(id.id);
     return this.cargar(id, { ignorarCache: true });
   },
 };

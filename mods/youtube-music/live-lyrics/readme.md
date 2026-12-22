@@ -265,6 +265,14 @@ En cache se guarda el **texto en crudo**, no la linea de tiempo compuesta: ocupa
 fraccion y, sobre todo, el dia que se afine la interpolacion lo ya guardado se
 recompone con las reglas nuevas en lugar de servir para siempre el reparto viejo.
 
+### Cuando se busca
+
+No en cuanto cambia el titulo: al pasar de cancion la direccion de la pagina va por
+delante, y durante un anuncio el titulo es el del anuncio. Se espera a que no haya
+anuncio y a que el titulo lleve 300 ms quieto (hasta 2,5 s si sigue siendo el de la
+cancion anterior). Antes se podia guardar la letra de una cancion con el nombre de
+otra; por eso la 1.3.0 tira una vez la cache vieja. Ajustes y desfases se conservan.
+
 ### Cuanto dura lo que se guarda
 
 La cache no es eterna, y a proposito: lo que guarda es la respuesta del proveedor,
@@ -326,6 +334,7 @@ los parciales de `web/`.
 | `82-escenario.js` | escenario y pantalla completa |
 | `86-tira.js` | la mini tira |
 | `88-capas.js` | la red de seguridad del Inicio: repone la capa que YouTube Music deja oculta por error |
+| `89-barra.js` | donde va el boton en las dos barras de YouTube Music; repetido en los otros mods |
 | `90-controles.js` | boton, atajos, avisos y menu |
 | `99-epilogo.js` | el arranque |
 
@@ -335,4 +344,6 @@ interpolacion, que son funciones puras, se prueban sin navegador:
 ```bash
 node dev/tools/probar-lrc.mjs
 node dev/tools/probar-almacen.mjs
+node dev/tools/probar-tema.mjs
+node dev/tools/probar-barra.mjs
 ```

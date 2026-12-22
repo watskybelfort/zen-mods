@@ -29,6 +29,7 @@ const arrancar = async () => {
   if (!video) { warn('no aparecio ningun elemento de video en 30s; el mod no arranca'); return; }
 
   Ajustes.cargar();
+  Cache.tirarVieja();
   meterEstilos();
   Reloj.video();
   Reloj.vigilarAnuncios();

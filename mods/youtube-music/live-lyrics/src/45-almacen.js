@@ -147,35 +147,52 @@ const Desfases = {
   },
 };
 
-/* --- Cache de letras ------------------------------------------------------ */
+/* --- Cache de letras ------------------------------------------------------
+   El prefijo lleva numero. Hasta la 1.2.2 podia guardarse la letra de la cancion
+   anterior, o un "sin letra" salido de un anuncio, con el id de la nueva, y desde
+   fuera no hay forma de saber cuales son: se tira la cache entera una vez. Los
+   ajustes y los desfases viven aparte y no se tocan. */
+const CACHE = 'cache2:';
 
 const Cache = {
-  _indice() { return Almacen.leer('cache:indice', []) || []; },
+  _indice() { return Almacen.leer(`${CACHE}indice`, []) || []; },
 
   obtener(id) {
-    const e = Almacen.leer(`cache:${id}`, null);
+    const e = Almacen.leer(`${CACHE}${id}`, null);
     if (!e) return null;
     const vida = e.vacio ? VIDA_FALLO : VIDA_ACIERTO;
-    if (Date.now() - (e.at || 0) > vida) { Almacen.borrar(`cache:${id}`); return null; }
+    if (Date.now() - (e.at || 0) > vida) { Almacen.borrar(`${CACHE}${id}`); return null; }
     return e;
   },
 
   guardar(id, entrada) {
-    Almacen.escribir(`cache:${id}`, { ...entrada, at: Date.now() });
+    Almacen.escribir(`${CACHE}${id}`, { ...entrada, at: Date.now() });
 
     const idx = this._indice().filter((k) => k !== id);
     idx.push(id);
     /* Se tiran las mas viejas por orden de entrada, no por ultimo uso: llevar
        cuenta del uso obligaria a escribir en el almacen en cada reproduccion,
        y eso es escritura en disco cada tres minutos para ahorrar unos kilobytes. */
-    while (idx.length > TOPE_CACHE) Almacen.borrar(`cache:${idx.shift()}`);
-    Almacen.escribir('cache:indice', idx);
+    while (idx.length > TOPE_CACHE) Almacen.borrar(`${CACHE}${idx.shift()}`);
+    Almacen.escribir(`${CACHE}indice`, idx);
   },
 
   vaciar() {
-    for (const k of this._indice()) Almacen.borrar(`cache:${k}`);
-    Almacen.escribir('cache:indice', []);
+    for (const k of this._indice()) Almacen.borrar(`${CACHE}${k}`);
+    Almacen.escribir(`${CACHE}indice`, []);
     log('cache vaciada');
+  },
+
+  olvidar(id) { Almacen.borrar(`${CACHE}${id}`); },
+
+  /* Lo guardado con el prefijo viejo. Se llama al arrancar y, sin indice viejo,
+     no hace nada. */
+  tirarVieja() {
+    const viejo = Almacen.leer('cache:indice', null);
+    if (!viejo) return;
+    for (const k of viejo) Almacen.borrar(`cache:${k}`);
+    Almacen.borrar('cache:indice');
+    log(`cache vieja tirada: ${viejo.length} letras`);
   },
 
   cuantas() { return this._indice().length; },

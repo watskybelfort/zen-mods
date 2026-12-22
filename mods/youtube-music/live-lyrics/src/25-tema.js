@@ -61,6 +61,9 @@ const desdeByline = (texto) => {
   if (!partes.length) return { artista: '', album: '' };
   const artista = limpiarArtista(partes[0]);
   let album = '';
+  /* Acabada en un ano es un disco: el album es lo de en medio, aunque empiece
+     por numero ("1989", "21"). */
+  if (partes.length > 2 && /^\d{4}$/.test(partes[partes.length - 1])) return { artista, album: partes[1] };
   for (const p of partes.slice(1)) {
     if (parecePorContador(p)) continue;
     if (/^\d{4}$/.test(p)) continue;             // ano
@@ -68,6 +71,48 @@ const desdeByline = (texto) => {
     break;
   }
   return { artista, album };
+};
+
+/* --- Cuando el tema es de fiar -------------------------------------- MEDIDO -
+   Al cambiar de cancion la URL trae el id nuevo entre 40 y 230 ms ANTES de que
+   mediaSession cambie el titulo. Buscar en ese hueco guardaba 30 dias la letra
+   de la cancion anterior con el id de la nueva (1 de cada 14 cambios). Y durante
+   un anuncio el titulo es el del anuncio y la URL ya es la de la cancion: se
+   guardaba "sin letra" en temas que si la tienen.
+
+   Asi que un tema nuevo se avisa cuando:
+     - no hay anuncio,
+     - el reproductor ya no sigue con el id de la cancion anterior (no vale
+       exigirle el de la URL: con el videoclip puesto lleva otro),
+     - lleva TEMA_ESTABLE_MS sin cambiar,
+     - y, si cambio el id pero titulo y artista siguen siendo los de antes, se
+       espera hasta TEMA_ATRASADO_MS: dos pistas seguidas con el mismo nombre
+       existen (estudio y directo), y no pueden quedarse sin letra.
+   Es una funcion aparte, sin DOM, para que dev/tools/probar-tema.mjs la recorra
+   con un reloj de mentira. */
+const TEMA_ESTABLE_MS = 300;
+const TEMA_ATRASADO_MS = 2500;
+
+const crearFiltroTema = () => {
+  let candidata = null;
+  let desde = 0;
+  let idAnterior = '';   // el del reproductor cuando se anuncio el tema en curso
+  return {
+    /* Devuelve true cuando `id` ya se puede anunciar. */
+    listo(id, actual, { anuncio, idReproductor, ahora }) {
+      if (anuncio) { candidata = null; return false; }
+      if (!id) { candidata = null; idAnterior = ''; return true; }
+      if (candidata !== id.firma) { candidata = id.firma; desde = ahora; }
+      const cambioId = !!actual && actual.id !== id.id;
+      const mismoTitulo = cambioId && actual.titulo === id.titulo && actual.artista === id.artista;
+      const mismoAudio = cambioId && !!idReproductor && idReproductor === idAnterior && idReproductor !== id.id;
+      if (ahora - desde < (mismoTitulo || mismoAudio ? TEMA_ATRASADO_MS : TEMA_ESTABLE_MS)) return false;
+      candidata = null;
+      idAnterior = idReproductor || '';
+      return true;
+    },
+    olvidar() { candidata = null; },
+  };
 };
 
 const Tema = {
@@ -111,6 +156,17 @@ const Tema = {
     return null;
   },
 
+  /* El reproductor cambia de id a la vez que la musica. Con un gestor de
+     userscripts el metodo no se ve por Xray: entonces no opina. */
+  _idDelReproductor() {
+    try {
+      const mp = punto('moviePlayer');
+      const nodo = mp && (mp.wrappedJSObject || mp);
+      const d = nodo && typeof nodo.getVideoData === 'function' ? nodo.getVideoData() : null;
+      return (d && d.video_id) || '';
+    } catch { return ''; }
+  },
+
   /* Lo que se le pide a los proveedores. Ya normalizado, porque normalizar en
      el proveedor lo haria dos veces distinto en dos sitios. */
   identidad() {
@@ -120,7 +176,8 @@ const Tema = {
     const barra = base.album ? null : this._deLaBarra();   // solo por el album
     const titulo = limpiarTitulo(base.titulo);
     const artista = limpiarArtista(base.artista) || (barra ? barra.artista : '');
-    const album = base.album || (barra ? barra.album : '');
+    /* La barra puede ir un paso por detras o por delante de mediaSession. */
+    const album = base.album || (barra && limpiarTitulo(barra.titulo) === titulo ? barra.album : '');
     const id = this._idDeVideo() || `firma:${titulo}::${artista}`;
 
     return {
@@ -155,12 +212,24 @@ const Tema = {
     if (this._vigilando) return;
     this._vigilando = true;
 
+    const filtro = crearFiltroTema();
+    let reintento = 0;
     const comprobar = () => {
       const id = this.identidad();
       const firmaVieja = this._actual ? this._actual.firma : null;
       const firmaNueva = id ? id.firma : null;
-      if (firmaNueva !== firmaVieja) this._avisar(id);
-      else if (id && this._actual && !this._actual.duracion && id.duracion) {
+      if (firmaNueva !== firmaVieja) {
+        const anuncio = Video.hayAnuncio();
+        if (filtro.listo(id, this._actual, { anuncio, idReproductor: this._idDelReproductor(), ahora: Date.now() })) {
+          this._avisar(id);
+        } else if (!anuncio && !reintento) {
+          /* Sin esperar al siguiente sondeo: asi la espera no se nota. */
+          reintento = setTimeout(() => { reintento = 0; comprobar(); }, 100);
+        }
+        return;
+      }
+      filtro.olvidar();
+      if (id && this._actual && !this._actual.duracion && id.duracion) {
         /* Misma cancion, pero ya sabemos cuanto dura. No es un cambio de tema:
            se actualiza en silencio para que la busqueda por duracion la tenga. */
         this._actual.duracion = id.duracion;
