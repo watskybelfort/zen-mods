@@ -122,6 +122,61 @@
     },
   };
 
+  /* === BARRA COMUN (inicio) =====================================================
+     YouTube Music tiene dos barras y sortea cual te toca: la de siempre
+     (ytmusic-player-bar) y la nueva (ytmusic-miniplayer), con su flag
+     music_web_enable_wiz_miniplayer. Este trozo sabe donde va un boton en cada una,
+     con un puesto fijo (1 letra, 2 descargas, 3 mezcla, 4 movil) y sin pisarse en
+     ventanas estrechas. Va repetido en los cuatro mods porque cada uno se instala
+     suelto; dev/tools/probar-barra.mjs vigila que las copias sean iguales. */
+  const BarraYT = {
+    CSS: `
+  [data-zen-orden] { --zbb: 40px; --zbm: 2px; --zbi: 24px; --zbf: none; --zbh: rgb(255 255 255 / 0.1); --zbc: rgb(255 255 255 / 0.7); }
+  @media (max-width: 800px) { ytmusic-player-bar [data-zen-orden] { --zbb: 34px; --zbm: 0px; --zbi: 22px; } }
+  @media (max-width: 700px) {
+    ytmusic-player-bar [data-zen-orden] { --zbb: 30px; --zbi: 20px; }
+    ytmusic-player-bar:has([data-zen-orden]) #left-controls { translate: -28px; }
+  }
+  ytmusic-miniplayer [data-zen-orden] { --zbb: 32px; --zbm: 0px; --zbi: 18px; --zbf: rgb(255 255 255 / 0.1); --zbh: rgb(255 255 255 / 0.2); --zbc: #fff; }
+  ytmusic-miniplayer:has([data-zen-orden]) { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+  @media (max-width: 1100px) {
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 16px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 4px; }
+  }
+  @media (max-width: 800px) { ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 4px; } }
+  @media (max-width: 700px) {
+    ytmusic-miniplayer [data-zen-orden] { --zbb: 28px; --zbi: 17px; }
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 8px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 2px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 0px; }
+  }`,
+
+    sitio() {
+      const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
+      if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
+      const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+      return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
+    },
+
+    /* Se puede llamar cada segundo: si el boton ya esta en su barra no toca nada. */
+    poner(boton, orden) {
+      const s = this.sitio();
+      if (!s) return false;
+      if (boton.parentElement === s.donde) return true;
+      if (!document.getElementById('zen-barra-comun')) {
+        const st = document.createElement('style');
+        st.id = 'zen-barra-comun';
+        st.textContent = this.CSS;
+        (document.head || document.documentElement).appendChild(st);
+      }
+      boton.dataset.zenOrden = String(orden);
+      const detras = [...s.donde.children].find((e) => Number(e.dataset.zenOrden) > orden);
+      s.donde.insertBefore(boton, detras || s.antes);
+      return true;
+    },
+  };
+  /* === BARRA COMUN (fin) ===================================================== */
+
   // --- Reproductor -----------------------------------------------------------
   const Rep = {
     nodo() { return document.querySelector('#movie_player'); },
@@ -141,9 +196,14 @@
       return Number.isFinite(v) ? v : NaN;
     },
     repetirUna() {
-      const b = document.querySelector('ytmusic-player-bar');
-      if (!b) return false;
-      const m = b.repeatMode || b.getAttribute('repeat-mode') || b.repeatMode_;
+      // El estado de la app vale para las dos barras; la propiedad de la barra de
+      // siempre queda de respaldo.
+      let m = '';
+      try { m = document.querySelector('ytmusic-app').getState().queue.repeatMode; } catch (e) { /* aun no hay app */ }
+      if (!m) {
+        const b = document.querySelector('ytmusic-player-bar');
+        m = b && (b.repeatMode || b.getAttribute('repeat-mode') || b.repeatMode_);
+      }
       return String(m || '').toUpperCase() === 'ONE';
     },
     enDisco() {
@@ -1102,12 +1162,12 @@
   // de iOS. Lamina esmerilada de 18px, grupos redondeados con separadores finos,
   // interruptores de iOS con el acento rosa y la letra del sistema.
   const CSS = `
-.zm-boton { width: 40px; height: 40px; margin: 0 2px; padding: 8px; border: 0; border-radius: 50%; background: none;
-  color: rgb(255 255 255 / 0.7); cursor: pointer; flex: none; }
-.zm-boton:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
+.zm-boton { width: var(--zbb, 40px); height: var(--zbb, 40px); margin: 0 var(--zbm, 2px); padding: 0; border: 0; border-radius: 50%; background: var(--zbf, none);
+  color: var(--zbc, rgb(255 255 255 / 0.7)); cursor: pointer; flex: none; }
+.zm-boton:hover { color: #fff; background: var(--zbh, rgb(255 255 255 / 0.1)); }
 .zm-boton[data-activa="true"] { color: #fff; }
 .zm-boton[data-fase="activa"] { color: #ff5c7a; }
-.zm-boton svg { display: block; width: 24px; height: 24px; }
+.zm-boton svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 24px); }
 .zm-panel { position: fixed; z-index: 2147483000; width: 320px; padding: 14px 12px 12px; border-radius: 18px; box-sizing: border-box;
   background: rgb(30 30 32 / 0.92); backdrop-filter: blur(30px) saturate(1.8);
   border: 1px solid rgb(255 255 255 / 0.1); box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
@@ -1270,8 +1330,7 @@
     },
 
     ponerBoton() {
-      const barra = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
-      if (!barra || (this.boton && this.boton.isConnected)) return;
+      if (!BarraYT.sitio()) return;
       if (!this.nodo) {
         const st = this.crear('style');
         st.textContent = CSS;
@@ -1293,9 +1352,7 @@
           if (!this.nodo.hidden) { this.colocar(); this.pintar(); }
         });
       }
-      const menu = barra.querySelector('#expanding-menu');
-      if (menu && menu.parentElement === barra) barra.insertBefore(b, menu);
-      else barra.insertBefore(b, barra.firstChild);
+      BarraYT.poner(b, 3);
       this.boton = b;
       this.pintar();
     },

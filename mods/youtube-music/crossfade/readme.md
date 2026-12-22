@@ -10,6 +10,10 @@ El boton de la barra del reproductor abre el panel: encender y apagar, duracion 
 12 s), mezclar tambien al elegir una cancion, mezclar tambien en discos, y que calidad esta sonando
 de verdad.
 
+La barra del reproductor puede ser la de siempre o la nueva que YouTube Music esta sorteando
+(`ytmusic-miniplayer`): los botones de los cuatro mods salen en las dos, siempre en el mismo orden
+(letra, descargas, mezcla y movil), y se encogen en ventanas estrechas para no pisar a los de YouTube.
+
 ## Al elegir una cancion (15-12-2026)
 
 Si eliges otra cancion mientras suena una (de la cola, de una lista, de la busqueda o con el boton
@@ -55,6 +59,7 @@ Diagnostico, en la consola de la pagina: `window.__zenMezcla.estado()` y `.regis
 
 ```bash
 node dev/tools/probar-mezcla.mjs          # la parte pura, sin navegador
+node dev/tools/probar-barra.mjs           # el sitio del boton en las dos barras, sin navegador
 bash mods/youtube-music/crossfade/sonda/copia.sh crear      # copia de Zen, perfil en blanco, sin sonido
 bash mods/youtube-music/crossfade/sonda/copia.sh arrancar
 node mods/youtube-music/crossfade/sonda/casos.mjs           # las reglas, contra el reproductor real

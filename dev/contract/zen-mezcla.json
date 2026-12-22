@@ -49,25 +49,25 @@
       "si_falta": "el panel no sabe la calidad. La mezcla no depende de esto"
     },
     {
-      "token": "ytmusic-player-bar.repeatMode",
+      "token": "ytmusic-app.getState().queue.repeatMode",
       "buscar": "-",
       "kind": "api",
       "owner": "youtube-music",
       "severity": "degrada",
       "comprobable": "vivo",
-      "declarado_en": "propiedad interna de la barra del reproductor",
+      "declarado_en": "el estado de la aplicacion, igual con la barra de siempre y con la nueva; ytmusic-player-bar.repeatMode queda de respaldo",
       "para": "no mezclar con repetir una",
       "si_falta": "con repetir una, la mezcla saltaria a la siguiente en vez de repetir"
     },
     {
-      "token": "ytmusic-player-bar #right-controls",
+      "token": "ytmusic-player-bar #right-controls / ytmusic-miniplayer .ytMusicMiniPlayerRightSection",
       "buscar": "-",
       "kind": "selector",
       "owner": "youtube-music",
       "severity": "cosmetico",
       "comprobable": "vivo",
       "declarado_en": "el DOM de music.youtube.com",
-      "para": "donde va el boton de la mezcla",
+      "para": "donde va el boton de la mezcla en la barra de siempre y en la nueva (BarraYT, compartido con los otros mods de la barra)",
       "si_falta": "no sale el boton; la mezcla funciona con los ultimos ajustes guardados"
     },
     {
