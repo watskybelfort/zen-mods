@@ -103,7 +103,7 @@ puede medir lo que quiera.
 
 | Opcion | Que hace |
 | --- | --- |
-| **Donde sale la pastilla** | Las cuatro esquinas, o `off` para dejar solo la marca del urlbar. Por defecto **abajo a la derecha**, que es la unica esquina que no se pelea con nada: arriba a la derecha estan los botones de ventana, arriba a la izquierda los botones de la barra lateral de Zen (el menu `...`, el desplegable de barra lateral y las flechas de navegacion), y abajo a la izquierda es donde Zen saca sus notificaciones. En los dos arriba la pastilla es translucida y esos botones se transparentan a traves: se puede usar, pero se ve sucio. |
+| **Donde sale la pastilla** | Las cuatro esquinas, o `off` para dejar solo la marca del urlbar. Por defecto **abajo a la derecha**, que es la esquina que menos estorba (si la barra lateral esta de ese lado, la pastilla se sube por encima de su fila de botones): arriba a la derecha estan los botones de ventana, arriba a la izquierda los botones de la barra lateral de Zen (el menu `...`, el desplegable de barra lateral y las flechas de navegacion), y abajo a la izquierda es donde Zen saca sus notificaciones. En los dos arriba la pastilla es translucida y esos botones se transparentan a traves: se puede usar, pero se ve sucio. |
 | **Que pone** | `Claude`, `Claude Code`, `Sesion controlada`, o nada (solo el punto). |
 | **Tamano** | Compacto, normal, grande. Todo lo demas —radio, hueco, separacion del borde— se deriva del preset, asi que no hay que ajustar nada mas. |
 | **El punto late** | La onda que sale del punto. Se apaga sola con "reducir movimiento" del sistema. |

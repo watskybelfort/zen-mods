@@ -278,6 +278,21 @@
   content: none;
 }
 
+/* La barra lateral tiene su fila de botones en las esquinas de abajo: con la
+   pastilla en la del mismo lado, se sube lo que mide la fila (28px y su aire).
+   Se toca `--zc-y` y no `--zc-edge` porque el preset de tamano es mas
+   especifico, y porque asi "Separacion vertical" sigue mandando. En modo compacto
+   la barra esta recogida, y en las ventanas de app no hay: la pastilla se queda en
+   su esquina. */
+:root[zen-right-side='true'][zen-sidebar-expanded='true']:not([zen-compact-mode='true'], [taskbartab]):not(
+    :has(#theme-Zen-Claude-Link:is([zen-claude-position^='top'], [zen-claude-position='bottom-left']))
+  ),
+:root[zen-sidebar-expanded='true']:not([zen-right-side='true'], [zen-compact-mode='true'], [taskbartab]):has(
+    #theme-Zen-Claude-Link[zen-claude-position='bottom-left']
+  ) {
+  --zc-y: var(--zen-claude-offset-y, calc(var(--zc-edge) + 36px));
+}
+
 /* --------------------------------------------------------------------------
    6. La etiqueta
    -------------------------------------------------------------------------- */
