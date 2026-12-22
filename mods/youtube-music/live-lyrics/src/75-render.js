@@ -188,14 +188,14 @@ class Escena {
        como lo que es; callandolo, parece que el mod trae la letra mal. */
     const de = {
       lrclib: 'LRCLIB',
-      'lrclib-plano': 'LRCLIB, sin cronometrar',
-      musixmatch: 'Musixmatch, palabra a palabra',
-      youtube: 'Subtitulos de YouTube',
-      'youtube-auto': 'Subtitulos automaticos de YouTube',
+      'lrclib-plano': tr('LRCLIB, unsynced', 'LRCLIB, sin cronometrar'),
+      musixmatch: tr('Musixmatch, word by word', 'Musixmatch, palabra a palabra'),
+      youtube: tr('YouTube captions', 'Subtítulos de YouTube'),
+      'youtube-auto': tr('YouTube automatic captions', 'Subtítulos automáticos de YouTube'),
     };
     const fuente = de[estado.fuente] || estado.fuente || '';
     if (fuente) this.pie.appendChild(crear('span', null, { textContent: fuente }));
-    if (estado.mensaje) this.pie.appendChild(crear('span', null, { textContent: `— ${estado.mensaje}` }));
+    if (estado.mensaje) this.pie.appendChild(crear('span', null, { textContent: fuente ? ` — ${estado.mensaje}` : estado.mensaje }));
 
     this.desfaseNodo = crear('span', c('desfase'));
     this.pie.appendChild(this.desfaseNodo);
