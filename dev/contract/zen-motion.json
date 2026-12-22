@@ -12,8 +12,15 @@
     },
     {
       "que": "el contenido de la pestana tiene transicion, o sea que la regla entro",
-      "js": "const todas = [...document.querySelectorAll('.tabbrowser-tab .tab-content')]; if (!todas.length) return 'sin-pestana'; const e = todas.find((x) => /0\\.12s/.test(getComputedStyle(x).transitionDuration)); return e ? getComputedStyle(e).transitionDuration : getComputedStyle(todas[0]).transitionDuration;",
-      "espera": "regex:0\\.12s",
+      "js": "const e = document.querySelector('.tabbrowser-tab:not([selected]) .tab-content'); return e ? getComputedStyle(e).transitionDuration : 'sin-pestana';",
+      "espera": "regex:^(sin-pestana|0\\.12s)",
+      "severity": "degrada",
+      "nota": "la seleccionada va a 0.2s por diseno (--zm-dur-e), asi que se miran solo las demas; si no hay ninguna no hay nada que medir y no es un fallo"
+    },
+    {
+      "que": "la animacion de abrir la pestana no retiene su ultimo fotograma: si lo hace, anula el cierre y el arrastre de Zen",
+      "js": "const e = document.querySelector('.tabbrowser-tab[fadein]:not([pinned])'); return e ? getComputedStyle(e).animationFillMode : 'sin-pestana';",
+      "espera": "regex:^(sin-pestana|backwards)$",
       "severity": "degrada"
     }
   ],
