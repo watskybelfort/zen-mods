@@ -124,14 +124,18 @@
    con una clase en el <body>: `theme-dark`, o `theme-system` cuando sigue al
    sistema (que en Zen pide oscuro). Un rescate a ciegas le pondria lienzo
    blanco a una pagina con el texto claro. Asi que solo entra sin ninguna de las
-   dos, y con ellas vuelve el bloque de cristal de 50-sites.css. */
+   dos, y con ellas vuelve el bloque de cristal de 50-sites.css.
+
+   Y EXIGE QUE EL <body> TENGA CLASE: el muro de Cloudflare que ponen delante no
+   lleva ninguna, sigue a prefers-color-scheme (letra casi blanca) y con el lienzo
+   se quedaba en blanco sobre blanco. */
 @-moz-document domain(stackoverflow.com), domain(stackexchange.com) {
-  html:not(:where([zen-modo-oscuro])):has(> body:not(.theme-dark, .theme-system)) {
+  html:not(:where([zen-modo-oscuro])):has(> body[class]:not(.theme-dark, .theme-system)) {
     color-scheme: normal !important;
   }
 
-  html:not(:where([zen-modo-oscuro])):has(> body:not(.theme-dark, .theme-system)),
-  html:not(:where([zen-modo-oscuro])):has(> body:not(.theme-dark, .theme-system)) > body {
+  html:not(:where([zen-modo-oscuro])):has(> body[class]:not(.theme-dark, .theme-system)),
+  html:not(:where([zen-modo-oscuro])):has(> body[class]:not(.theme-dark, .theme-system)) > body {
     background-color: Canvas !important;
   }
 }
