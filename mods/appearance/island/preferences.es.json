@@ -1,0 +1,20 @@
+[
+  {
+    "property": "zen.isla.musica",
+    "label": "Mostrar la canción cuando cambia en una pestaña que no estás mirando",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.isla.musica-solo-compacto",
+    "label": "Mostrar las canciones solo en modo compacto, cuando no se ve el reproductor de la barra lateral",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "zen.isla.descargas",
+    "label": "Mostrar las descargas, también las de Zen Descargas (apaga la animación de descarga de Zen)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]

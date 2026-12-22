@@ -1,0 +1,244 @@
+/* Zen Isla: un solo sitio para lo que pasa mientras miras otra cosa.
+ *
+ * El aspecto va aqui y el movimiento en nativo/ventana.js, que crea #zen-isla en
+ * cada ventana. `--isla-activa` es la marca por la que la pieza nativa sabe si el
+ * mod esta encendido en Ajustes > Zen Mods: sin ella no ensena nada.
+ */
+:root { --isla-activa: 1; }
+
+#zen-isla {
+  --isla-verde: #30d158;
+  --isla-rojo: #ff453a;
+  --isla-tono: #fff;
+  position: fixed;
+  z-index: 1050; /* por encima de Glance (999), que tambien tapa la pagina */
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  /* Nada de la isla recoge el raton hasta que se detiene encima (ventana.js). */
+  pointer-events: none;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  -moz-user-select: none;
+  user-select: none;
+
+  &[hidden], :root[inDOMFullscreen] & { display: none; }
+  &[movida] { transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+
+/* --- El cuerpo y la gota ------------------------------------------------------- */
+.isla-cuerpo, .isla-gota {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  /* Casi opaco a proposito: el desenfoque del chrome no alcanza a las webs. */
+  background: #000;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 12px 32px rgb(0 0 0 / 0.34);
+}
+.isla-cuerpo {
+  left: 0;
+  translate: -50% 0;
+  contain: layout paint;
+  overflow: clip;
+  cursor: default;
+
+  &[viva] { pointer-events: auto; }
+  &[clicable] { cursor: pointer; }
+}
+/* La gota: el anillo de la descarga cuando la isla la ocupa una cancion. */
+.isla-gota {
+  left: -20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  padding: 6px;
+  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+
+  &[hidden] { display: none; }
+}
+
+.isla-vista { position: absolute; inset: 0; }
+.isla-texto {
+  position: absolute;
+  inset: 0 14px 0 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: opacity 0.18s;
+
+  & > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.isla-sub { color: rgb(255 255 255 / 0.64); font-size: 11.5px; }
+
+/* --- Musica -------------------------------------------------------------------- */
+.isla-foto {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.14) center / cover;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); /* una portada negra tambien tiene borde */
+  transition: 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-property: top, left, width, height, border-radius;
+
+  & > img { display: block; width: 14px; height: 14px; margin: 7px; -moz-context-properties: fill; fill: #fff; }
+}
+.isla-musica .isla-texto { right: 46px; }
+.isla-eq {
+  position: absolute;
+  top: 13px;
+  right: 15px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 14px;
+
+  & > i {
+    width: 2.5px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--isla-tono);
+    animation: isla-eq 0.92s ease-in-out infinite alternate;
+  }
+  & > i:nth-child(2) { animation-duration: 0.64s; animation-delay: -0.3s; }
+  & > i:nth-child(3) { animation-duration: 0.78s; animation-delay: -0.5s; }
+  & > i:nth-child(4) { animation-duration: 0.56s; animation-delay: -0.15s; }
+  .isla-vista[pausada] & > i { animation: none; transform: scaleY(0.2); }
+}
+@keyframes isla-eq { from { transform: scaleY(0.24); } to { transform: scaleY(1); } }
+
+.isla-tiempo, .isla-mandos {
+  position: absolute;
+  inset-inline: 18px;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s, visibility 0.16s;
+}
+.isla-tiempo { top: 76px; gap: 9px; height: 16px; font-size: 11px; color: rgb(255 255 255 / 0.64); }
+.isla-tiempo > span { min-width: 30px; }
+.isla-tiempo > span:last-child { text-align: end; }
+.isla-tiempo[sin] { display: none; }
+.isla-via {
+  position: relative;
+  flex: 1;
+  height: 16px;
+
+  &::before, & > i {
+    content: "";
+    position: absolute;
+    inset: 5.5px 0;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 0.22);
+  }
+  & > i { background: #fff; transform-origin: 0 50%; }
+  &:dir(rtl) > i { transform-origin: 100% 50%; }
+}
+.isla-mandos { top: 98px; justify-content: center; gap: 22px; }
+.isla-tiempo[sin] + .isla-mandos { top: 74px; }
+
+#zen-isla button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  transition: background-color 0.15s, transform 0.15s, opacity 0.15s;
+
+  &:hover { background: rgb(255 255 255 / 0.14); }
+  &:active { transform: scale(0.88); }
+  &:focus-visible { outline: 2px solid #fff; }
+  &:disabled { opacity: 0.35; pointer-events: none; }
+  & > img { width: 18px; height: 18px; -moz-context-properties: fill, fill-opacity; fill: #fff; fill-opacity: 1; }
+  .isla-mandos &:nth-child(2) > img { width: 24px; height: 24px; }
+}
+
+.isla-cuerpo[modo="abierta"] {
+  & .isla-musica {
+    & .isla-foto { top: 16px; left: 16px; width: 50px; height: 50px; border-radius: 12px; }
+    & .isla-foto > img { margin: 17px; width: 16px; height: 16px; }
+    & .isla-texto { inset: 16px 54px auto 78px; height: 50px; font-size: 14px; }
+    & .isla-sub { font-size: 12.5px; }
+    & .isla-eq { top: 34px; right: 20px; }
+  }
+  & :is(.isla-tiempo, .isla-mandos) { opacity: 1; visibility: visible; transition-delay: 0.1s; }
+}
+
+/* --- Descargas ------------------------------------------------------------------ */
+.isla-anillo {
+  display: block;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  .isla-vista > & { position: absolute; top: 6px; left: 6px; transition: 0.38s cubic-bezier(0.22, 1, 0.36, 1); transition-property: top, left, width, height; }
+
+  & > circle { stroke-width: 3; stroke: rgb(255 255 255 / 0.2); transition: stroke-dashoffset 0.4s linear, stroke 0.2s, fill 0.2s; }
+  & > .av { stroke: var(--isla-verde); stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  & > .fl { stroke: #fff; stroke-width: 2.4; }
+  & > .ok, & > .no { stroke: #fff; stroke-width: 3; stroke-dasharray: 24; stroke-dashoffset: 24; visibility: hidden; }
+
+  /* Sin tamano conocido: un tramo que gira, en vez de un anillo vacio. */
+  &[sin-fin] > .av { stroke-dashoffset: 72 !important; animation: isla-gira 0.9s linear infinite; }
+  &[fin] > .av { stroke-dashoffset: 0 !important; fill: var(--isla-verde); }
+  &[fin="error"] > .av { stroke: var(--isla-rojo); fill: var(--isla-rojo); }
+  &[fin] > .fl { visibility: hidden; }
+  &[fin="bien"] > .ok, &[fin="error"] > .no { visibility: visible; stroke-dashoffset: 0; animation: isla-traza 0.34s 0.12s ease-out backwards; }
+}
+@keyframes isla-gira { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes isla-traza { from { stroke-dashoffset: 24; } }
+
+.isla-pct {
+  position: absolute;
+  top: 0;
+  right: 15px;
+  line-height: 40px;
+  color: var(--isla-verde);
+  transition: opacity 0.18s;
+}
+.isla-bajadas .isla-texto { right: 58px; }
+.isla-bajadas[fin] .isla-texto { right: 16px; }
+.isla-bajadas[fin] .isla-pct { opacity: 0; }
+.isla-cuerpo[modo="anillo"] :is(.isla-texto, .isla-pct) { opacity: 0; }
+
+.isla-lista {
+  position: absolute;
+  inset: 68px 18px auto;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.16s;
+
+  & > div { display: flex; justify-content: space-between; gap: 14px; height: 17px; }
+  & span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(255 255 255 / 0.8); }
+  & span:last-child { color: rgb(255 255 255 / 0.64); }
+}
+/* Con el id por delante: el `all: unset` de los botones tambien lo lleva. */
+#zen-isla .isla-bajadas > button { position: absolute; top: 15px; right: 13px; opacity: 0; visibility: hidden; }
+
+.isla-cuerpo[modo="abierta"] .isla-bajadas {
+  & > .isla-anillo { top: 13px; left: 14px; width: 42px; height: 42px; }
+  & .isla-texto { inset: 13px 62px auto 70px; height: 42px; font-size: 14px; }
+  & .isla-sub { font-size: 12.5px; }
+  & .isla-pct { opacity: 0; }
+  & .isla-lista { opacity: 1; transition-delay: 0.1s; }
+}
+#zen-isla .isla-cuerpo[modo="abierta"] .isla-bajadas > button { opacity: 1; visibility: visible; &[hidden] { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #zen-isla, #zen-isla * { animation: none !important; transition: none !important; }
+}

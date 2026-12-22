@@ -1,0 +1,10 @@
+{
+  "id": "zen-isla",
+  "name": "Zen Isla",
+  "description": "Una píldora negra al estilo de la Dynamic Island que nace arriba, en el centro de la página, solo cuando pasa algo: cambia la canción de una pestaña que no estás mirando, avanza una descarga o termina. Al detener el ratón encima crece y enseña los controles; en reposo no hay nada en pantalla.",
+  "author": "local",
+  "version": "1.0.0",
+  "preferences": true,
+  "enabled": true,
+  "tags": ["dynamic-island", "media", "downloads", "notifications"]
+}

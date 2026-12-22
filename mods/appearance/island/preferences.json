@@ -1,0 +1,20 @@
+[
+  {
+    "property": "zen.isla.musica",
+    "label": "Show the song when it changes in a tab you're not looking at",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.isla.musica-solo-compacto",
+    "label": "Show songs only in compact mode, when the sidebar player is hidden",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "zen.isla.descargas",
+    "label": "Show downloads, including Zen Downloader's (turns off Zen's own download animation)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]
