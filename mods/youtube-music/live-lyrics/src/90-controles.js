@@ -481,10 +481,12 @@ const Menu = {
     this.nodo.style.left = `${Math.round(x)}px`;
     this.nodo.style.top = `${Math.round(y)}px`;
 
-    /* Se cierra al pulsar fuera. En el frame siguiente, porque el clic que lo
+    /* Se cierra al pulsar fuera. El boton no cuenta como fuera, y se mira con
+       contains porque el objetivo del raton es el dibujo (svg o path) y no el
+       boton: comparandolos, el segundo clic derecho cerraba y volvia a abrir. En el frame siguiente, porque el clic que lo
        abrio todavia esta subiendo por el arbol y lo cerraria al instante. */
     setTimeout(() => {
-      this._fuera = (ev) => { if (this.nodo && !this.nodo.contains(ev.target) && ev.target !== ancla) this.cerrar(); };
+      this._fuera = (ev) => { if (this.nodo && !this.nodo.contains(ev.target) && !ancla.contains(ev.target)) this.cerrar(); };
       document.addEventListener('pointerdown', this._fuera, true);
     }, 0);
   },
