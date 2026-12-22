@@ -3694,3 +3694,29 @@
     color: #f2f2f2 !important;
   }
 }
+
+/* --- npm: pestanas y codigo ------------------------------------ 22-12-2026 -
+   npm es clara y el tema de Zen Inmersivo le aclara el texto, pero no las pestanas
+   del paquete ni los colores del codigo: azul marino sobre el cristal, de 1.23 a
+   2.8. Son los mismos tonos en su version para fondo oscuro. El `filter` se quita
+   porque Inmersivo los sube con brightness(), que a estos los lavaria a blanco. */
+@-moz-document domain(npmjs.com) {
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) :is(a[id^='package-tab-'], pre:has([class^='pl-'])) {
+    filter: none !important;
+  }
+
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) #package-tab-readme span { color: #e3b341 !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) #package-tab-code span { color: #ff8a80 !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) #package-tab-dependencies span { color: #e08bdc !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) #package-tab-dependents span { color: #a99bff !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) #package-tab-versions span { color: #6cc7ee !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) a[id^='package-tab-'] [class*='Label-'] { color: #7ee787 !important; }
+
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-s { color: #a5d6ff !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-c1 { color: #79c0ff !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-en { color: #d2a8ff !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-k { color: #ff7b72 !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-ent { color: #7ee787 !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) :is(.pl-smi, .pl-s1, .pl-v) { color: #e6edf3 !important; }
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .pl-c { color: #9aa4ae !important; }
+}
