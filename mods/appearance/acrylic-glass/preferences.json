@@ -74,6 +74,12 @@
     "defaultValue": true
   },
   {
+    "property": "zen.sincristal.lienzo",
+    "label": "Give light websites without a background a white one, so their text is readable (needs Glass Toggle)",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
     "property": "acrylic-zen.tint",
     "label": "Frame tint opacity, 0 to 1 (empty = use the intensity)",
     "type": "string",

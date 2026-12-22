@@ -74,6 +74,12 @@
     "defaultValue": true
   },
   {
+    "property": "zen.sincristal.lienzo",
+    "label": "Poner fondo blanco a las webs claras que no traen uno, para que se lean (necesita Glass Toggle)",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
     "property": "acrylic-zen.tint",
     "label": "Opacidad del tinte del marco — 0 a 1 (vacío = usar la intensidad)",
     "type": "string",
