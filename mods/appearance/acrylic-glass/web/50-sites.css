@@ -3675,3 +3675,22 @@
     background-color: transparent !important;
   }
 }
+
+/* --- DuckDuckGo: sus paneles ---------------------------------- 22-12-2026 -
+   El tema de Zen Inmersivo deja al 8% de blanco todo lo que en DuckDuckGo hace de
+   fondo, tambien el dialogo antibots y el menu lateral de ajustes, que van ENCIMA
+   de los resultados: las dos letras se leian a la vez. Se les devuelve fondo. */
+@-moz-document domain(duckduckgo.com) {
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .anomaly-modal__mask {
+    background-color: rgb(0 0 0 / 0.55) !important;
+  }
+
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) :is(.anomaly-modal__modal, .modal__box, .nav-menu--slideout) {
+    background-color: #1f1f23 !important;
+  }
+
+  /* Su texto es #333, pensado para el boton claro que el tema tambien vacia. */
+  :where(html:not([zen-sin-cristal], [zen-lienzo])) .anomaly-modal__modal :is(button, [type='submit'], [class*='submit']) {
+    color: #f2f2f2 !important;
+  }
+}
