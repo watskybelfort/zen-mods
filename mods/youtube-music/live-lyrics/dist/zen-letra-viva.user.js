@@ -2853,6 +2853,12 @@ const CSS = `
    esta, invisible y sin poder recibir el raton. */
 ytmusic-player-page[zen-letra-panel] #tab-renderer { visibility: hidden !important; }
 
+/* Inmersivo (estilo "Player sidebar") aparta la columna fuera de la ventana y la
+   deja transparente hasta que pasa el raton: la letra se abria y no se veia. Con
+   nuestro panel dentro, la columna se queda a la vista. El id repetido es para
+   ganarle a sus !important sin depender del orden de las hojas. */
+#side-panel#side-panel:has(> .zen-letra-panel) { right: 0 !important; opacity: 1 !important; }
+
 .zen-letra-panel {
   background: rgb(8 9 11 / 0.88);
   backdrop-filter: blur(30px) saturate(130%);
