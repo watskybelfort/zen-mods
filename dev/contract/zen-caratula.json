@@ -1,0 +1,240 @@
+{
+  "mod": "zen-caratula",
+  "name": "Zen Caratula",
+  "verificado_en": "Zen 1.27.1b / Gecko 162.0.1 / BuildID 20261219014157",
+  "testigo": "--cv-activo",
+  "nota": "La parte pura se prueba con dev/tools/probar-caratula.mjs. Lo de YouTube Music se midio el 22-12-2026 con la barra vieja y con la nueva.",
+  "vivo": [
+    {
+      "que": "la pieza nativa esta cargada en la ventana",
+      "js": "return String(!!window.__zenCaratula);",
+      "espera": "true",
+      "severity": "critico",
+      "nota": "si sale false, falta node installer/instalar-caratula.mjs o el cargador no arranco"
+    },
+    {
+      "que": "activateMediaControls esta envuelto",
+      "js": "return String(Object.hasOwn(window.gZenMediaController || {}, 'activateMediaControls'));",
+      "espera": "true",
+      "severity": "critico",
+      "nota": "con false la tarjeta es la de Zen; el aviso [caratula] de la consola dice por que"
+    }
+  ],
+  "hooks": [
+    {
+      "token": "gZenMediaController",
+      "buscar": "window.gZenMediaController = this",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "critico",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "el objeto por ventana que crea las tarjetas de medios",
+      "si_falta": "no se viste ninguna tarjeta; queda la de Zen y un aviso en la consola"
+    },
+    {
+      "token": "activateMediaControls(controller, browser)",
+      "buscar": "activateMediaControls(",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "critico",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "se envuelve para emparejar cada tarjeta con su mediaController: las tarjetas son privadas (#cards)",
+      "si_falta": "igual: tarjeta de Zen y aviso. Buscar por donde pasa ahora onAudioPlaybackStarted"
+    },
+    {
+      "token": "#zen-media-controls-toolbar",
+      "buscar": "zen-media-controls-toolbar",
+      "kind": "id",
+      "owner": "zen",
+      "severity": "critico",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "la barra de las tarjetas: se vigila y recibe la rueda",
+      "si_falta": "sin tarjeta vestida ni rueda sobre ella"
+    },
+    {
+      "token": ".zen-media-card",
+      "buscar": "zen-media-card",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "critico",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "la tarjeta",
+      "si_falta": "lo mismo",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": ".zen-media-main-vbox",
+      "buscar": "zen-media-main-vbox",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "donde va la portada grande",
+      "si_falta": "falla al vestir la tarjeta",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": ".zen-media-focus-button",
+      "buscar": "zen-media-focus-button",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "el icono de la web, que pasa a ser la miniatura",
+      "si_falta": "sin miniatura",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": ".zen-media-title / .zen-media-artist",
+      "buscar": "zen-media-title",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "los textos, y con que se empareja una tarjeta que ya existia al cargar",
+      "si_falta": "una tarjeta previa podria quedarse sin portada",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": ".zen-media-notes",
+      "buscar": "zen-media-notes",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "las notas flotantes, que la portada sustituye",
+      "si_falta": "saldrian encima de la miniatura",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": "[stacked-behind]",
+      "buscar": "stacked-behind",
+      "kind": "attr",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "solo la tarjeta de delante despliega la portada grande",
+      "si_falta": "se desplegarian todas",
+      "transitorio": true,
+      "motivo_transitorio": "solo hay tarjeta con algo sonando"
+    },
+    {
+      "token": "--zen-compact-float",
+      "buscar": "--zen-compact-float",
+      "kind": "var",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-compact-mode.css",
+      "para": "el margen de la barra flotante: el halo se cine a el",
+      "si_falta": "en modo compacto el halo asoma por los lados"
+    },
+    {
+      "token": "zen-sidebar-expanded",
+      "buscar": "zen-sidebar-expanded",
+      "kind": "attr",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-media-controls.css",
+      "para": "sin el la barra esta plegada: el ecualizador va sobre el icono",
+      "si_falta": "las barritas quedan fuera de la pestana plegada"
+    },
+    {
+      "token": "zen.mods.updated-value-observer",
+      "buscar": "zen.mods.updated-value-observer",
+      "kind": "pref",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-components/ZenMods.mjs",
+      "para": "avisa de que se encendio o apago un mod: sin su CSS no se deja nada puesto",
+      "si_falta": "al apagar el mod quedarian cajas sin estilo hasta reiniciar",
+      "sin_default": true
+    },
+    {
+      "token": ".tab-audio-button",
+      "buscar": "tab-audio-button",
+      "kind": "class",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-tabs/vertical-tabs.css",
+      "para": "el altavoz de la pestana, cuyo hueco usa el ecualizador",
+      "si_falta": "no sale el ecualizador",
+      "transitorio": true,
+      "motivo_transitorio": "siempre esta en la pestana, pero la de medida puede no tener sonido"
+    },
+    {
+      "token": "moz-remote-image:",
+      "buscar": "moz-remote-image",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "modules/zen/share/ZenShareManager.mjs",
+      "para": "que la portada la decodifique un proceso de contenido y no el padre",
+      "si_falta": "ninguna portada carga y la tarjeta se queda como la de Zen"
+    },
+    {
+      "token": "ytmusic-player-bar #volume-slider",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "comprobable": "vivo",
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "la barra vieja: value y evento change. Escala curva",
+      "si_falta": "el volumen iria por setVolume y la barra no se moveria"
+    },
+    {
+      "token": "ytmusic-miniplayer .ytSliderShapeVerticalSlider",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "comprobable": "vivo",
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "la barra nueva: value y evento input. Curva al cargar, lineal al arrastrar",
+      "si_falta": "igual"
+    },
+    {
+      "token": "#movie_player.getVolume / setVolume / isMuted / unMute",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "comprobable": "vivo",
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "leer y poner el volumen",
+      "si_falta": "la rueda usaria el elemento multimedia, y YouTube Music lo devuelve en la cancion siguiente"
+    },
+    {
+      "token": "#movie_player.ad-showing",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "comprobable": "vivo",
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "no pintar la imagen de un anuncio",
+      "si_falta": "saldria la del anuncio en la tarjeta"
+    },
+    {
+      "token": "#movie_player.getVideoData().video_id",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "cosmetico",
+      "comprobable": "vivo",
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "saber si la miniatura es de otro video",
+      "si_falta": "un anuncio podria asomar un instante"
+    }
+  ]
+}
