@@ -319,6 +319,8 @@
     {
       "token": ".zen-browser-toolbar",
       "buscar": "zen-browser-toolbar",
+      "transitorio": true,
+      "motivo_transitorio": "la cabecera solo existe con la vista dividida o la barra de desarrollador a la vista",
       "kind": "class",
       "owner": "zen",
       "severity": "cosmetico",
