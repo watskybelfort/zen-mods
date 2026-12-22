@@ -1,0 +1,26 @@
+[
+  {
+    "property": "zen.caratula.portada",
+    "label": "Portada en la tarjeta de música",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.halo",
+    "label": "Halo con el color de la portada al pie de la barra lateral",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.ecualizador",
+    "label": "Ecualizador en la pestaña que suena",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.volumen",
+    "label": "Cambiar el volumen con la rueda sobre la tarjeta (Alt + rueda sobre la pestaña)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]

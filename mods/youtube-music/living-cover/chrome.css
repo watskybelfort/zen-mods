@@ -1,0 +1,260 @@
+/* Zen Caratula — la tarjeta de medios de Zen con la portada de lo que suena.
+ *
+ * Aqui solo esta el aspecto. Los elementos .cv-* y el atributo [cv] los pone la pieza
+ * nativa (nativo/ventana.js), que tambien atiende los interruptores: sin ella no cambia
+ * nada. --cv-activo es como sabe que este CSS esta puesto.
+ *
+ * NADA EN BUCLE: todo son transiciones cortas de transform y opacity. En reposo, cero. */
+
+:root {
+  --cv-activo: 1;
+  --cv-muelle: cubic-bezier(.22, 1.28, .36, 1);
+  --cv-suave: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* --- La tarjeta ---------------------------------------------------------------- */
+.zen-media-card[cv] {
+  --cv-texto-2: rgb(255 255 255 / .78);
+  isolation: isolate;
+  border-radius: 14px !important;
+  padding: 5px 7px !important;
+  background: rgb(28 28 32) !important;
+  color: #fff !important;
+  --toolbarbutton-icon-fill: #fff;
+  --toolbarbutton-hover-background: rgb(255 255 255 / .16);
+  --toolbarbutton-active-background: rgb(255 255 255 / .26);
+  outline: none !important;
+  box-shadow: 0 6px 22px rgb(0 0 0 / .28), 0 1px 3px rgb(0 0 0 / .22) !important;
+}
+/* El borde de cristal va por encima del fondo: luz arriba, casi nada abajo. */
+.zen-media-card[cv]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1px 0 rgb(255 255 255 / .2);
+}
+.cv-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.cv-fondo > div {
+  position: absolute;
+  inset: -4%;
+  background-size: 100% 100%;
+}
+
+/* El desvanecido de los titulos usa el color de fondo de Zen como mascara; con un tema
+   translucido borraria tambien las letras. Aqui la mascara es opaca. */
+.zen-media-card[cv] .zen-media-info-vbox {
+  mask-image: linear-gradient(to left, transparent, #000 1em) !important;
+}
+.zen-media-card[cv] .zen-media-info-vbox::before { display: none !important; }
+.zen-media-card[cv] .zen-media-title { font-weight: 600 !important; color: #fff; }
+.zen-media-card[cv] .zen-media-artist { opacity: 1 !important; color: var(--cv-texto-2); }
+.zen-media-card[cv] :is(.zen-media-current-time, .zen-media-duration) { opacity: 1 !important; color: var(--cv-texto-2); }
+
+/* La miniatura, en el sitio del icono de la web. Zen la quita si la barra es estrecha. */
+.zen-media-card[cv] .zen-media-focus-button {
+  display: flex !important;
+  list-style-image: var(--cv-portada) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  background: none !important;
+  transition: opacity .2s ease !important;
+}
+.zen-media-card[cv] .zen-media-focus-button .toolbarbutton-icon {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  object-fit: cover;
+  background: none !important;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .4), 0 0 0 .5px rgb(255 255 255 / .18);
+  transform: scale(.86);
+  transition: transform .5s var(--cv-muelle);
+}
+.zen-media-card[cv].playing .zen-media-focus-button .toolbarbutton-icon { transform: none; }
+/* La portada ocupa el lugar de las notas flotantes de Zen, que no paran nunca. */
+.zen-media-card[cv] .zen-media-notes { display: none !important; }
+
+.zen-media-card[cv] .toolbarbutton-1 { color: #fff !important; fill: #fff !important; }
+.zen-media-card[cv] .zen-media-controls-hbox { align-items: center !important; }
+.zen-media-card[cv] .toolbarbutton-1:not([disabled]):active .toolbarbutton-icon { transform: scale(.88); }
+
+.zen-media-card[cv] .zen-media-progress-bar { background: none !important; }
+.zen-media-card[cv] .zen-media-progress-bar::-moz-range-track { background: rgb(255 255 255 / .22) !important; }
+.zen-media-card[cv] .zen-media-progress-bar::-moz-range-progress { background: var(--cv-color) !important; transition: background-color .7s ease; }
+.zen-media-card[cv] .zen-media-progress-bar::-moz-range-thumb { background: #fff !important; box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+
+/* --- Desplegada: la portada grande, como la pantalla de bloqueo ------------------ */
+.cv-grande {
+  --cv-lado: min(100cqi - 14px, 300px);
+  position: relative;
+  align-self: center;
+  width: var(--cv-lado);
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: height .42s var(--cv-suave), margin .42s var(--cv-suave), opacity .22s ease;
+}
+/* Nace de la miniatura: abajo a la izquierda y pequena. */
+.cv-foto {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--cv-lado);
+  border-radius: 10px;
+  overflow: clip;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .38);
+  transform-origin: 0 100%;
+  transform: translateY(34px) scale(.24);
+  transition: transform .46s var(--cv-suave);
+}
+.cv-foto > div {
+  position: absolute;
+  inset: 0;
+  background: center / cover;
+}
+.cv-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .14);
+}
+#zen-media-controls-toolbar:hover .zen-media-card[cv]:not([stacked-behind]) {
+  & .cv-grande { height: var(--cv-lado); margin: 2px 0 6px; opacity: 1; }
+  & .cv-foto { transform: scale(.93); transform-origin: 50% 50%; }
+  &.playing .cv-foto { transform: none; }
+  /* Una sola portada: la miniatura cede su sitio y los botones no se mueven. */
+  & .zen-media-focus-button { opacity: 0 !important; pointer-events: none; }
+}
+
+/* --- El halo --------------------------------------------------------------------- */
+#cv-halo {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: min(46%, 420px);
+  z-index: 0;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+#cv-halo[vivo] { opacity: .34; }
+#cv-halo > div {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 92% at 50% 100%, var(--cv-color), transparent 72%);
+}
+
+/* --- El ecualizador ---------------------------------------------------------------- */
+/* Ocupa el hueco del altavoz de Zen sin mover el titulo; al apuntar vuelve el altavoz. */
+.cv-eq {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  align-self: center;
+  gap: 2px;
+  width: 22px;
+  height: 12px;
+  margin-inline-end: -22px;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  color: light-dark(oklch(from var(--cv-color) min(l, .56) c h), var(--cv-color));
+}
+.cv-eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(.45);
+  transform-origin: bottom;
+}
+.cv-eq i:nth-child(2) { transform: scaleY(.9); }
+.cv-eq i:nth-child(3) { transform: scaleY(.6); }
+.tabbrowser-tab:hover .cv-eq { opacity: 0; }
+.tabbrowser-tab:not(:hover) .cv-eq + .tab-audio-button { opacity: 0 !important; }
+
+/* --- El volumen --------------------------------------------------------------------- */
+#cv-volumen {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+  color: #fff;
+}
+.cv-capsula {
+  position: relative;
+  width: 46px;
+  height: 152px;
+  border-radius: 17px;
+  overflow: clip;
+  background: rgb(38 38 44 / .62);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 10px 34px rgb(0 0 0 / .34), 0 0 0 .5px rgb(0 0 0 / .3);
+}
+.cv-capsula::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .2), inset 0 1px 0 rgb(255 255 255 / .22);
+}
+.cv-lleno {
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / .95);
+  transition: transform .22s var(--cv-suave);
+}
+.cv-num {
+  position: absolute;
+  inset: 11px 0 auto;
+  text-align: center;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(0 0 0 / .35);
+  transition: color .15s ease;
+}
+/* Cada texto cambia de color cuando el blanco le llega. */
+#cv-volumen[alto] .cv-num { color: rgb(40 40 46); text-shadow: none; }
+.cv-icono {
+  position: absolute;
+  left: 11px;
+  bottom: 11px;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  color: rgb(60 60 67);
+  transition: color .15s ease;
+}
+#cv-volumen[bajo] .cv-icono { color: #fff; }
+.cv-cono { fill: currentColor; stroke: none; }
+.cv-onda, .cv-tacha { opacity: 0; transition: opacity .15s ease; }
+#cv-volumen:is([data-nivel="1"], [data-nivel="2"], [data-nivel="3"]) .cv-onda:nth-of-type(2),
+#cv-volumen:is([data-nivel="2"], [data-nivel="3"]) .cv-onda:nth-of-type(3),
+#cv-volumen[data-nivel="3"] .cv-onda:nth-of-type(4) { opacity: 1; }
+#cv-volumen[mudo] .cv-onda { opacity: 0 !important; }
+#cv-volumen[mudo] .cv-tacha { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-grande, .cv-foto, #cv-halo, .cv-eq, .cv-lleno,
+  .zen-media-card[cv] .zen-media-focus-button .toolbarbutton-icon { transition: none !important; }
+}

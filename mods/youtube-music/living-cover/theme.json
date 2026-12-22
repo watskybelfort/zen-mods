@@ -1,0 +1,10 @@
+{
+  "id": "zen-caratula",
+  "name": "Zen Caratula",
+  "description": "La tarjeta de medios de la barra lateral, como el Ahora suena de iOS: la portada y sus colores, un halo al pie, un ecualizador en la pestaña que suena y el volumen con la rueda del ratón. Necesita su pieza nativa (node installer/instalar-caratula.mjs).",
+  "author": "local",
+  "version": "1.0.0",
+  "preferences": true,
+  "enabled": true,
+  "tags": ["media", "youtube-music", "now-playing", "volume", "sidebar"]
+}

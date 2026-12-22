@@ -1,0 +1,26 @@
+[
+  {
+    "property": "zen.caratula.portada",
+    "label": "Cover art on the media card",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.halo",
+    "label": "Glow with the cover's color at the bottom of the sidebar",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.ecualizador",
+    "label": "Equalizer on the tab that is playing",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.caratula.volumen",
+    "label": "Change the volume with the wheel over the card (Alt + wheel over the tab)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]
