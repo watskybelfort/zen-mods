@@ -61,7 +61,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ZenProfile.psm1') -Force
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$HardenSource = Join-Path $RepoRoot 'mods\appearance\acrylic-glass\prefs\harden'
+$HardenSource = Join-Path $RepoRoot 'mods\utilities\privacy-hardening'
 $Marker = '// --- Zen Hardening ---'
 
 if (-not (Test-Path $HardenSource)) { throw "No se encontro la carpeta de prefs en $HardenSource" }
@@ -101,6 +101,9 @@ foreach ($p in @('00-balanced.user.js', '10-strict.user.js', '20-paranoid.user.j
     $file = Join-Path $HardenSource $p
     if (Test-Path $file) { $allNames += @((Read-UserPrefFile $file).Keys) }
 }
+# Las que llevaron versiones anteriores y ya no van en ningun nivel: con ellas puestas la
+# interfaz de Zen se queda sin JIT en Gecko 162. La misma lista que installer/blindar.mjs.
+$allNames += @('ion', 'baselinejit', 'jit_trustedprincipals', 'blinterp', 'asmjs') | ForEach-Object { "javascript.options.$_" }
 $allNames = @($allNames | Select-Object -Unique)
 
 if ($Revert) {
