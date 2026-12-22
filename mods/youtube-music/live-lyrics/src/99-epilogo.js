@@ -43,11 +43,11 @@ const arrancar = async () => {
   Tema.alCambiar((id) => Video.atender(id));
   Tema.vigilar();
 
-  /* La barra tarda mas en aparecer que el video, asi que el boton se intenta y,
-     si no puede, se espera a que exista en lugar de darse por vencido. */
-  if (!Controles.poner()) {
-    esperar('ytmusic-player-bar #right-controls').then(() => Controles.poner());
-  }
+  /* La barra tarda mas en aparecer que el video, y YouTube Music puede rehacerla
+     o servir la otra: el boton se repasa cada segundo, igual que en los otros
+     mods de la barra. Si ya esta puesto, es una sola comparacion. */
+  Controles.poner();
+  setInterval(() => Controles.poner(), 1000);
   ponerTeclado();
   Vistas.restaurar();
   Controles.refrescar();

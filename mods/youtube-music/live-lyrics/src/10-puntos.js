@@ -29,6 +29,11 @@
    en que el mod hace falta. Por eso montamos panel propio en #side-panel y no
    dependemos de la seleccion de Polymer para nada. */
 
+/* LAS DOS BARRAS --------------------------------------------------- MEDIDO -
+   Desde diciembre de 2026 YouTube Music sortea una barra nueva,
+   ytmusic-miniplayer, que sustituye a ytmusic-player-bar. En cada punto de la
+   barra va primero la de siempre y detras la nueva: el informe marca "respaldo"
+   cuando a la cuenta le toco la nueva, y eso es lo esperado. */
 const PUNTOS = {
   app: {
     sel: ['ytmusic-app'],
@@ -81,27 +86,27 @@ const PUNTOS = {
     critico: true,
   },
   barra: {
-    sel: ['ytmusic-player-bar'],
+    sel: ['ytmusic-player-bar', 'ytmusic-miniplayer'],
     para: 'la barra de abajo, 72px medidos: de ahi sale la altura a la que flota la mini tira',
     critico: false,
   },
   barraDerecha: {
-    sel: ['ytmusic-player-bar #right-controls', 'ytmusic-player-bar .right-controls'],
+    sel: ['ytmusic-player-bar #right-controls', 'ytmusic-player-bar .right-controls', 'ytmusic-miniplayer .ytMusicMiniPlayerRightSection'],
     para: 'donde se inyecta nuestro boton de letra',
     critico: false,
   },
   menuExpansible: {
-    sel: ['ytmusic-player-bar #expanding-menu'],
+    sel: ['ytmusic-player-bar #expanding-menu', 'ytmusic-miniplayer .ytMusicMiniPlayerMenuButton'],
     para: 'referencia para colocar el boton a su izquierda; si falta, el boton va al final y no pasa nada',
     critico: false,
   },
   barraTitulo: {
-    sel: ['ytmusic-player-bar .title'],
+    sel: ['ytmusic-player-bar .title', 'ytmusic-miniplayer .ytmusicTrackInfoTitle'],
     para: 'titulo del tema por DOM, respaldo de mediaSession',
     critico: false,
   },
   barraByline: {
-    sel: ['ytmusic-player-bar .byline'],
+    sel: ['ytmusic-player-bar .byline', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem'],
     para: 'artista y album por DOM, respaldo de mediaSession',
     critico: false,
   },

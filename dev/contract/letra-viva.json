@@ -23,7 +23,7 @@
       "severity": "critico",
       "comprobable": "vivo",
       "declarado_en": "las clases de #movie_player",
-      "para": "distinguir un anuncio de la cancion. Mientras suena un anuncio, currentTime y duration son LOS DEL ANUNCIO: sin esta clase el reloj no se congela, la letra se dispara sola en cada corte y la busqueda pide la letra de una cancion de 15 segundos",
+      "para": "distinguir un anuncio de la cancion (junto con ad-interrupting). Con ella puesta no se congela solo el reloj: tampoco se busca letra, porque el titulo es el del anuncio y la URL ya es la de la cancion. Mientras suena un anuncio, currentTime y duration son LOS DEL ANUNCIO: sin esta clase el reloj no se congela, la letra se dispara sola en cada corte y la busqueda pide la letra de una cancion de 15 segundos",
       "si_falta": "si renombran la clase, la letra salta al principio en cada anuncio. Buscar la nueva en #movie_player con un anuncio en marcha y ajustar Reloj.vigilarAnuncios en mods/youtube-music/live-lyrics/src/20-reloj.js"
     },
     {
@@ -80,6 +80,39 @@
       "declarado_en": "ytmusic-player-bar #right-controls",
       "para": "referencia para colocar nuestro boton a su izquierda",
       "si_falta": "el boton va al final de la fila en lugar de en su sitio; nada mas"
+    },
+    {
+      "token": "ytmusic-miniplayer .ytMusicMiniPlayerRightSection",
+      "buscar": "-",
+      "kind": "selector",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "comprobable": "vivo",
+      "declarado_en": "la barra nueva de YouTube Music, que se sortea con el flag music_web_enable_wiz_miniplayer",
+      "para": "el sitio del boton cuando a la cuenta le toca la barra nueva: va delante de .ytMusicMiniPlayerMenuButton. Lo comparten Mezcla, Descargas y Remoto (BarraYT, vigilado por dev/tools/probar-barra.mjs), con puestos fijos por data-zen-orden",
+      "si_falta": "con la barra nueva no sale ninguno de los cuatro botones; la letra sigue por teclado. Buscar el contenedor nuevo y cambiarlo en las CUATRO copias de BarraYT"
+    },
+    {
+      "token": "ytmusic-miniplayer .ytmusicTrackInfoTitle / .ytmusicTrackInfoBylineItem",
+      "buscar": "-",
+      "kind": "selector",
+      "owner": "youtube-music",
+      "severity": "cosmetico",
+      "comprobable": "vivo",
+      "declarado_en": "la barra nueva de YouTube Music, que se sortea con el flag music_web_enable_wiz_miniplayer",
+      "para": "titulo, artista y album por DOM en la barra nueva, respaldo de mediaSession",
+      "si_falta": "lo mismo que .title y .byline en la de siempre: se pierde el album"
+    },
+    {
+      "token": "#movie_player.getVideoData().video_id",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "cosmetico",
+      "comprobable": "vivo",
+      "declarado_en": "metodos que YouTube cuelga del elemento",
+      "para": "al cambiar de cancion, saber si el reproductor sigue con la anterior: es una de las condiciones para fiarse del titulo antes de buscar la letra",
+      "si_falta": "quedan las otras: sin anuncio, 300 ms sin cambios, y hasta 2,5 s si el titulo sigue siendo el de antes"
     },
     {
       "token": "ytmusic-av-toggle",

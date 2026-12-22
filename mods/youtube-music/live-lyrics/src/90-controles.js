@@ -1,6 +1,7 @@
 /* --- El boton de la barra ------------------------------------------- MEDIDO -
    Sin una forma de abrir la letra, todo lo anterior no existe. El boton va en
-   #right-controls de ytmusic-player-bar, a la izquierda de #expanding-menu, que
+   #right-controls de ytmusic-player-bar (o en su sitio gemelo de la barra nueva,
+   ver 89-barra.js), a la izquierda de #expanding-menu, que
    es donde YTM pone sus propios botones de la derecha (medido: ahi viven el
    deslizador de volumen, el menu expansible y dos yt-icon-button).
 
@@ -12,20 +13,21 @@
 const CSS_CONTROLES_HOJA = `
 .zen-letra-boton {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; padding: 0; margin: 0 2px;
-  background: none; border: 0; border-radius: 50%;
+  width: var(--zbb, 40px); height: var(--zbb, 40px); padding: 0; margin: 0 var(--zbm, 2px);
+  background: var(--zbf, none); border: 0; border-radius: 50%;
   color: inherit; cursor: pointer;
   opacity: 0.68; transition: opacity 0.15s, background-color 0.15s;
   flex: 0 0 auto;
 }
-.zen-letra-boton:hover { opacity: 1; background: rgb(255 255 255 / 0.1); }
+.zen-letra-boton:hover { opacity: 1; background: var(--zbh, rgb(255 255 255 / 0.1)); }
+ytmusic-miniplayer .zen-letra-boton { opacity: 1; color: #fff; }
 .zen-letra-boton[data-on="1"] { opacity: 1; }
 .zen-letra-boton[data-on="1"]::after {
-  content: ''; position: absolute; bottom: 5px;
+  content: ''; position: absolute; bottom: calc((var(--zbb, 40px) - 30px) / 2);
   width: 4px; height: 4px; border-radius: 50%; background: currentColor;
 }
 .zen-letra-boton { position: relative; }
-.zen-letra-boton svg { width: 22px; height: 22px; fill: currentColor; }
+.zen-letra-boton svg { width: calc(var(--zbi, 24px) - 2px); height: calc(var(--zbi, 24px) - 2px); fill: currentColor; }
 
 /* --- El aviso ------------------------------------------------------------
    Un ajuste de desfase que no dice en cuanto se quedo es inservible: uno pulsa
@@ -266,9 +268,10 @@ const Controles = {
   boton: null,
 
   poner() {
-    const barra = punto('barraDerecha');
-    if (!barra) { log('sin #right-controls: el boton se pondra cuando aparezca'); return false; }
-    if (this.boton && this.boton.isConnected) return true;
+    /* Se repasa cada segundo (99-epilogo.js): si la pagina rehace o cambia la
+       barra, el mismo boton vuelve a su sitio. */
+    if (this.boton) return BarraYT.poner(this.boton, 1);
+    if (!BarraYT.sitio()) return false;
 
     const b = crear('button', c('boton'));
     b.type = 'button';
@@ -309,17 +312,8 @@ const Controles = {
       Menu.alternar(b);
     });
 
-    const menu = punto('menuExpansible');
-    if (menu && menu.parentElement === barra) barra.insertBefore(b, menu);
-    else barra.insertBefore(b, barra.firstChild);
-
+    BarraYT.poner(b, 1);
     this.boton = b;
-    /* Si Polymer rehace la barra, el boton vuelve. */
-    vigilarMontaje(barra, b, () => {
-      const m = punto('menuExpansible');
-      if (m && m.parentElement === barra) barra.insertBefore(b, m); else barra.appendChild(b);
-    });
-
     this.refrescar();
     return true;
   },

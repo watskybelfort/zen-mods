@@ -19,7 +19,7 @@
 // ==/UserScript==
 
 /* Generado por installer/compilar-letra.mjs desde mods/youtube-music/live-lyrics/src/ — NO EDITAR A MANO.
-   21 parciales, version 1.2.2.
+   22 parciales, version 1.2.2.
    Para cambiar algo se edita el parcial y se vuelve a ejecutar el build. */
 
 (() => {
@@ -161,6 +161,11 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
    en que el mod hace falta. Por eso montamos panel propio en #side-panel y no
    dependemos de la seleccion de Polymer para nada. */
 
+/* LAS DOS BARRAS --------------------------------------------------- MEDIDO -
+   Desde diciembre de 2026 YouTube Music sortea una barra nueva,
+   ytmusic-miniplayer, que sustituye a ytmusic-player-bar. En cada punto de la
+   barra va primero la de siempre y detras la nueva: el informe marca "respaldo"
+   cuando a la cuenta le toco la nueva, y eso es lo esperado. */
 const PUNTOS = {
   app: {
     sel: ['ytmusic-app'],
@@ -213,27 +218,27 @@ const PUNTOS = {
     critico: true,
   },
   barra: {
-    sel: ['ytmusic-player-bar'],
+    sel: ['ytmusic-player-bar', 'ytmusic-miniplayer'],
     para: 'la barra de abajo, 72px medidos: de ahi sale la altura a la que flota la mini tira',
     critico: false,
   },
   barraDerecha: {
-    sel: ['ytmusic-player-bar #right-controls', 'ytmusic-player-bar .right-controls'],
+    sel: ['ytmusic-player-bar #right-controls', 'ytmusic-player-bar .right-controls', 'ytmusic-miniplayer .ytMusicMiniPlayerRightSection'],
     para: 'donde se inyecta nuestro boton de letra',
     critico: false,
   },
   menuExpansible: {
-    sel: ['ytmusic-player-bar #expanding-menu'],
+    sel: ['ytmusic-player-bar #expanding-menu', 'ytmusic-miniplayer .ytMusicMiniPlayerMenuButton'],
     para: 'referencia para colocar el boton a su izquierda; si falta, el boton va al final y no pasa nada',
     critico: false,
   },
   barraTitulo: {
-    sel: ['ytmusic-player-bar .title'],
+    sel: ['ytmusic-player-bar .title', 'ytmusic-miniplayer .ytmusicTrackInfoTitle'],
     para: 'titulo del tema por DOM, respaldo de mediaSession',
     critico: false,
   },
   barraByline: {
-    sel: ['ytmusic-player-bar .byline'],
+    sel: ['ytmusic-player-bar .byline', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem'],
     para: 'artista y album por DOM, respaldo de mediaSession',
     critico: false,
   },
@@ -3836,10 +3841,67 @@ const Capas = (() => {
   return { vigilar, revisar };
 })();
 
+/* ===== 89-barra.js ======================================================= */
+/* === BARRA COMUN (inicio) =====================================================
+   YouTube Music tiene dos barras y sortea cual te toca: la de siempre
+   (ytmusic-player-bar) y la nueva (ytmusic-miniplayer), con su flag
+   music_web_enable_wiz_miniplayer. Este trozo sabe donde va un boton en cada una,
+   con un puesto fijo (1 letra, 2 descargas, 3 mezcla, 4 movil) y sin pisarse en
+   ventanas estrechas. Va repetido en los cuatro mods porque cada uno se instala
+   suelto; dev/tools/probar-barra.mjs vigila que las copias sean iguales. */
+const BarraYT = {
+  CSS: `
+[data-zen-orden] { --zbb: 40px; --zbm: 2px; --zbi: 24px; --zbf: none; --zbh: rgb(255 255 255 / 0.1); --zbc: rgb(255 255 255 / 0.7); }
+@media (max-width: 800px) { ytmusic-player-bar [data-zen-orden] { --zbb: 34px; --zbm: 0px; --zbi: 22px; } }
+@media (max-width: 700px) {
+  ytmusic-player-bar [data-zen-orden] { --zbb: 30px; --zbi: 20px; }
+  ytmusic-player-bar:has([data-zen-orden]) #left-controls { translate: -28px; }
+}
+ytmusic-miniplayer [data-zen-orden] { --zbb: 32px; --zbm: 0px; --zbi: 18px; --zbf: rgb(255 255 255 / 0.1); --zbh: rgb(255 255 255 / 0.2); --zbc: #fff; }
+ytmusic-miniplayer:has([data-zen-orden]) { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+@media (max-width: 1100px) {
+  ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 16px; }
+  ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 4px; }
+}
+@media (max-width: 800px) { ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 4px; } }
+@media (max-width: 700px) {
+  ytmusic-miniplayer [data-zen-orden] { --zbb: 28px; --zbi: 17px; }
+  ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 8px; }
+  ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 2px; }
+  ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 0px; }
+}`,
+
+  sitio() {
+    const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
+    if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
+    const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+    return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
+  },
+
+  /* Se puede llamar cada segundo: si el boton ya esta en su barra no toca nada. */
+  poner(boton, orden) {
+    const s = this.sitio();
+    if (!s) return false;
+    if (boton.parentElement === s.donde) return true;
+    if (!document.getElementById('zen-barra-comun')) {
+      const st = document.createElement('style');
+      st.id = 'zen-barra-comun';
+      st.textContent = this.CSS;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    boton.dataset.zenOrden = String(orden);
+    const detras = [...s.donde.children].find((e) => Number(e.dataset.zenOrden) > orden);
+    s.donde.insertBefore(boton, detras || s.antes);
+    return true;
+  },
+};
+/* === BARRA COMUN (fin) ===================================================== */
+
 /* ===== 90-controles.js =================================================== */
 /* --- El boton de la barra ------------------------------------------- MEDIDO -
    Sin una forma de abrir la letra, todo lo anterior no existe. El boton va en
-   #right-controls de ytmusic-player-bar, a la izquierda de #expanding-menu, que
+   #right-controls de ytmusic-player-bar (o en su sitio gemelo de la barra nueva,
+   ver 89-barra.js), a la izquierda de #expanding-menu, que
    es donde YTM pone sus propios botones de la derecha (medido: ahi viven el
    deslizador de volumen, el menu expansible y dos yt-icon-button).
 
@@ -3851,20 +3913,21 @@ const Capas = (() => {
 const CSS_CONTROLES_HOJA = `
 .zen-letra-boton {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; padding: 0; margin: 0 2px;
-  background: none; border: 0; border-radius: 50%;
+  width: var(--zbb, 40px); height: var(--zbb, 40px); padding: 0; margin: 0 var(--zbm, 2px);
+  background: var(--zbf, none); border: 0; border-radius: 50%;
   color: inherit; cursor: pointer;
   opacity: 0.68; transition: opacity 0.15s, background-color 0.15s;
   flex: 0 0 auto;
 }
-.zen-letra-boton:hover { opacity: 1; background: rgb(255 255 255 / 0.1); }
+.zen-letra-boton:hover { opacity: 1; background: var(--zbh, rgb(255 255 255 / 0.1)); }
+ytmusic-miniplayer .zen-letra-boton { opacity: 1; color: #fff; }
 .zen-letra-boton[data-on="1"] { opacity: 1; }
 .zen-letra-boton[data-on="1"]::after {
-  content: ''; position: absolute; bottom: 5px;
+  content: ''; position: absolute; bottom: calc((var(--zbb, 40px) - 30px) / 2);
   width: 4px; height: 4px; border-radius: 50%; background: currentColor;
 }
 .zen-letra-boton { position: relative; }
-.zen-letra-boton svg { width: 22px; height: 22px; fill: currentColor; }
+.zen-letra-boton svg { width: calc(var(--zbi, 24px) - 2px); height: calc(var(--zbi, 24px) - 2px); fill: currentColor; }
 
 /* --- El aviso ------------------------------------------------------------
    Un ajuste de desfase que no dice en cuanto se quedo es inservible: uno pulsa
@@ -4105,9 +4168,10 @@ const Controles = {
   boton: null,
 
   poner() {
-    const barra = punto('barraDerecha');
-    if (!barra) { log('sin #right-controls: el boton se pondra cuando aparezca'); return false; }
-    if (this.boton && this.boton.isConnected) return true;
+    /* Se repasa cada segundo (99-epilogo.js): si la pagina rehace o cambia la
+       barra, el mismo boton vuelve a su sitio. */
+    if (this.boton) return BarraYT.poner(this.boton, 1);
+    if (!BarraYT.sitio()) return false;
 
     const b = crear('button', c('boton'));
     b.type = 'button';
@@ -4148,17 +4212,8 @@ const Controles = {
       Menu.alternar(b);
     });
 
-    const menu = punto('menuExpansible');
-    if (menu && menu.parentElement === barra) barra.insertBefore(b, menu);
-    else barra.insertBefore(b, barra.firstChild);
-
+    BarraYT.poner(b, 1);
     this.boton = b;
-    /* Si Polymer rehace la barra, el boton vuelve. */
-    vigilarMontaje(barra, b, () => {
-      const m = punto('menuExpansible');
-      if (m && m.parentElement === barra) barra.insertBefore(b, m); else barra.appendChild(b);
-    });
-
     this.refrescar();
     return true;
   },
@@ -4443,11 +4498,11 @@ const arrancar = async () => {
   Tema.alCambiar((id) => Video.atender(id));
   Tema.vigilar();
 
-  /* La barra tarda mas en aparecer que el video, asi que el boton se intenta y,
-     si no puede, se espera a que exista en lugar de darse por vencido. */
-  if (!Controles.poner()) {
-    esperar('ytmusic-player-bar #right-controls').then(() => Controles.poner());
-  }
+  /* La barra tarda mas en aparecer que el video, y YouTube Music puede rehacerla
+     o servir la otra: el boton se repasa cada segundo, igual que en los otros
+     mods de la barra. Si ya esta puesto, es una sola comparacion. */
+  Controles.poner();
+  setInterval(() => Controles.poner(), 1000);
   ponerTeclado();
   Vistas.restaurar();
   Controles.refrescar();
