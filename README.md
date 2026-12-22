@@ -1,8 +1,8 @@
 # Zen Mods
 
-Fourteen mods for [Zen Browser](https://zen-browser.app): real system glass behind the
+Sixteen mods for [Zen Browser](https://zen-browser.app): real system glass behind the
 browser, an immersive web, a proper dark mode, and a set of YouTube Music upgrades
-(synced lyrics, crossfade, a phone remote, and a one-click downloader for YouTube).
+(synced lyrics, crossfade, a living album cover, a phone remote, and a one-click downloader for YouTube).
 
 Windows 11 and macOS. Pick only the ones you want; the rest of your browser is untouched.
 
@@ -34,8 +34,9 @@ Prefer to do it by hand? **[Manual install guide → INSTALL.md](INSTALL.md)**
 | Mod | What it does |
 | --- | --- |
 | **[Acrylic Glass](mods/appearance/acrylic-glass/)** | Windows 11 acrylic or macOS vibrancy behind Zen. On Windows the acrylic itself comes from the [Translucent Windows](https://windhawk.net/mods/translucent-windows) Windhawk mod by Undisputed00x ([see below](#windows-the-acrylic-comes-from-windhawk)); this mod makes Zen let it through. Websites become transparent so the glass shows through, with hand-made fixes for dozens of sites. Intensity and tint in *Settings → Zen Mods*. |
-| **[Glass Toggle](mods/appearance/glass-toggle/)** | Right-click any page → *Glass Toggle* → see that site without glass. Remembered per site. |
-| **[Motion](mods/appearance/motion/)** | Animated search bar with cascading results, tab and menu micro-interactions, Montserrat as the UI font (install [Montserrat](https://fonts.google.com/specimen/Montserrat) for the full look). |
+| **[Glass Toggle](mods/appearance/glass-toggle/)** | Right-click any page → *Glass Toggle* → see that site without glass. Remembered per site. Light websites that never paint a background get a white one, so their text stays readable. |
+| **[Motion](mods/appearance/motion/)** | Animated search bar with cascading results, tab and menu micro-interactions, tabs that settle with a soft bounce when you close one, Montserrat as the UI font (install [Montserrat](https://fonts.google.com/specimen/Montserrat) for the full look). |
+| **[Island](mods/appearance/island/)** | A Dynamic Island for the browser: song changes in tabs you aren't looking at, and download progress. It appears, tells you, and leaves. |
 | **[Traffic Lights](mods/appearance/traffic-lights/)** | macOS-style minimize, maximize and close buttons. Size, colors and order are configurable. |
 | **[Dark Mode](mods/appearance/dark-mode/)** | A real dark mode for any page from the right-click menu, powered by Dark Reader. It recolors instead of inverting, and leaves the glass alone. |
 | **[Immersive Web](mods/appearance/immersive-web/)** | Transparent, clean websites with effects: hidden clutter, hover reveals, YouTube's immersive search, the YouTube Music side panel that slides in on hover… 667 sites from the [my-internet](https://github.com/sameerasw/my-internet) catalog. A native replacement for the Zen Internet extension, byte-for-byte identical output. Right-click → *Immersive Web* to toggle each feature per site. |
@@ -44,6 +45,7 @@ Prefer to do it by hand? **[Manual install guide → INSTALL.md](INSTALL.md)**
 
 | Mod | What it does |
 | --- | --- |
+| **[Living Cover](mods/youtube-music/living-cover/)** | The media card in the sidebar becomes an iOS-style *Now Playing*: cover art and its colors. Scroll the wheel over it to change the volume. Works with any site that publishes its cover. |
 | **[Live Lyrics](mods/youtube-music/live-lyrics/)** | Synced lyrics, word by word: a karaoke stage instead of the video, full screen, or a mini strip above the player bar. |
 | **[Crossfade](mods/youtube-music/crossfade/)** | Blends the end of each song into the next one, like AutoMix. Fade length 3–12 s. |
 | **[Phone Remote](mods/youtube-music/phone-remote/)** | Control YouTube Music on your PC from your phone. Click the phone button in the player bar, scan the QR code, done. Now playing, search, your library, the queue, volume and live lyrics. No app to install; works great as a home-screen web app on iOS. |
@@ -94,8 +96,8 @@ in `about:config` (`auto` by default).
 
 There are two kinds of mods:
 
-- **CSS mods** (Acrylic Glass, Motion, Traffic Lights, the visual half of Dark Mode and
-  Web Apps, Agent Indicator) are regular [Zen Mods](https://docs.zen-browser.app/guides/mods):
+- **CSS mods** (Acrylic Glass, Traffic Lights, Agent Indicator, and the visual half of Motion,
+  Island, Living Cover, Dark Mode and Web Apps) are regular [Zen Mods](https://docs.zen-browser.app/guides/mods):
   a `chrome.css` with its `theme.json` and options. They show up in *Settings → Zen Mods*.
 - **Native mods** (everything else) need to run a little JavaScript inside the browser,
   which plain CSS can't do. They use Firefox's
@@ -161,6 +163,14 @@ node dev/tools/probar-lrc.mjs        # Live Lyrics parser
 node dev/tools/probar-almacen.mjs    # Live Lyrics: settings, per-song offset, cache
 node dev/tools/probar-reloj.mjs      # Live Lyrics: the player clock (currentTime, ads)
 node dev/tools/probar-contrato.mjs --ruta-zen "<new Zen>"  # what a Zen update would break, before installing it
+node dev/tools/probar-tema.mjs       # Live Lyrics: never the lyrics of another song
+node dev/tools/probar-barra.mjs      # the four buttons, in both YouTube Music player bars
+node dev/tools/probar-caratula.mjs   # Living Cover: contrast and volume scales
+node dev/tools/probar-isla.mjs       # Island
+node dev/tools/probar-motion.mjs     # Motion: closing tabs
+node dev/tools/probar-lienzo.mjs     # Glass Toggle: telling light websites apart
+node dev/tools/probar-web-apps.mjs   # Web Apps
+node dev/tools/copia.mjs crear 1     # an isolated copy of Zen with every mod, to try things without touching yours
 node dev/tools/probar-css.mjs        # broken comments, unbalanced braces, missing Zen Sin Cristal guards
 ```
 

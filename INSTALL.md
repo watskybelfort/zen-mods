@@ -75,8 +75,8 @@ File paths below are relative to each mod's folder under `mods/` (Acrylic Glass 
 
 ### CSS mods
 
-Acrylic Glass, Motion, Traffic Lights, Agent Indicator, and the visual half of Dark Mode and
-Web Apps.
+Acrylic Glass, Traffic Lights, Agent Indicator, and the visual half of Motion, Island,
+Living Cover, Dark Mode and Web Apps. Those last five also need their native half, below.
 
 1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
 2. In your profile folder, create `chrome/userChrome.css` if it doesn't exist and paste in the
@@ -103,6 +103,9 @@ Web Apps.
 | Glass Toggle | `zen-sin-cristal.js` | `zen-sin-cristal` | `nativo/proceso.js`, `nativo/ventana.js` |
 | Dark Mode | `zen-modo-oscuro.js` | `zen-modo-oscuro` | `nativo/proceso.js`, `nativo/ventana.js`, `motor/darkreader.js` |
 | Immersive Web | `zen-inmersivo.js` | `zen-inmersivo` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/servicio.js`, `nativo/ventana.js`, and `catalogo/styles.json` renamed to `catalogo.json` |
+| Motion | `zen-motion.js` | `zen-motion` | `nativo/ventana.js` |
+| Island | `zen-isla.js` | `zen-isla` | `nativo/ventana.js` |
+| Living Cover | `zen-caratula.js` | `zen-caratula` | `nativo/proceso.js`, `nativo/ventana.js` |
 | Live Lyrics | `zen-letra.js` | `zen-letra` | `nativo/proceso.js`, `dist/zen-letra-viva.user.js` |
 | Crossfade | `zen-mezcla.js` | `zen-mezcla` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/motor.js` |
 | Phone Remote | `zen-remoto.js` | `zen-remoto` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/qr.js`, `nativo/motor.js`, `nativo/servidor.js`, and the whole `movil` folder |
