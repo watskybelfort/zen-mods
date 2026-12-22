@@ -191,13 +191,69 @@ button[data-fase="activa"] { color: #ff5c7a; }
 :host([flotante]) button { box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); background: rgb(40 40 40 / 0.92); color: #fff; }
 `;
   // En YouTube Music, un boton redondo como los de Mezcla y Remoto.
+  /* === BARRA COMUN (inicio) =====================================================
+     YouTube Music tiene dos barras y sortea cual te toca: la de siempre
+     (ytmusic-player-bar) y la nueva (ytmusic-miniplayer), con su flag
+     music_web_enable_wiz_miniplayer. Este trozo sabe donde va un boton en cada una,
+     con un puesto fijo (1 letra, 2 descargas, 3 mezcla, 4 movil) y sin pisarse en
+     ventanas estrechas. Va repetido en los cuatro mods porque cada uno se instala
+     suelto; dev/tools/probar-barra.mjs vigila que las copias sean iguales. */
+  const BarraYT = {
+    CSS: `
+  [data-zen-orden] { --zbb: 40px; --zbm: 2px; --zbi: 24px; --zbf: none; --zbh: rgb(255 255 255 / 0.1); --zbc: rgb(255 255 255 / 0.7); }
+  @media (max-width: 800px) { ytmusic-player-bar [data-zen-orden] { --zbb: 34px; --zbm: 0px; --zbi: 22px; } }
+  @media (max-width: 700px) {
+    ytmusic-player-bar [data-zen-orden] { --zbb: 30px; --zbi: 20px; }
+    ytmusic-player-bar:has([data-zen-orden]) #left-controls { translate: -28px; }
+  }
+  ytmusic-miniplayer [data-zen-orden] { --zbb: 32px; --zbm: 0px; --zbi: 18px; --zbf: rgb(255 255 255 / 0.1); --zbh: rgb(255 255 255 / 0.2); --zbc: #fff; }
+  ytmusic-miniplayer:has([data-zen-orden]) { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+  @media (max-width: 1100px) {
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 16px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 4px; }
+  }
+  @media (max-width: 800px) { ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 4px; } }
+  @media (max-width: 700px) {
+    ytmusic-miniplayer [data-zen-orden] { --zbb: 28px; --zbi: 17px; }
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 8px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 2px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 0px; }
+  }`,
+
+    sitio() {
+      const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
+      if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
+      const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+      return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
+    },
+
+    /* Se puede llamar cada segundo: si el boton ya esta en su barra no toca nada. */
+    poner(boton, orden) {
+      const s = this.sitio();
+      if (!s) return false;
+      if (boton.parentElement === s.donde) return true;
+      if (!document.getElementById('zen-barra-comun')) {
+        const st = document.createElement('style');
+        st.id = 'zen-barra-comun';
+        st.textContent = this.CSS;
+        (document.head || document.documentElement).appendChild(st);
+      }
+      boton.dataset.zenOrden = String(orden);
+      const detras = [...s.donde.children].find((e) => Number(e.dataset.zenOrden) > orden);
+      s.donde.insertBefore(boton, detras || s.antes);
+      return true;
+    },
+  };
+  /* === BARRA COMUN (fin) ===================================================== */
+
   const CSS_BARRA = `
 :host { display: inline-flex; flex: none; }
-button { width: 40px; height: 40px; margin: 0 2px; padding: 8px; border: 0; border-radius: 50%; background: none; color: rgb(255 255 255 / 0.7); cursor: pointer; }
-button:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
+button { width: var(--zbb, 40px); height: var(--zbb, 40px); margin: 0 var(--zbm, 2px); padding: 0; border: 0; border-radius: 50%; background: var(--zbf, none);
+  color: var(--zbc, rgb(255 255 255 / 0.7)); cursor: pointer; flex: none; }
+button:hover { color: #fff; background: var(--zbh, rgb(255 255 255 / 0.1)); }
 button[data-fase="activa"] { color: #ff5c7a; }
 button:focus-visible { outline: 2px solid #ff5c7a; outline-offset: 2px; }
-svg { display: block; width: 24px; height: 24px; }
+svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 24px); }
 `;
 
   // --- El panel -----------------------------------------------------------------------
@@ -474,11 +530,8 @@ svg { display: block; width: 24px; height: 24px; }
     // Donde va, segun la pagina. Devuelve [contenedor, antesDe, css, conTexto, modo].
     sitioActual() {
       if (MUSICA) {
-        // El mismo sitio que Mezcla y Remoto: antes del menu desplegable de la barra.
-        const barra = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
-        if (!barra) return null;
-        const menu = barra.querySelector('#expanding-menu');
-        return { donde: barra, antes: menu && menu.parentElement === barra ? menu : barra.firstChild, css: CSS_BARRA, texto: false, modo: 'barra' };
+        const sitio = BarraYT.sitio();
+        return sitio && { ...sitio, css: CSS_BARRA, texto: false, modo: 'barra' };
       }
       if (location.pathname.startsWith('/shorts/')) {
         // La columna de Me gusta / Comentar / Compartir del Short que esta en pantalla
@@ -513,7 +566,8 @@ svg { display: block; width: 24px; height: 24px; }
         if (s.modo === 'redondo') this.host.setAttribute('redondo', '');
         if (s.modo === 'flotante') { this.host.setAttribute('redondo', ''); this.host.setAttribute('flotante', ''); }
       }
-      if (this.host.parentNode !== s.donde) s.donde.insertBefore(this.host, s.antes || null);
+      if (MUSICA) BarraYT.poner(this.host, 2);
+      else if (this.host.parentNode !== s.donde) s.donde.insertBefore(this.host, s.antes || null);
       this.pintar();
     },
 

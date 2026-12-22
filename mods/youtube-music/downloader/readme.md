@@ -16,7 +16,7 @@ Dónde sale el botón:
 | --- | --- |
 | YouTube, vídeo | Una pastilla «Descargar» junto a Me gusta y Compartir |
 | YouTube, Shorts | Un botón redondo en la columna de Me gusta / Comentar / Compartir |
-| YouTube Music | Una flecha en la barra del reproductor, junto a los otros mods |
+| YouTube Music | Una flecha en la barra del reproductor, junto a los otros mods, en la barra de siempre y en la nueva (`ytmusic-miniplayer`) |
 
 El panel enseña el progreso (porcentaje, velocidad y tiempo restante), deja cancelar, reintentar
 y abrir el archivo en su carpeta. Al terminar sale un aviso del sistema.
@@ -90,6 +90,7 @@ ya venga con sonido.
 
 ```bash
 node dev/tools/probar-descargas.mjs           # la parte pura, sin navegador
+node dev/tools/probar-barra.mjs               # el sitio del botón en las dos barras de YouTube Music
 node dev/tools/probar-descargas.mjs --vivo    # además baja un vídeo de 19 s en MP3 y MP4 y lo mira con ffprobe
 bash mods/youtube-music/downloader/sonda/copia.sh crear      # copia de Zen aparte, minimizada
 bash mods/youtube-music/downloader/sonda/copia.sh arrancar
