@@ -217,7 +217,9 @@ z.principal(() => {
               )
             }
           } else if (op.type === 'dropdown') {
-            if (!css.includes(`#${divEsperado}[${sanit}=`)) {
+            // Un desplegable tambien puede leerlo solo el `nativo/` (el rebote de
+            // Motion): entonces no hay ningun selector que buscar en el CSS.
+            if (!css.includes(`#${divEsperado}[${sanit}=`) && !leidaDesdeNativo(raizMods, op.property)) {
               anotar(
                 man.name,
                 'FALLA',
@@ -229,18 +231,19 @@ z.principal(() => {
             // Tres sitios valen, y cada uno por un motivo distinto:
             //   - su chrome.css y la capa web, porque las dos son hojas
             //     privilegiadas y a `-moz-pref` le basta con eso;
-            //   - y desde Zen Web Apps, el `nativo/` del propio mod: un script
+            //   - y desde Zen Web Apps, el `nativo/` de un mod, el propio o el de
+            //     otro (el fondo de Acrylic lo pinta el sin cristal): un script
             //     con principal de sistema lee la pref con `getBoolPref`, que no
             //     es un @media pero es la MISMA pref. Sin esta tercera via, la
             //     unica opcion de un mod nativo saldria aqui como "no la lee
             //     nadie", que es justo lo contrario de lo que pasa.
             const lee = `-moz-pref('${op.property}'`
-            if (!css.includes(lee) && !cssWeb.includes(lee) && !leidaDesdeNativo(mod.dir, op.property)) {
+            if (!css.includes(lee) && !cssWeb.includes(lee) && !leidaDesdeNativo(raizMods, op.property)) {
               anotar(
                 man.name,
                 'aviso',
                 `el interruptor '${op.property}' no lo lee nadie`,
-                'Sobra la opcion, o falta el @media (mirado en su chrome.css, en web/ y en su nativo/)'
+                'Sobra la opcion, o falta el @media (mirado en su chrome.css, en web/ y en los nativo/)'
               )
             }
           }
@@ -460,23 +463,30 @@ function prefsDeLaInstalacion() {
 }
 
 /**
- * Si el `nativo/` de un mod menciona el nombre de la pref.
+ * Si el `nativo/` de algun mod menciona el nombre de la pref.
  *
  * Se busca el nombre entrecomillado y no a secas para no dar por leida una pref
  * que solo sale nombrada en un comentario de otra cosa. Se miran los comentarios
  * igual que el codigo a proposito: la cabecera de un script de este repo explica
  * que pref lee y por que, y recortarla antes de buscar solo serviria para que
  * mover una linea de sitio apagara la comprobacion.
+ *
+ * Tambien vale leida por partes, la rama y la clave ('zen.caratula.' + 'halo'),
+ * si las dos salen entrecomilladas en el mismo archivo.
+ *
+ * config-prefs.js no cuenta: declara el valor de fabrica, no lo lee.
  */
-function leidaDesdeNativo(dirMod, pref) {
-  const dir = path.join(dirMod, 'nativo')
-  if (!fs.existsSync(dir)) return false
-  const aguja = `'${pref}'`
-  const agujaDoble = `"${pref}"`
-  for (const f of fs.readdirSync(dir)) {
-    if (!f.endsWith('.js') && !f.endsWith('.mjs')) continue
-    const t = fs.readFileSync(path.join(dir, f), 'utf8')
-    if (t.includes(aguja) || t.includes(agujaDoble)) return true
+function leidaDesdeNativo(raizMods, pref) {
+  const corte = pref.lastIndexOf('.') + 1
+  const rama = pref.slice(0, corte)
+  const clave = pref.slice(corte)
+  for (const rel of fs.readdirSync(raizMods, { recursive: true })) {
+    const partes = String(rel).split(path.sep)
+    const f = partes.at(-1)
+    if (!partes.includes('nativo') || f === 'config-prefs.js' || !/\.m?js$/.test(f)) continue
+    const t = fs.readFileSync(path.join(raizMods, String(rel)), 'utf8')
+    const cita = (s) => t.includes(`'${s}'`) || t.includes(`"${s}"`)
+    if (cita(pref) || (rama && cita(rama) && cita(clave))) return true
   }
   return false
 }
