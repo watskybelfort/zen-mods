@@ -290,7 +290,7 @@ que no pasa por CORS ni por la CSP de la pagina.
 
 ```bash
 node installer/instalar-sintonia.mjs        # una vez; necesita escribir en la instalacion
-node dev/tools/probar-sintonia.mjs            # 40 pruebas, sin navegador
+node dev/tools/probar-sintonia.mjs            # 51 pruebas, sin navegador
 ```
 
 **En macOS se instala y funciona, pero el motivo de arriba no existe.** El
@@ -865,6 +865,15 @@ dev/tools/
   probar-lrc.mjs           el conversor de LRC de Letra Viva
   probar-almacen.mjs       ajustes, desfase por cancion y cache de Letra Viva
   probar-reloj.mjs         el reloj de Letra Viva
+  probar-tema.mjs          que Letra Viva no guarde la letra de otra cancion ni la de un anuncio
+  probar-barra.mjs         los cuatro botones, en las dos barras de YouTube Music
+  probar-caratula.mjs      contraste, rueda y escalas de volumen de Zen Caratula
+  probar-isla.mjs          Zen Isla, sin navegador
+  probar-motion.mjs        el cierre de pestanas de Zen Motion
+  probar-lienzo.mjs        como se reconoce una web clara sin fondo
+  probar-web-apps.mjs      los botones de ventana de Zen Web Apps
+  probar-blindar.mjs       los niveles del blindaje y las prefs retiradas
+  copia.mjs                copias aisladas de Zen con todos los mods, para probar sin tocar el tuyo
 dev/powershell/
   Get-ZenBackdrop.ps1      SOLO WINDOWS: le pregunta a DWM por el backdrop de la
                            ventana. Necesita P/Invoke; cristal.mjs lo llama por ti
@@ -915,9 +924,8 @@ Comunes a los dos sistemas:
 - Si el sistema tiene las transparencias apagadas, el mod se autodesactiva y Zen
   recupera su aspecto solido (`prefers-reduced-transparency`). Es deliberado: sin
   nada detras, el cristal se veria sobre negro.
-- `zen.theme.acrylic-elements` tiene coste de repintado; los propios
-  desarrolladores de Zen lo marcan como lento. Si notas tirones, activa el modo
-  rendimiento del mod.
+- El difuminado de menus y paneles tiene coste de repintado. Si notas tirones, activa
+  el modo rendimiento del mod.
 
 Solo en Windows:
 
