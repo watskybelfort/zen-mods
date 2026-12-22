@@ -184,6 +184,30 @@ try {
       ventana: null,
       padre: ['puro.js', 'descargador.js'],
     },
+    // Los tres de aqui abajo son de la interfaz: su aspecto va en el chrome.css del
+    // Zen Mod y aqui solo el script que lo mueve. Caratula lleva ademas inyector,
+    // porque el volumen de YouTube Music se cambia desde su pagina.
+    {
+      nombre: 'Zen Caratula',
+      dir: 'zen-caratula',
+      inyector: 'proceso.js',
+      publicar: null,
+      ventana: 'ventana.js',
+    },
+    {
+      nombre: 'Zen Isla',
+      dir: 'zen-isla',
+      inyector: null,
+      publicar: null,
+      ventana: 'ventana.js',
+    },
+    {
+      nombre: 'Zen Motion',
+      dir: 'zen-motion',
+      inyector: null,
+      publicar: null,
+      ventana: 'ventana.js',
+    },
   ];
 
   const enElPerfil = (...partes) => {

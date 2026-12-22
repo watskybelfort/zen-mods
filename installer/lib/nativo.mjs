@@ -35,7 +35,7 @@ import * as z from './zen.mjs'
  * Asi cada instalador reconoce como propio el que dejo el otro y lo puede
  * actualizar al compartido sin quejarse.
  */
-export const MARCA_NUESTRA = /Zen Letra Viva|Zen Sintonia|Zen Sin Cristal|Zen Web Apps|Zen Modo Oscuro|Zen Mezcla|Zen Remoto|Zen Inmersivo|Zen Descargas/
+export const MARCA_NUESTRA = /Zen Letra Viva|Zen Sintonia|Zen Sin Cristal|Zen Web Apps|Zen Modo Oscuro|Zen Mezcla|Zen Remoto|Zen Inmersivo|Zen Descargas|Zen Caratula|Zen Isla|Zen Motion/
 
 /**
  * Los mods nativos que carga el config.js compartido, por su carpeta del perfil.
@@ -61,6 +61,9 @@ export const MODS_NATIVOS = [
   { dir: 'zen-remoto', nombre: 'Zen Remoto', pieza: 'proceso.js' },
   { dir: 'zen-inmersivo', nombre: 'Zen Inmersivo', pieza: 'proceso.js' },
   { dir: 'zen-descargas', nombre: 'Zen Descargas', pieza: 'proceso.js' },
+  { dir: 'zen-caratula', nombre: 'Zen Caratula', pieza: 'proceso.js' },
+  { dir: 'zen-isla', nombre: 'Zen Isla', pieza: 'ventana.js' },
+  { dir: 'zen-motion', nombre: 'Zen Motion', pieza: 'ventana.js' },
 ]
 
 /**
@@ -190,4 +193,59 @@ export function avisosDelDirectorioDeInstalacion() {
     console.log('')
     console.log(z.tinta.gris('    Para deshacerlo del todo, --desinstalar y luego reinstalar Zen.'))
   }
+}
+
+/**
+ * El instalador de un mod nativo sin nada particular: copia sus piezas al perfil,
+ * pone el cargador y sus prefs en la instalacion, y sabe deshacerlo. Los que
+ * necesitan algo mas (bajar yt-dlp, compilar arreglos) tienen el suyo propio.
+ */
+export function instalarSimple({ nombre, carpeta, dirPerfil, nombrePrefs, piezas, idCss, final }) {
+  const args = z.parsearArgs(process.argv.slice(2), {
+    interruptores: ['solo-instalacion', 'solo-perfil', 'desinstalar'],
+    claves: ['ruta-zen', 'perfil'],
+  })
+  const dirNativo = path.join(z.RAIZ_REPO, 'mods', ...carpeta.split('/'), 'nativo')
+  const dirZen = exigirInstalacionZen(args['ruta-zen'])
+  const perfil = args.perfil || z.resolverPerfil()
+  const rutas = rutasDeInstalacion(dirZen, nombrePrefs)
+  const destino = path.join(perfil, 'chrome', dirPerfil)
+  z.linea('Instalacion', dirZen)
+  z.linea('Perfil', perfil)
+
+  if (args.desinstalar) {
+    if (fs.existsSync(destino)) { fs.rmSync(destino, { recursive: true, force: true }); z.linea('Quitado', destino) }
+    if (fs.existsSync(rutas.prefs)) { exigirEscritura(dirZen); fs.rmSync(rutas.prefs, { force: true }); z.linea('Quitado', rutas.prefs) }
+    // El cargador es compartido: solo se va si no lo usa nadie mas.
+    if (fs.existsSync(rutas.config)) {
+      const otros = otrosModsNativos(perfil, dirPerfil)
+      if (otros.length) z.linea('Cargador', `se queda, lo siguen usando ${otros.join(' y ')}`)
+      else if (MARCA_NUESTRA.test(fs.readFileSync(rutas.config, 'utf8'))) { exigirEscritura(dirZen); fs.rmSync(rutas.config, { force: true }); z.linea('Quitado', rutas.config) }
+      else z.aviso(`${rutas.config} no es nuestro; se deja como esta`)
+    }
+    if (idCss) z.linea('El CSS', `se queda; se apaga desde Ajustes > Zen Mods > ${nombre}`)
+    console.log('Desinstalado. Reinicia Zen.')
+    return
+  }
+
+  if (!args['solo-instalacion']) {
+    fs.mkdirSync(destino, { recursive: true })
+    for (const pieza of piezas) {
+      const origen = path.join(dirNativo, pieza)
+      if (!fs.existsSync(origen)) throw new Error(`No existe ${origen}. El repo esta incompleto.`)
+      fs.copyFileSync(origen, path.join(destino, pieza))
+      z.linea('Copiado', path.join(destino, pieza))
+    }
+  }
+  if (!args['solo-perfil']) {
+    instalarCargador({ dirZen, nombrePrefs, contenidoPrefs: fs.readFileSync(path.join(dirNativo, 'config-prefs.js'), 'utf8') })
+    z.linea('Prefs', rutas.prefs)
+    avisosDelDirectorioDeInstalacion()
+  }
+  if (idCss && !fs.existsSync(path.join(perfil, 'chrome', 'zen-themes', idCss, 'chrome.css'))) {
+    z.aviso(`El CSS de ${nombre} no esta en el perfil. Ejecuta tambien:  node installer/instalar.mjs --mods ${carpeta.split('/').pop()}`)
+  }
+  console.log('')
+  console.log('Listo. Reinicia Zen del todo.')
+  if (final) console.log(final)
 }

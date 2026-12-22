@@ -33,7 +33,8 @@ import * as z from '../../installer/lib/zen.mjs'
 
 const BASE = path.join(fs.realpathSync.native(os.tmpdir()), 'zen-copias')
 const APP = path.join(BASE, 'app')
-const NATIVOS = ['sin-cristal', 'modo-oscuro', 'inmersivo', 'letra', 'mezcla', 'remoto', 'descargas', 'sintonia', 'web-apps']
+const NATIVOS = ['sin-cristal', 'modo-oscuro', 'inmersivo', 'letra', 'mezcla', 'remoto', 'descargas', 'sintonia', 'web-apps', 'caratula', 'isla', 'motion']
+const SIN_HACER = { caratula: 'youtube-music/living-cover', isla: 'appearance/island', motion: 'appearance/motion' }
 
 const [orden, num, ...resto] = process.argv.slice(2)
 const conVentana = resto.includes('--con-ventana')
@@ -73,7 +74,8 @@ function instalar() {
   }
   correr('instalar.mjs', ['--perfil', PERFIL, '--idioma', 'es'])
   for (const m of NATIVOS) {
-    if (!fs.existsSync(path.join(z.RAIZ_REPO, 'installer', `instalar-${m}.mjs`))) continue
+    // Un mod a medio construir (sin su carpeta nativo/) no impide probar los demas.
+    if (SIN_HACER[m] && !fs.existsSync(path.join(z.RAIZ_REPO, 'mods', ...SIN_HACER[m].split('/'), 'nativo', 'config-prefs.js'))) continue
     correr(`instalar-${m}.mjs`, ['--ruta-zen', APP, '--perfil', PERFIL, ...(m === 'descargas' && fs.existsSync(bin) ? ['--sin-bajar'] : [])])
   }
 }
