@@ -15,16 +15,6 @@
 // verdad de las prefs.
 // ===========================================================================
 
-// Acrilico interno de Zen: barra de direcciones difuminada y barra flotante del
-// modo compacto. Complementa al cristal del sistema en las zonas donde el
-// compositor no llega (dentro de la propia ventana).
-//
-// Es comun a los dos sistemas porque en el CSS de Zen esta puesta como
-// `@media -moz-pref("zen.theme.acrylic-elements")` sin ninguna condicion de
-// plataforma (zen-omnibox.css, zen-compact-mode.css, zen-browser-container.css).
-// El valor de fabrica si cambia: `true` en Windows, `false` en macOS.
-user_pref("zen.theme.acrylic-elements", true);
-
 // Permite que las paginas que no pintan su propio fondo (nueva pestana,
 // about:blank, etc.) dejen ver el cristal. Las webs que si definen fondo
 // siguen siendo opacas, asi que no se rompe la legibilidad.

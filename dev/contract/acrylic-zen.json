@@ -297,14 +297,34 @@
       ]
     },
     {
-      "token": "zen.theme.acrylic-elements",
-      "buscar": "zen.theme.acrylic-elements",
+      "token": "zen.theme.acrylic-urlbar",
+      "buscar": "zen.theme.acrylic-urlbar",
       "kind": "pref",
       "owner": "zen",
       "severity": "cosmetico",
-      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-browser-container.css",
-      "para": "el truco de capas (translate/backface) que el modo rendimiento del mod deshace",
-      "si_falta": "el modo rendimiento deja de tener nada que deshacer; inofensivo"
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-omnibox.css",
+      "para": "no se escribe: es la que enciende la lamina opaca de debajo del buscador (#zen-urlbar-underlay). Junto con zen.theme.acrylic-sidebar sustituyo en 1.27 a zen.theme.acrylic-elements",
+      "si_falta": "mirar si la lamina sigue saliendo con otra pref"
+    },
+    {
+      "token": "#zen-urlbar-underlay",
+      "buscar": "zen-urlbar-underlay",
+      "kind": "id",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-omnibox.css",
+      "para": "la lamina opaca que Zen pone bajo el buscador flotante y que el mod quita para que se vea el cristal",
+      "si_falta": "si el buscador de Ctrl+T sale opaco o con doble esquina, la lamina se llama de otra forma"
+    },
+    {
+      "token": ".zen-browser-toolbar",
+      "buscar": "zen-browser-toolbar",
+      "kind": "class",
+      "owner": "zen",
+      "severity": "cosmetico",
+      "declarado_en": "chrome/browser/content/browser/zen-styles/zen-browser-toolbar.css",
+      "para": "la cabecera de cada hoja en vista dividida. Zen le escribe en linea el color muestreado de la pagina; rgb(28, 27, 34) es su valor de reserva cuando la pagina es transparente, y es el unico que el mod cambia por el velo",
+      "si_falta": "la cabecera de las paginas transparentes vuelve a ser una franja opaca: medir que color escribe ahora Zen y cambiar el valor en chrome.css, seccion 4"
     },
     {
       "token": "#zen-sidebar-bottom-buttons",

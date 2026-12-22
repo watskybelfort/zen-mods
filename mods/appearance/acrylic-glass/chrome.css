@@ -653,9 +653,10 @@
   }
 }
 
-/* 8.5 "Modo rendimiento": quita el truco de capas que Zen aplica con
-   zen.theme.acrylic-elements (translate/backface en cada browser de contenido)
-   y todos los backdrop-filter, que son lo caro de repintar. */
+/* 8.5 "Modo rendimiento": quita los difuminados, que son lo caro de repintar.
+   La primera regla deshace un truco de capas (translate/backface en cada browser)
+   que Zen aplicaba antes de la 1.27; hoy no quita nada y se queda para quien siga
+   en una version anterior. */
 @media -moz-pref('acrylic-zen.performance-mode') {
   #tabbrowser-tabpanels .browserSidebarContainer browser[type='content'] {
     translate: none !important;

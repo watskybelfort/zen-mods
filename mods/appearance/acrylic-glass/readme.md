@@ -65,7 +65,7 @@ con el modo claro/oscuro.
 | **Difuminar menus y paneles** | Cristal tambien en menus contextuales y popups. |
 | **Mantener el cristal sin foco** | Evita que la ventana se apague en gris al cambiar de aplicacion. |
 | **Difuminar la pagina al buscar** | El buscador que sale con Ctrl+T (y con Ctrl+L) se planta en el centro con la pagina entera nitida detras. Con esto, mientras buscas la ventana se difumina y se apaga, y lo unico que se lee es lo que escribes. |
-| **Modo rendimiento** | Quita los `backdrop-filter` y el truco de capas de `zen.theme.acrylic-elements`. Subelo si notas tirones al hacer scroll. |
+| **Modo rendimiento** | Quita los difuminados, que son lo caro de repintar. Actívalo si notas tirones al hacer scroll. |
 | **Buscador flotante de YouTube** | Al pulsar el buscador, salta al centro de la ventana y difumina la pagina detras. Apagado, el buscador se queda en la barra como lo trae YouTube. |
 | **Buscador flotante de YouTube Music** | Lo mismo dentro de la app de musica: en reposo vive en la barra —ahi si centrado de verdad, que de fabrica no lo esta— y al usarlo salta al centro con la pagina difuminada detras. Apagado, el buscador vuelve a ser el suyo. |
 | **Opacidad / color / blur** | Ajuste fino. Dejalos vacios para que mande la intensidad. |
