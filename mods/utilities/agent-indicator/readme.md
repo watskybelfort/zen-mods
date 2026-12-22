@@ -107,7 +107,7 @@ puede medir lo que quiera.
 | **Que pone** | `Claude`, `Claude Code`, `Sesion controlada`, o nada (solo el punto). |
 | **Tamano** | Compacto, normal, grande. Todo lo demas —radio, hueco, separacion del borde— se deriva del preset, asi que no hay que ajustar nada mas. |
 | **El punto late** | La onda que sale del punto. Se apaga sola con "reducir movimiento" del sistema. |
-| **Sustituir el aviso rojo** | Ver abajo. Encendida de fabrica. |
+| **Linea de color en la barra** | Una linea fina del color del mod alrededor de la barra de direcciones, en lugar de las rayas rojas. Ver abajo. Encendida de fabrica. |
 | **Ocultar el robot** | Con la pastilla a la vista, el punto del urlbar es el mismo aviso dos veces. Lleva guarda: si la posicion es `off` **no** lo oculta, para no dejar la sesion sin ningun indicador. |
 | **Anillo de la ventana** | Un borde de color en todo el perimetro. Es la senal mas dificil de ignorar y por eso mismo la mas invasiva; viene apagada. |
 | **Color** | Vacio = el naranja de Claude (`#d97757`). Cambia el punto, la pastilla, el urlbar y el anillo de golpe. |
@@ -128,15 +128,14 @@ entero:
 
 Sobre el chrome opaco de Firefox pasa. Sobre el cristal de Acrylic Zen es un
 manchon rojo a rayas encima de justo lo que se queria transparente. La opcion
-**Sustituir el aviso rojo** lo cambia por una linea del color del mod.
+**Linea de color en la barra** lo cambia por una linea del color del mod.
 
-Lo que **no** se toca es el `animation: none !important` que Firefox pone en esa
-misma regla: esta ahi para que el degradado no se desplace al abrir el panel de
-resultados, y sin el vuelve el temblor.
+Zen 1.27 ya tapa las rayas con su propio fondo, con la opcion encendida o
+apagada: apagarla quita la linea, no devuelve las rayas.
 
-Si prefieres el aviso ruidoso de fabrica —hay argumentos: es deliberadamente
-feo para que no se te olvide que no estas solo en la sesion— apaga esa opcion y
-deja el resto del mod.
+Firefox pone tambien un `animation: none !important` en esa regla para que las
+rayas no se desplacen. Sin rayas no hace falta, y Zen Motion lo anula para que el
+buscador se siga abriendo animado con un agente conectado.
 
 ## Las dos trampas conocidas
 

@@ -16,6 +16,12 @@
       "js": "return getComputedStyle(document.documentElement, '::after').content;",
       "espera": "regex:Claude",
       "severity": "critico"
+    },
+    {
+      "que": "la linea de color de la barra de direcciones se ve de verdad (zen-omnibox.css pone box-shadow: none)",
+      "js": "if (!Services.prefs.getBoolPref('zen-claude.tame-warning', true)) return 'apagada'; if (document.querySelector('#urlbar[breakout-extend]')) return 'desplegada'; return getComputedStyle(document.querySelector('#urlbar .urlbar-background')).boxShadow;",
+      "espera": "regex:^(apagada|desplegada)$|inset",
+      "severity": "degrada"
     }
   ],
   "hooks": [

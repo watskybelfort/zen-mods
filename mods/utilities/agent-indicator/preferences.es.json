@@ -79,7 +79,7 @@
   },
   {
     "property": "zen-claude.tame-warning",
-    "label": "Sustituir el aviso rojo a rayas de Firefox en la barra de direcciones",
+    "label": "Línea de color en la barra de direcciones mientras hay un agente conectado (en lugar de las rayas rojas de Firefox)",
     "type": "checkbox",
     "defaultValue": true
   },

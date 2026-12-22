@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Claude Link — v1.0.0
+   Zen Claude Link — v1.0.1
    "Hay un agente dentro de esta sesion", dicho de forma que se vea sin
    estorbar: una pastilla flotante con un punto que late.
    --------------------------------------------------------------------------
@@ -351,14 +351,20 @@
    control".) Sobre el chrome opaco de Firefox pasa; sobre el cristal de Acrylic
    Zen es un manchon rojo a rayas encima de lo unico que se queria transparente.
 
-   Se retira la imagen y se deja el aviso en una linea del color del mod. NO se
-   toca `animation: none`, que Firefox pone ahi para que el degradado no se
-   desplace al abrir el panel de resultados; sin eso vuelve el temblor.
+   Se retira la imagen y se deja el aviso en una linea del color del mod. Hoy Zen
+   ya tapa las rayas con su propio fondo, asi que lo que de verdad aporta la
+   opcion es la linea. Va con !important porque zen-omnibox.css pone
+   `box-shadow: none` y sin el no se veia nada; el halo del buscador flotante
+   (Acrylic Zen) es mas especifico y se conserva.
+
+   Firefox pone aqui ademas `animation: none` para que sus rayas no se
+   desplacen. Sin rayas ya no hace falta y Zen Motion lo anula a proposito, para
+   que el buscador se siga abriendo animado con un agente conectado.
    -------------------------------------------------------------------------- */
 @media -moz-pref('zen-claude.tame-warning') {
   :root[remotecontrol] .urlbar-background {
     background-image: none !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zc-color-e) 38%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zc-color-e) 38%, transparent) !important;
   }
 }
 

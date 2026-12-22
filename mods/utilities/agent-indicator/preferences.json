@@ -79,7 +79,7 @@
   },
   {
     "property": "zen-claude.tame-warning",
-    "label": "Replace Firefox's red striped warning in the address bar",
+    "label": "Colored line in the address bar while an agent is connected (replaces Firefox's red stripes)",
     "type": "checkbox",
     "defaultValue": true
   },
