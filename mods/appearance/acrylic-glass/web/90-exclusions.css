@@ -353,6 +353,21 @@
    Lo que queda fuera de la enumeracion —la raiz de docs.google.com— redirige a
    Drive nada mas abrirse, que si tiene cristal. Si aparece alguna pantalla mas
    de Google en claro, se anade su ruta a esta misma lista. */
+/* GOOGLE, EN BLANCO FIJO Y NO EN CANVAS (22-12-2026). Con Zen en oscuro Canvas vale
+   rgb(28, 27, 34), y la cabecera de Hojas deja ver ese fondo con sus menus en
+   rgb(31, 31, 31): 9 de 15 textos por debajo de 1.1:1. El color es el de su cabecera.
+   `:not(#zen)` solo da peso: la regla de Canvas de mas abajo va despues. */
+@-moz-document url-prefix(https://docs.google.com/spreadsheets/),
+  url-prefix(https://docs.google.com/presentation/),
+  url-prefix(https://docs.google.com/forms/),
+  url-prefix(https://docs.google.com/drawings/),
+  domain(sheets.google.com) {
+  html:not(:where([zen-modo-oscuro])):not(#zen),
+  :where(html:not([zen-modo-oscuro])) body:not(#zen) {
+    background-color: #f9fbfd !important;
+  }
+}
+
 @-moz-document domain(paypal.com),
   domain(figma.com),
   url-prefix(https://docs.google.com/spreadsheets/),
