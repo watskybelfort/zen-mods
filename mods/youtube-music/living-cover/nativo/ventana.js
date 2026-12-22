@@ -470,17 +470,22 @@
   let ind = null;
   const svg = (t, a) => { const e = D.createElementNS(SVG, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const crearIndicador = () => {
-    const icono = svg('svg', { viewBox: '0 0 24 24', class: 'cv-icono' });
-    icono.append(
-      svg('path', { class: 'cv-cono', d: 'M4.2 9.2h2.6l4-3.5c.6-.5 1.4-.1 1.4.7v11.2c0 .8-.8 1.2-1.4.7l-4-3.5H4.2c-.7 0-1.2-.5-1.2-1.2v-3.2c0-.7.5-1.2 1.2-1.2z' }),
-      svg('path', { class: 'cv-onda', d: 'M14.8 9.6a3.6 3.6 0 0 1 0 4.8' }),
-      svg('path', { class: 'cv-onda', d: 'M17.2 7.3a7 7 0 0 1 0 9.4' }),
-      svg('path', { class: 'cv-onda', d: 'M19.6 5a10.3 10.3 0 0 1 0 14' }),
-      svg('path', { class: 'cv-tacha', d: 'M15.4 9.6l4.8 4.8M20.2 9.6l-4.8 4.8' }),
-    );
-    const num = el('span', 'cv-num');
-    const lleno = el('div', 'cv-lleno');
-    const capsula = el('div', 'cv-capsula', lleno, num, icono);
+    // Los rotulos van dos veces: en blanco sobre el cristal y en oscuro dentro del
+    // relleno, que los recorta. Asi se leen tambien con el nivel a media cifra.
+    const rotulos = () => {
+      const icono = svg('svg', { viewBox: '0 0 24 24', class: 'cv-icono' });
+      icono.append(
+        svg('path', { class: 'cv-cono', d: 'M4.2 9.2h2.6l4-3.5c.6-.5 1.4-.1 1.4.7v11.2c0 .8-.8 1.2-1.4.7l-4-3.5H4.2c-.7 0-1.2-.5-1.2-1.2v-3.2c0-.7.5-1.2 1.2-1.2z' }),
+        svg('path', { class: 'cv-onda', d: 'M14.8 9.6a3.6 3.6 0 0 1 0 4.8' }),
+        svg('path', { class: 'cv-onda', d: 'M17.2 7.3a7 7 0 0 1 0 9.4' }),
+        svg('path', { class: 'cv-onda', d: 'M19.6 5a10.3 10.3 0 0 1 0 14' }),
+        svg('path', { class: 'cv-tacha', d: 'M15.4 9.6l4.8 4.8M20.2 9.6l-4.8 4.8' }),
+      );
+      return [el('span', 'cv-num'), icono];
+    };
+    const dentro = el('div', 'cv-dentro', ...rotulos());
+    const lleno = el('div', 'cv-lleno', dentro);
+    const capsula = el('div', 'cv-capsula', ...rotulos(), lleno);
     const raiz = el('div', '', capsula);
     raiz.id = 'cv-volumen';
     raiz.setAttribute('popover', 'manual');
@@ -488,14 +493,14 @@
     raiz.setAttribute('aria-valuemin', '0');
     raiz.setAttribute('aria-valuemax', '100');
     D.documentElement.append(raiz);
-    return { raiz, capsula, lleno, num, v: null, plazo: 0 };
+    return { raiz, capsula, lleno, dentro, v: null, plazo: 0 };
   };
   const quitarIndicador = () => { if (ind) { clearTimeout(ind.plazo); ind.raiz.remove(); ind = null; } };
 
   const indicar = (ancla, v, mudo, pasos) => {
     const nuevo = !ind;
     if (nuevo) ind = crearIndicador();
-    const { raiz, capsula, lleno, num } = ind;
+    const { raiz, capsula, lleno, dentro } = ind;
     clearTimeout(ind.plazo);
     raiz.setAttribute('aria-label', tr('Volume', 'Volumen'));
     raiz.setAttribute('aria-valuenow', String(v));
@@ -516,11 +521,10 @@
     const antes = ind.v;
     ind.v = v;
     lleno.style.transform = `translateY(${100 - v}%)`;
-    num.textContent = String(v);
+    dentro.style.transform = `translateY(${v - 100}%)`;
+    for (const n of raiz.querySelectorAll('.cv-num')) n.textContent = String(v);
     raiz.toggleAttribute('mudo', !!mudo);
     raiz.dataset.nivel = v === 0 ? '0' : v < 34 ? '1' : v < 67 ? '2' : '3';
-    raiz.toggleAttribute('alto', v >= 87);
-    raiz.toggleAttribute('bajo', v <= 11);
     // En el tope la capsula se estira hacia el lado del giro y vuelve, como en iOS.
     if (((v === 100 && pasos > 0) || (v === 0 && pasos < 0)) && (antes === v || nuevo) && !quieto()) {
       capsula.style.transformOrigin = v === 100 ? '50% 100%' : '50% 0';

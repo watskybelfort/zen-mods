@@ -140,11 +140,13 @@
 /* --- El halo --------------------------------------------------------------------- */
 #cv-halo {
   position: absolute;
-  inset: auto 0 0 0;
+  /* En modo compacto la barra flota con un margen (--zen-compact-float, que solo existe
+     alli): el halo se cine al panel y no asoma cuando esta escondido. */
+  inset: auto var(--zen-compact-float, 0px) 0;
   height: min(46%, 420px);
   z-index: 0;
   overflow: clip;
-  border-radius: inherit;
+  border-radius: min(var(--zen-compact-float, 0px) * 99, var(--zen-native-inner-radius, 0px));
   pointer-events: none;
   opacity: 0;
   transition: opacity 1.2s ease;
@@ -183,6 +185,23 @@
 .cv-eq i:nth-child(3) { transform: scaleY(.6); }
 .tabbrowser-tab:hover .cv-eq { opacity: 0; }
 .tabbrowser-tab:not(:hover) .cv-eq + .tab-audio-button { opacity: 0 !important; }
+/* Con la barra plegada y en las esenciales no hay altavoz al lado del titulo sino un
+   aviso sobre el icono: las barritas van ahi, mas pequenas. */
+:is(:root:not([zen-sidebar-expanded="true"]) .tabbrowser-tab, .tabbrowser-tab[zen-essential="true"]) {
+  & .tab-content { position: relative; }
+  & .cv-eq {
+    position: absolute;
+    top: calc(50% - 15px);
+    left: calc(50% + 4px);
+    width: 11px;
+    height: 9px;
+    gap: 1.5px;
+    margin: 0;
+    z-index: 1;
+  }
+  & .cv-eq i { width: 2.5px; }
+  &:not(:hover) .tab-icon-stack:has(+ .cv-eq) .tab-icon-overlay { opacity: 0 !important; }
+}
 
 /* --- El volumen --------------------------------------------------------------------- */
 #cv-volumen {
@@ -216,9 +235,13 @@
 .cv-lleno {
   position: absolute;
   inset: 0;
+  overflow: clip;
   background: rgb(255 255 255 / .95);
+  color: rgb(48 48 54);
   transition: transform .22s var(--cv-suave);
 }
+/* Deshace el desplazamiento del relleno, con el mismo ritmo: los rotulos no se mueven. */
+.cv-dentro { position: absolute; inset: 0; transition: inherit; }
 .cv-num {
   position: absolute;
   inset: 11px 0 auto;
@@ -227,11 +250,7 @@
   line-height: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgb(0 0 0 / .35);
-  transition: color .15s ease;
 }
-/* Cada texto cambia de color cuando el blanco le llega. */
-#cv-volumen[alto] .cv-num { color: rgb(40 40 46); text-shadow: none; }
 .cv-icono {
   position: absolute;
   left: 11px;
@@ -242,10 +261,7 @@
   stroke: currentColor;
   stroke-width: 1.9;
   stroke-linecap: round;
-  color: rgb(60 60 67);
-  transition: color .15s ease;
 }
-#cv-volumen[bajo] .cv-icono { color: #fff; }
 .cv-cono { fill: currentColor; stroke: none; }
 .cv-onda, .cv-tacha { opacity: 0; transition: opacity .15s ease; }
 #cv-volumen:is([data-nivel="1"], [data-nivel="2"], [data-nivel="3"]) .cv-onda:nth-of-type(2),
@@ -255,6 +271,6 @@
 #cv-volumen[mudo] .cv-tacha { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cv-grande, .cv-foto, #cv-halo, .cv-eq, .cv-lleno,
+  .cv-grande, .cv-foto, #cv-halo, .cv-eq, .cv-lleno, .cv-dentro,
   .zen-media-card[cv] .zen-media-focus-button .toolbarbutton-icon { transition: none !important; }
 }
