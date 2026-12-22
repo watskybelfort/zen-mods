@@ -1,6 +1,6 @@
 {
   "fuente": "https://sameerasw.github.io/my-internet/styles.json",
-  "fecha": "2026-09-24",
+  "fecha": "2026-12-22",
   "sitios": {
     "-google.com.css": {
       "dominios": [
@@ -27,6 +27,15 @@
       "apagada": false,
       "sha256": "b3f0a76ba40cc665329f6676a416f141ae2e307fba022abecd5480c07544c986",
       "bytes": 562,
+      "blur": 0
+    },
+    "+npmjs.com.css": {
+      "dominios": [
+        "npmjs.com"
+      ],
+      "apagada": false,
+      "sha256": "2516be42e2a641abce15bcdaeb975b5d229a982016449cf8ef640905cc6c9e71",
+      "bytes": 3743,
       "blur": 0
     },
     "+stackexchange.com.css": {
@@ -98,9 +107,9 @@
         "chatgpt.com"
       ],
       "apagada": true,
-      "sha256": "f16c6f81978e86cf46b3f7bead75ac15841f11bc1f41c4237881bf52be65fe30",
-      "bytes": 39011,
-      "blur": 37
+      "sha256": "33a301a67d9a7acca669bb2884f1da661ce9abf59a72f722b1d3ca0b6cbc2685",
+      "bytes": 79728,
+      "blur": 72
     },
     "chromewebstore.google.com.css": {
       "dominios": [
@@ -125,8 +134,8 @@
         "claude.ai"
       ],
       "apagada": false,
-      "sha256": "d3900f7467038d25cdc6272309b3848f840f326e53fd37c6ad924627ba34f2c7",
-      "bytes": 577,
+      "sha256": "26665936d014b272d0667520523c00311fc2ff96c54c5ff9dd505fe0d6dfb340",
+      "bytes": 1969,
       "blur": 0
     },
     "colab.research.google.com.css": {
@@ -203,6 +212,15 @@
       "bytes": 352,
       "blur": 0
     },
+    "duckduckgo.com.css": {
+      "dominios": [
+        "duckduckgo.com"
+      ],
+      "apagada": false,
+      "sha256": "b141e7560497a0bf28dbfbdcc8dabec07b633afa0d3321afd34eb1818a7374d1",
+      "bytes": 5965,
+      "blur": 1
+    },
     "education.github.com.css": {
       "dominios": [
         "github.com"
@@ -248,6 +266,15 @@
       "bytes": 10444,
       "blur": 0
     },
+    "groups.google.com.css": {
+      "dominios": [
+        "google.com"
+      ],
+      "apagada": false,
+      "sha256": "3ea5444596c1ae48010d870e83e1044d90c989ef62786d62e06bf424fadafe09",
+      "bytes": 558,
+      "blur": 0
+    },
     "instagram.com.css": {
       "dominios": [
         "instagram.com"
@@ -283,6 +310,15 @@
       "apagada": false,
       "sha256": "2b725b35e74dafc8405e31b23cf7ac50b2188e04f8729694bb34aa3c1f0be8ef",
       "bytes": 234,
+      "blur": 0
+    },
+    "lite.duckduckgo.com.css": {
+      "dominios": [
+        "duckduckgo.com"
+      ],
+      "apagada": false,
+      "sha256": "fa1cf70a7df0497e82896cdcb67d974d83a5714fe0518b8ba53af34d5db90859",
+      "bytes": 1152,
       "blur": 0
     },
     "mail.google.com.css": {
@@ -376,6 +412,15 @@
       "sha256": "6d38ffc3807d1f4c2778162fe22fd8664d99a6fec105f77aaf0dac3db0867ad0",
       "bytes": 2999,
       "blur": 1
+    },
+    "noai.duckduckgo.com.css": {
+      "dominios": [
+        "duckduckgo.com"
+      ],
+      "apagada": false,
+      "sha256": "ebe11398a9342cc1082bda60db572a0ff868f84296dca4d9726068ac679518e8",
+      "bytes": 565,
+      "blur": 0
     },
     "notebooklm.google.com.css": {
       "dominios": [
@@ -485,6 +530,15 @@
       "bytes": 391,
       "blur": 1
     },
+    "start.duckduckgo.com.css": {
+      "dominios": [
+        "duckduckgo.com"
+      ],
+      "apagada": false,
+      "sha256": "ca219ad607ed46dc93b98203d937d07203910929a3881e31f9c045f7aca97323",
+      "bytes": 607,
+      "blur": 0
+    },
     "steamcommunity.com.css": {
       "dominios": [
         "steamcommunity.com"
@@ -520,6 +574,15 @@
       "apagada": false,
       "sha256": "ab334a36d722a6f965472d6c43383eab54db8a4d8c991ce191301229021a7022",
       "bytes": 1125,
+      "blur": 0
+    },
+    "support.google.com.css": {
+      "dominios": [
+        "google.com"
+      ],
+      "apagada": false,
+      "sha256": "e4d5e4427a0297a7359016b72ff8ceff2e4174634be7f993b36ee097334938d7",
+      "bytes": 481,
       "blur": 0
     },
     "tasks.google.com.css": {
