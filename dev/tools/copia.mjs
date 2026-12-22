@@ -90,6 +90,8 @@ function escribirUserJs() {
     'zen.welcome-screen.seen': true, 'datareporting.policy.dataSubmissionEnabled': false,
     'browser.sessionstore.resume_from_crash': false, 'browser.tabs.warnOnClose': false,
     'zen.descargas.avisos': false, 'zen.mods.idioma': 'es',
+    // La disposicion en la que se usan los mods de verdad: barra a la derecha y oscuro.
+    'zen.tabs.vertical.right-side': true, 'ui.systemUsesDarkTheme': 1,
   }
   fs.writeFileSync(path.join(PERFIL, 'user.js'), Object.entries(p).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n') + '\n')
 }
@@ -112,15 +114,17 @@ const abierto = (puerto) => new Promise((r) => {
 const ATRAS = `Add-Type -Name U -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h,int c); [DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr h,System.IntPtr a,int x,int y,int w,int t,uint f);'; `
 
 async function arrancar(url) {
+  // La url NO va como argumento: Zen 1.27 abre los enlaces de fuera en una
+  // ventana «Little Zen», sin barra lateral. Se carga despues, en la normal.
   await parar()
   escribirUserJs()
   const args = ['-no-remote', '-profile', PERFIL, '--marionette', '--remote-debugging-port', String(PUERTO.bidi), '--remote-allow-system-access']
   const env = { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' }
   if (conVentana) {
-    const lista = [...args, url].map((a) => `'"${a}"'`).join(',')
+    const lista = args.map((a) => `'"${a}"'`).join(',')
     execFileSync('powershell.exe', ['-NoProfile', '-Command', `Start-Process -WindowStyle Minimized -FilePath '${path.join(APP, 'zen.exe')}' -ArgumentList ${lista}`], { env })
   } else {
-    spawn(path.join(APP, 'zen.exe'), [...args, '--headless', '--width', '1600', '--height', '1000', url], { env, detached: true, stdio: 'ignore' }).unref()
+    spawn(path.join(APP, 'zen.exe'), [...args, '--headless'], { env: { ...env, MOZ_HEADLESS_WIDTH: '1600', MOZ_HEADLESS_HEIGHT: '1000' }, detached: true, stdio: 'ignore' }).unref()
   }
   for (let i = 0; i < 120; i++) {
     if (await abierto(PUERTO.marionette) && await abierto(PUERTO.bidi)) break
@@ -132,6 +136,14 @@ async function arrancar(url) {
     const h = pids().map((p) => `(Get-Process -Id ${p}).MainWindowHandle`).join(',')
     execFileSync('powershell.exe', ['-NoProfile', '-Command', `${ATRAS} foreach ($h in @(${h})) { if ($h -ne 0) { [W.U]::ShowWindow($h, 4) | Out-Null; [W.U]::SetWindowPos($h, [IntPtr]1, 0, 0, 0, 0, 0x13) | Out-Null } }`])
   }
+  await conMarionette((l) => l('WebDriver:ExecuteAsyncScript', {
+    script: `const [url, w, h, fin] = arguments; (async () => {
+      let v; for (let i = 0; i < 100; i++) { v = Services.wm.getMostRecentWindow('navigator:browser'); if (v?.gBrowserInit?.delayedStartupFinished) break; await new Promise((r) => setTimeout(r, 100)); }
+      if (Services.env.get('MOZ_HEADLESS')) v.resizeTo(w, h);
+      if (url !== 'about:blank') v.gBrowser.selectedTab = v.gBrowser.addTrustedTab(url);
+    })().then(fin, (e) => fin(String(e)));`,
+    args: [url, 1600, 1000], sandbox: 'system', newSandbox: true,
+  }))
   console.log(`copia ${n} en marcha${conVentana ? ' (con ventana, detras)' : ' (sin ventana)'}: ${JSON.stringify(PUERTO)}`)
 }
 
