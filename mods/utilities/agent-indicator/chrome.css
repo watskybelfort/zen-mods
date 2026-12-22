@@ -293,6 +293,49 @@
   --zc-y: var(--zen-claude-offset-y, calc(var(--zc-edge) + 36px));
 }
 
+/* Encima de esa fila Zen pone la tarjeta de lo que suena, y la pastilla caia justo
+   sobre Siguiente y Silencio. Con tarjeta a la vista sube otros 48px; mientras se
+   despliega (al pasar el raton) crece por debajo de la pastilla, y se aparta. */
+:root[zen-right-side='true'][zen-sidebar-expanded='true']:not([zen-compact-mode='true'], [taskbartab]):not(
+    :has(#theme-Zen-Claude-Link:is([zen-claude-position^='top'], [zen-claude-position='bottom-left']))
+  ):has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([zen-removing])),
+:root[zen-sidebar-expanded='true']:not([zen-right-side='true'], [zen-compact-mode='true'], [taskbartab]):has(
+    #theme-Zen-Claude-Link[zen-claude-position='bottom-left']
+  ):has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([zen-removing])) {
+  --zc-y: var(--zen-claude-offset-y, calc(var(--zc-edge) + 84px));
+}
+
+:root[remotecontrol]::before,
+:root[remotecontrol]::after {
+  transition: opacity 0.16s ease;
+}
+
+:root[zen-right-side='true'][zen-sidebar-expanded='true']:not([zen-compact-mode='true'], [taskbartab]):not(
+    :has(#theme-Zen-Claude-Link:is([zen-claude-position^='top'], [zen-claude-position='bottom-left']))
+  ):has(#zen-media-controls-toolbar:hover)::before,
+:root[zen-right-side='true'][zen-sidebar-expanded='true']:not([zen-compact-mode='true'], [taskbartab]):not(
+    :has(#theme-Zen-Claude-Link:is([zen-claude-position^='top'], [zen-claude-position='bottom-left']))
+  ):has(#zen-media-controls-toolbar:hover)::after,
+:root[zen-sidebar-expanded='true']:not([zen-right-side='true'], [zen-compact-mode='true'], [taskbartab]):has(
+    #theme-Zen-Claude-Link[zen-claude-position='bottom-left']
+  ):has(#zen-media-controls-toolbar:hover)::before,
+:root[zen-sidebar-expanded='true']:not([zen-right-side='true'], [zen-compact-mode='true'], [taskbartab]):has(
+    #theme-Zen-Claude-Link[zen-claude-position='bottom-left']
+  ):has(#zen-media-controls-toolbar:hover)::after {
+  opacity: 0;
+}
+
+/* Con la barra plegada los botones van en columna y subir no libra ninguno: ahi la
+   pastilla se pone al lado de la barra, no encima. */
+:root[zen-right-side='true']:not([zen-sidebar-expanded='true'], [zen-compact-mode='true'], [taskbartab]):not(
+    :has(#theme-Zen-Claude-Link:is([zen-claude-position^='top'], [zen-claude-position='bottom-left']))
+  ),
+:root:not([zen-sidebar-expanded='true'], [zen-right-side='true'], [zen-compact-mode='true'], [taskbartab]):has(
+    #theme-Zen-Claude-Link[zen-claude-position='bottom-left']
+  ) {
+  --zc-x: var(--zen-claude-offset-x, calc(var(--zc-edge) + 48px));
+}
+
 /* --------------------------------------------------------------------------
    6. La etiqueta
    -------------------------------------------------------------------------- */
