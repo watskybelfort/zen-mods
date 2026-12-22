@@ -115,8 +115,11 @@
 }
 
 @media -moz-pref('zen-motion.urlbar') {
+  /* El !important le gana al `:root[remotecontrol] { animation: none !important }`
+     de Firefox: sin el, con un agente conectado el buscador salia de golpe. Aquella
+     regla era para que no temblaran sus rayas rojas, y Zen no las pinta. */
   #urlbar[breakout-extend] .urlbar-background {
-    animation: zm-urlbar-in var(--zm-dur-e) var(--zm-ease-out) both;
+    animation: zm-urlbar-in var(--zm-dur-e) var(--zm-ease-out) both !important;
     border-radius: 16px !important;
   }
 
