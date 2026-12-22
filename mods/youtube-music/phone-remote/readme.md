@@ -10,7 +10,8 @@ No es una app: es una página que sirve el propio Zen en la red de casa. Se abre
 
 ## Uso
 
-1. En music.youtube.com, en el PC, pulsa el botón del móvil de la barra del reproductor.
+1. En music.youtube.com, en el PC, pulsa el botón del móvil de la barra del reproductor (la de
+   siempre o la nueva que YouTube Music está sorteando; las órdenes funcionan igual en las dos).
 2. Escanea el QR con la cámara. O abre la dirección que sale y escribe el código de 6 cifras.
 3. Listo. El móvil queda emparejado un año, o hasta "Olvidar móviles" en ese mismo panel.
 
@@ -83,6 +84,7 @@ El motor usa las piezas de la propia página, medidas el 15-11-2026:
 ## Pruebas
 
 ```bash
+node dev/tools/probar-barra.mjs           # el botón y los enganches en las dos barras, sin navegador
 node dev/tools/probar-remoto.mjs          # parte pura, sin navegador (16 casos, QR contra python)
 bash mods/youtube-music/phone-remote/sonda/copia.sh crear      # copia de Zen, perfil en blanco, puerto 8643
 bash mods/youtube-music/phone-remote/sonda/copia.sh instalar

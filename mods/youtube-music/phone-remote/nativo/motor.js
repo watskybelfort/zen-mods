@@ -65,7 +65,8 @@
 
   const app = () => document.querySelector('ytmusic-app');
   const rep = () => document.querySelector('#movie_player');
-  const barra = () => document.querySelector('ytmusic-player-bar');
+  // La barra de siempre o la nueva: YouTube Music sortea cual sale (ver BarraYT).
+  const barra = () => document.querySelector('ytmusic-player-bar, ytmusic-miniplayer');
   const red = async (ruta, cuerpo) => {
     const a = app();
     if (!a || !a.networkManager) throw new Error('la pagina aun no esta lista');
@@ -137,7 +138,7 @@
       if (arte[0]) mejor = arte[0].src;
     } catch (e) { /* sin mediaSession */ }
     if (!mejor) {
-      const img = barra() && barra().querySelector('.image');
+      const img = barra() && barra().querySelector('.image, .ytmusicTrackInfoThumbnail');
       mejor = (img && img.src) || '';
     }
     return /^https:\/\//.test(mejor) ? mejor.replace(/=w\d+-h\d+/, '=w544-h544') : '';
@@ -160,6 +161,24 @@
     try { const l = letraViva(); return l ? String(l.firma()) : 'sin-mod'; } catch (e) { return 'error'; }
   };
 
+  // En la barra de siempre el estado es un atributo; en la nueva, el aria-pressed de
+  // cada boton (son los que pulsa la propia pagina con los atajos + y _).
+  const botonMegusta = (valor) => {
+    const b = barra();
+    return b && b.querySelector(valor === 'LIKE'
+      ? 'ytmusic-like-button-renderer #button-shape-like button, like-button-view-model button'
+      : 'ytmusic-like-button-renderer #button-shape-dislike button, dislike-button-view-model button');
+  };
+  const leerMegusta = () => {
+    const viejo = barra() && barra().querySelector('ytmusic-like-button-renderer');
+    if (viejo) return viejo.getAttribute('like-status') || 'INDIFFERENT';
+    for (const v of ['LIKE', 'DISLIKE']) {
+      const b = botonMegusta(v);
+      if (b && b.getAttribute('aria-pressed') === 'true') return v;
+    }
+    return 'INDIFFERENT';
+  };
+
   const leerEstado = () => {
     const m = rep();
     const st = estadoPagina();
@@ -167,10 +186,9 @@
     const vd = m.getVideoData() || {};
     const pl = st.player || {};
     const q = st.queue || {};
-    const byline = textoDe('.byline');
+    const byline = textoDe('.byline, .ytmusicTrackInfoBylineItem');
     const partes = byline.split(' • ').map((x) => x.trim()).filter(Boolean);
     const sl = barra() && barra().querySelector('#volume-slider');
-    const like = barra() && barra().querySelector('ytmusic-like-button-renderer');
     const items = q.items || [];
     // El indice de la cola sale de la API de la cola: `selectedItemIndex` del estado
     // se queda atras al tocar una pista de un album (medido: 0 con la segunda sonando).
@@ -185,7 +203,7 @@
     return {
       listo: true,
       videoId: vd.video_id || '',
-      titulo: textoDe('.title') || vd.title || '',
+      titulo: textoDe('.title, .ytmusicTrackInfoTitle') || vd.title || '',
       artista: partes[0] || vd.author || '',
       album: conAlbum ? partes.slice(1, -1).join(' • ') : '',
       anio: conAlbum ? partes[partes.length - 1] : '',
@@ -199,7 +217,7 @@
       silencio: !!(m.isMuted && m.isMuted()),
       repetir: q.repeatMode || 'NONE',
       aleatorio: !!q.shuffleEnabled,
-      megusta: (like && like.getAttribute('like-status')) || 'INDIFFERENT',
+      megusta: leerMegusta(),
       cola: { firma: firmaCola(items, sel), total: items.length, actual: sel },
       letra: firmaLetra(),
       sesion: !document.querySelector('ytmusic-nav-bar a.sign-in-link, ytmusic-nav-bar [href*="ServiceLogin"]'),
@@ -311,36 +329,37 @@
     },
     reproducir() { rep().playVideo(); },
     pausar() { rep().pauseVideo(); },
-    siguiente() { try { pulsar('.next-button'); } catch (e) { rep().nextVideo(); } },
-    anterior() { try { pulsar('.previous-button'); } catch (e) { rep().previousVideo(); } },
+    siguiente() { try { pulsar('.next-button, .ytmusicPlayerControlsNextButton'); } catch (e) { rep().nextVideo(); } },
+    anterior() { try { pulsar('.previous-button, .ytmusicPlayerControlsPreviousButton'); } catch (e) { rep().previousVideo(); } },
     posicion({ s }) {
       const m = rep();
       const d = Number(m.getDuration()) || 0;
       m.seekTo(d ? Math.min(s, Math.max(0, d - 1)) : s, true);
     },
     volumen({ v }) {
-      const sl = barra() && barra().querySelector('#volume-slider');
+      const sl = barra() && barra().querySelector('#volume-slider, .ytMusicMiniPlayerVolumePopup input');
       const m = rep();
-      if (m.isMuted && m.isMuted() && v > 0) { try { pulsar('.volume'); } catch (e) { m.unMute(); } }
+      if (m.isMuted && m.isMuted() && v > 0) { try { pulsar('.volume, .ytMusicMiniPlayerMuteButton'); } catch (e) { m.unMute(); } }
       if (sl) {
         sl.value = v;
+        // La barra nueva solo atiende a `input`. Sin esto sonaba bien, pero su
+        // deslizador se quedaba en el volumen de antes.
+        if (sl.localName === 'input') sl.dispatchEvent(new Event('input', { bubbles: true }));
         sl.dispatchEvent(new CustomEvent('change', { bubbles: true }));
       } else m.setVolume(v);
     },
     silencio({ on }) {
       const m = rep();
       if (!!(m.isMuted && m.isMuted()) === on) return;
-      try { pulsar('.volume'); } catch (e) { if (on) m.mute(); else m.unMute(); }
+      try { pulsar('.volume, .ytMusicMiniPlayerMuteButton'); } catch (e) { if (on) m.mute(); else m.unMute(); }
     },
     megusta({ valor }) {
-      const like = barra() && barra().querySelector('ytmusic-like-button-renderer');
-      if (!like) throw new Error('no hay boton de me gusta');
-      const b = like.querySelector(valor === 'LIKE' ? '#button-shape-like button' : '#button-shape-dislike button');
+      const b = botonMegusta(valor);
       if (!b) throw new Error('no hay boton de me gusta');
       b.click();
     },
-    aleatorio() { pulsar('.shuffle'); },
-    repetir() { pulsar('.repeat'); },
+    aleatorio() { pulsar('.shuffle, .ytmusicPlayerControlsShuffleButton'); },
+    repetir() { pulsar('.repeat, .ytmusicPlayerControlsRepeatButton'); },
     saltar({ i }) {
       const items = app().queue.getItems();
       const c = items[i] && P.deCola(items[i]);
@@ -464,19 +483,74 @@
     }
   };
 
+  /* === BARRA COMUN (inicio) =====================================================
+     YouTube Music tiene dos barras y sortea cual te toca: la de siempre
+     (ytmusic-player-bar) y la nueva (ytmusic-miniplayer), con su flag
+     music_web_enable_wiz_miniplayer. Este trozo sabe donde va un boton en cada una,
+     con un puesto fijo (1 letra, 2 descargas, 3 mezcla, 4 movil) y sin pisarse en
+     ventanas estrechas. Va repetido en los cuatro mods porque cada uno se instala
+     suelto; dev/tools/probar-barra.mjs vigila que las copias sean iguales. */
+  const BarraYT = {
+    CSS: `
+  [data-zen-orden] { --zbb: 40px; --zbm: 2px; --zbi: 24px; --zbf: none; --zbh: rgb(255 255 255 / 0.1); --zbc: rgb(255 255 255 / 0.7); }
+  @media (max-width: 800px) { ytmusic-player-bar [data-zen-orden] { --zbb: 34px; --zbm: 0px; --zbi: 22px; } }
+  @media (max-width: 700px) {
+    ytmusic-player-bar [data-zen-orden] { --zbb: 30px; --zbi: 20px; }
+    ytmusic-player-bar:has([data-zen-orden]) #left-controls { translate: -28px; }
+  }
+  ytmusic-miniplayer [data-zen-orden] { --zbb: 32px; --zbm: 0px; --zbi: 18px; --zbf: rgb(255 255 255 / 0.1); --zbh: rgb(255 255 255 / 0.2); --zbc: #fff; }
+  ytmusic-miniplayer:has([data-zen-orden]) { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+  @media (max-width: 1100px) {
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 16px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 4px; }
+  }
+  @media (max-width: 800px) { ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 4px; } }
+  @media (max-width: 700px) {
+    ytmusic-miniplayer [data-zen-orden] { --zbb: 28px; --zbi: 17px; }
+    ytmusic-miniplayer:has([data-zen-orden]) { column-gap: 8px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytMusicMiniPlayerRightSection { gap: 2px; }
+    ytmusic-miniplayer:has([data-zen-orden]) .ytmusicPlayerControlsMainControls { gap: 0px; }
+  }`,
+
+    sitio() {
+      const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
+      if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
+      const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+      return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
+    },
+
+    /* Se puede llamar cada segundo: si el boton ya esta en su barra no toca nada. */
+    poner(boton, orden) {
+      const s = this.sitio();
+      if (!s) return false;
+      if (boton.parentElement === s.donde) return true;
+      if (!document.getElementById('zen-barra-comun')) {
+        const st = document.createElement('style');
+        st.id = 'zen-barra-comun';
+        st.textContent = this.CSS;
+        (document.head || document.documentElement).appendChild(st);
+      }
+      boton.dataset.zenOrden = String(orden);
+      const detras = [...s.donde.children].find((e) => Number(e.dataset.zenOrden) > orden);
+      s.donde.insertBefore(boton, detras || s.antes);
+      return true;
+    },
+  };
+  /* === BARRA COMUN (fin) ===================================================== */
+
   // --- Panel ---------------------------------------------------------------------
   // La letra es la de la pagina (Roboto), la misma que usa Zen Mezcla en su panel:
   // lo que se pone en YouTube Music tiene que leerse como YouTube Music.
   const svgNs = 'http://www.w3.org/2000/svg';
   // ESTILO DE LOS MODS (16-11-2026): el de la app del movil, con aire de iOS.
   const CSS = `
-.zr-boton { width: 40px; height: 40px; margin: 0 2px; padding: 8px; border: 0; border-radius: 50%; background: none;
-  color: rgb(255 255 255 / 0.7); cursor: pointer; flex: none; position: relative; }
-.zr-boton:hover { color: #fff; background: rgb(255 255 255 / 0.1); }
+.zr-boton { width: var(--zbb, 40px); height: var(--zbb, 40px); margin: 0 var(--zbm, 2px); padding: 0; border: 0; border-radius: 50%; background: var(--zbf, none);
+  color: var(--zbc, rgb(255 255 255 / 0.7)); cursor: pointer; flex: none; position: relative; }
+.zr-boton:hover { color: #fff; background: var(--zbh, rgb(255 255 255 / 0.1)); }
 .zr-boton[data-conectado="true"] { color: #fff; }
-.zr-boton[data-conectado="true"]::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 7px; height: 7px;
+.zr-boton[data-conectado="true"]::after { content: ""; position: absolute; right: 20%; bottom: 20%; width: 7px; height: 7px;
   border-radius: 50%; background: #34c759; box-shadow: 0 0 0 2px #212121; }
-.zr-boton svg { display: block; width: 24px; height: 24px; }
+.zr-boton svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 24px); }
 .zr-panel { position: fixed; z-index: 2147483000; width: 320px; padding: 16px 12px 12px; border-radius: 18px; box-sizing: border-box;
   background: rgb(30 30 32 / 0.92); backdrop-filter: blur(30px) saturate(1.8);
   border: 1px solid rgb(255 255 255 / 0.1); box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
@@ -624,8 +698,7 @@
     },
 
     ponerBoton() {
-      const b0 = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
-      if (!b0 || (this.boton && this.boton.isConnected)) return;
+      if (!BarraYT.sitio()) return;
       if (!this.nodo) {
         const st = this.crear('style');
         st.textContent = CSS;
@@ -652,9 +725,7 @@
           } else this.cerrar();
         });
       }
-      const menu = b0.querySelector('#expanding-menu');
-      if (menu && menu.parentElement === b0) b0.insertBefore(b, menu);
-      else b0.insertBefore(b, b0.firstChild);
+      BarraYT.poner(b, 4);
       this.boton = b;
       this.pintar();
     },
