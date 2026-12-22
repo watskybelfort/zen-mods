@@ -7,14 +7,12 @@
 // no tanto como configuracion permanente.
 // ===========================================================================
 
-// Interprete baseline: aunque se llame interprete, genera codigo maquina al
-// arrancar. Apagarlo deja el motor en interpretacion pura, sin nada escribible
-// y ejecutable a la vez para el contenido web. Es el ultimo trozo de JIT que
-// quedaba vivo tras el nivel strict, y tambien el que mas rendimiento cuesta.
-user_pref("javascript.options.blinterp", false);
+// El interprete baseline (blinterp) NO se apaga, aunque estuvo aqui: con el nivel
+// strict las paginas ya van sin JIT, y esta pref solo frenaba la interfaz de Zen,
+// de 100 a 780 ms en el mismo bucle.
 
 // El motor de expresiones regulares tambien compila a nativo, y ha tenido sus
-// propios CVE. Cae en el mismo saco.
+// propios CVE. Este no cuenta como JIT y por eso va aparte; la interfaz no lo nota.
 user_pref("javascript.options.native_regexp", false);
 
 // WebGL. Entrega datos de la pagina directamente a los drivers graficos, que
@@ -23,6 +21,10 @@ user_pref("javascript.options.native_regexp", false);
 //
 // Rompe: mapas en 3D, visores de modelos, juegos web, algunos graficos.
 user_pref("webgl.disabled", true);
+
+// WebGPU: el sucesor de WebGL, y la misma superficie. Sin esto, apagar el otro
+// dejaba la puerta de al lado abierta.
+user_pref("dom.webgpu.enabled", false);
 
 // Service workers: codigo de la pagina que queda registrado y puede ejecutarse
 // en segundo plano, incluso sin la pestana abierta. Reduce la superficie
