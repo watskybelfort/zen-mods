@@ -87,19 +87,27 @@
       if (!doc.__zenInmersivoObs) {
         // Si la pagina mete hojas despues, la nuestra vuelve al final. Y mientras
         // no haya <head>, se espera a que aparezca para mudarse alli.
+        // Y si la quita —un framework que rehace el <head>— se vuelve a poner, con un
+        // tope: con una pagina que la borra cada vez no hay pelea que ganar.
+        let vueltas = 0;
+        let cabeza = null;
+        const mirarHead = () => {
+          if (!doc.head || doc.head === cabeza) return false;
+          cabeza = doc.head;
+          obs.observe(cabeza, { childList: true });
+          return true;
+        };
         const obs = new win.MutationObserver((cambios) => {
-          for (const m of cambios) {
-            if (m.addedNodes.length) {
-              const nuestra = doc.getElementById(ID);
-              if (nuestra && nuestra.textContent && ![...m.addedNodes].includes(nuestra)) ponerUltima(doc, nuestra);
-              break;
-            }
+          const nueva = mirarHead();
+          const nuestra = doc.getElementById(ID);
+          if (!nuestra) {
+            if (activo() && vueltas < 10 && (nueva || cambios.some((m) => [...m.removedNodes].some((x) => x.id === ID)))) { vueltas++; aplicar(doc); }
+            return;
           }
+          if (nuestra.textContent && cambios.some((m) => m.addedNodes.length && ![...m.addedNodes].includes(nuestra))) ponerUltima(doc, nuestra);
         });
         obs.observe(doc.documentElement, { childList: true });
-        const mirarHead = () => { if (doc.head) obs.observe(doc.head, { childList: true }); };
-        if (doc.head) mirarHead();
-        else doc.addEventListener('DOMContentLoaded', () => { mirarHead(); const n = doc.getElementById(ID); if (n && n.textContent) ponerUltima(doc, n); }, { once: true });
+        if (!mirarHead()) doc.addEventListener('DOMContentLoaded', () => { mirarHead(); const n = doc.getElementById(ID); if (n && n.textContent) ponerUltima(doc, n); }, { once: true });
         Object.defineProperty(doc, '__zenInmersivoObs', { value: obs });
       }
     } catch (e) {
