@@ -159,5 +159,18 @@ prueba('ajustes basura no rompen', () => {
   if (!r.css.length) throw new Error('deberia aplicar con valores por defecto');
 });
 
+prueba('YouTube Music estrecho: el reproductor solo se recoloca desde 616 px', () => {
+  const copia = P.adaptar(JSON.parse(JSON.stringify(catalogo)));
+  const css = P.cssPara('music.youtube.com', copia, {}).css;
+  const original = P.cssPara('music.youtube.com', catalogo, {}).css;
+  if (original.includes('616px')) throw new Error('adaptar ha tocado el catalogo de partida');
+  if ((css.match(/@media \(min-width: 616px\)/g) || []).length !== 7) throw new Error('una de las siete funciones ya no existe en el catalogo');
+  // Quitando las envolturas tiene que quedar el mismo CSS.
+  const sin = css.replace(/@media \(min-width: 616px\) \{\n([\s\S]*?)\n\}(?=\n(?:@media|[^\n]))/g, '$1');
+  if (sin.length > original.length + 200) throw new Error('la envoltura ha cambiado el CSS');
+  if (!/--ts-body-color: #00000000/.test(css.split('@media')[0])) throw new Error('la transparencia tiene que seguir en estrecho');
+  if (P.cssPara('youtube.com', copia, {}).css !== P.cssPara('youtube.com', catalogo, {}).css) throw new Error('ha cambiado otra web');
+});
+
 console.log(`\n${bien} bien, ${mal} mal`);
 process.exit(mal ? 1 : 0);

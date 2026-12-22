@@ -54,6 +54,10 @@ Apagado de emergencia: `zen.inmersivo.encendido` en `false`.
 El `<style>` lleva el mismo id que el de la extensión: Zen Sin Cristal y la capa web
 de Acrylic Zen ya sabían convivir con él.
 
+Lo que se corrige del catálogo se hace al cargarlo, en `adaptar` de `puro.js`, y no en
+`styles.json`, que se baja solo. Hoy es una cosa: en YouTube Music por debajo de 616 px
+no se recoloca el reproductor, porque sus controles se salían de la ventana.
+
 ## Créditos
 
 Catálogo y extensión: [sameerasw](https://github.com/sameerasw), licencia MIT

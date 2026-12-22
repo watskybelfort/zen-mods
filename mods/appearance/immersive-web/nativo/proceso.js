@@ -40,7 +40,7 @@
     }
     if (cat !== catalogoVisto) {
       caja.texto = cat;
-      Cu.evalInSandbox('globalThis.catalogo = JSON.parse(texto); delete globalThis.texto;', caja);
+      Cu.evalInSandbox('globalThis.catalogo = ZenInmersivoPuro.adaptar(JSON.parse(texto)); delete globalThis.texto;', caja);
       catalogoVisto = cat;
     }
     const aj = sd().get('zen-inmersivo:ajustes') || '{}';

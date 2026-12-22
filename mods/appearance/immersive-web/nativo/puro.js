@@ -286,5 +286,27 @@
     return true;
   };
 
-  return { GLOBAL_DEFECTO, normalizar, ajustesCompletos, cssPara, funcionesDe, catalogoValido, mejorClave };
+  // ARREGLOS PROPIOS SOBRE EL CATALOGO. Se aplican al cargarlo, en memoria: el
+  // catalogo se baja solo cada dos horas y editarlo duraria eso. cssPara se queda
+  // fuera, que es la traduccion fiel y se compara byte a byte con la extension.
+  //
+  // YouTube Music por debajo de 616 px cambia a su disposicion estrecha y estas
+  // funciones le recolocan el reproductor como si fuera ancho: los controles se salian
+  // por abajo y las pestanas desaparecian. Ahi no aplican.
+  const SOLO_ANCHO = {
+    'music.youtube.com.css': {
+      consulta: '(min-width: 616px)',
+      funciones: ['Player sidebar', 'Centered player', 'Nav background removal', 'Player bar styling', 'Mini player tweaks', 'Immersive player', 'Centered player bar'],
+    },
+  };
+  const adaptar = (catalogo) => {
+    const web = (catalogo && catalogo.website) || {};
+    for (const [clave, { consulta, funciones }] of Object.entries(SOLO_ANCHO)) {
+      const suyas = web[clave] || {};
+      for (const f of funciones) if (typeof suyas[f] === 'string') suyas[f] = `@media ${consulta} {\n${suyas[f]}\n}`;
+    }
+    return catalogo;
+  };
+
+  return { GLOBAL_DEFECTO, adaptar, normalizar, ajustesCompletos, cssPara, funcionesDe, catalogoValido, mejorClave };
 });
