@@ -33,7 +33,7 @@ import * as z from '../../installer/lib/zen.mjs'
 
 const BASE = path.join(fs.realpathSync.native(os.tmpdir()), 'zen-copias')
 const APP = path.join(BASE, 'app')
-const NATIVOS = ['sin-cristal', 'modo-oscuro', 'inmersivo', 'letra', 'mezcla', 'remoto', 'descargas', 'sintonia', 'web-apps', 'caratula', 'isla', 'motion']
+const NATIVOS = ['sin-cristal', 'modo-oscuro', 'inmersivo', 'letra', 'mezcla', 'remoto', 'descargas', 'sintonia', 'web-apps', 'caratula', 'isla', 'motion', 'mini']
 const SIN_HACER = { caratula: 'youtube-music/living-cover', isla: 'appearance/island', motion: 'appearance/motion' }
 
 const [orden, num, ...resto] = process.argv.slice(2)

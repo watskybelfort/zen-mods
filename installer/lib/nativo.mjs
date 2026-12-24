@@ -35,7 +35,7 @@ import * as z from './zen.mjs'
  * Asi cada instalador reconoce como propio el que dejo el otro y lo puede
  * actualizar al compartido sin quejarse.
  */
-export const MARCA_NUESTRA = /Zen Letra Viva|Zen Sintonia|Zen Sin Cristal|Zen Web Apps|Zen Modo Oscuro|Zen Mezcla|Zen Remoto|Zen Inmersivo|Zen Descargas|Zen Caratula|Zen Isla|Zen Motion/
+export const MARCA_NUESTRA = /Zen Letra Viva|Zen Sintonia|Zen Sin Cristal|Zen Web Apps|Zen Modo Oscuro|Zen Mezcla|Zen Remoto|Zen Inmersivo|Zen Descargas|Zen Caratula|Zen Isla|Zen Motion|Zen Mini/
 
 /**
  * Los mods nativos que carga el config.js compartido, por su carpeta del perfil.
@@ -64,6 +64,7 @@ export const MODS_NATIVOS = [
   { dir: 'zen-caratula', nombre: 'Zen Caratula', pieza: 'proceso.js' },
   { dir: 'zen-isla', nombre: 'Zen Isla', pieza: 'ventana.js' },
   { dir: 'zen-motion', nombre: 'Zen Motion', pieza: 'ventana.js' },
+  { dir: 'zen-mini', nombre: 'Zen Mini', pieza: 'proceso.js' },
 ]
 
 /**

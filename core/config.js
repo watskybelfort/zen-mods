@@ -201,6 +201,14 @@ try {
       publicar: null,
       ventana: 'ventana.js',
     },
+    // El widget de la app de YouTube Music. Inyector para el volumen, el tiempo y la letra.
+    {
+      nombre: 'Zen Mini',
+      dir: 'zen-mini',
+      inyector: 'proceso.js',
+      publicar: null,
+      ventana: 'ventana.js',
+    },
     {
       nombre: 'Zen Motion',
       dir: 'zen-motion',
