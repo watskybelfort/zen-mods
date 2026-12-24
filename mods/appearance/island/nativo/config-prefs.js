@@ -10,6 +10,7 @@ pref('general.config.sandbox_enabled', false);
 
 // --- Las del mod: salen en Ajustes > Zen Mods > Zen Isla ----------------------
 pref('zen.isla.musica', true);
+pref('zen.isla.musica-solo-ytmusic', true);
 pref('zen.isla.musica-solo-compacto', false);
 pref('zen.isla.descargas', true);
 

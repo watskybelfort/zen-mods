@@ -6,6 +6,12 @@
     "defaultValue": true
   },
   {
+    "property": "zen.isla.musica-solo-ytmusic",
+    "label": "Mostrar solo las canciones de YouTube Music",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
     "property": "zen.isla.musica-solo-compacto",
     "label": "Mostrar las canciones solo en modo compacto, cuando no se ve el reproductor de la barra lateral",
     "type": "checkbox",

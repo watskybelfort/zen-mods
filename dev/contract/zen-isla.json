@@ -26,6 +26,16 @@
   ],
   "hooks": [
     {
+      "token": "BrowserWindowTracker.getTopWindow",
+      "buscar": "getTopWindow(",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "modules/BrowserWindowTracker.sys.mjs",
+      "para": "la ventana normal de Zen cuando lo ultimo usado fue una app web",
+      "si_falta": "con la app de YouTube Music como ultima ventana, la isla falla al decidir donde salir"
+    },
+    {
       "token": ".browserSidebarContainer",
       "buscar": "browserSidebarContainer",
       "kind": "class",

@@ -6,7 +6,7 @@ elemento está oculto, vacío y sin animaciones.
 
 | Cuándo | Qué enseña |
 | --- | --- |
-| Cambia la canción en una pestaña que no estás mirando | Portada, título y artista durante unos 4 segundos, con las barritas del color de la portada |
+| Cambia la canción de YouTube Music y no la estás mirando, en una pestaña o en su app web | Portada, título y artista durante unos 4 segundos, con las barritas del color de la portada |
 | Hay una descarga en marcha | Nombre, velocidad y un anillo que avanza. A los 3 segundos se encoge hasta quedar solo el anillo (40 px) |
 | Hay varias descargas a la vez | Un solo aviso con el avance de todas juntas |
 | Suena otra canción mientras descargas | La canción en la píldora y el anillo aparte, en una gota al lado |
@@ -25,7 +25,8 @@ descarga en marcha, a las descargas de Zen.
 - **No tapa botones.** Nace por debajo de la cabecera de la página y, en vista dividida,
   centrada en la hoja activa. Si cambias de hoja, se desliza a la otra.
 - **Una sola ventana.** Los avisos salen en la ventana activa, aunque la música suene en
-  otra. Lo de las ventanas privadas se queda en las privadas.
+  otra. Una app web solo cuenta como activa mientras tiene el foco: si no, el aviso va a la
+  ventana normal. Lo de las ventanas privadas se queda en las privadas.
 - **No avisa de los anuncios** de YouTube y YouTube Music, ni de los que se titulan
   «Anuncio» o «Advertisement».
 - Se oculta con un video a pantalla completa y respeta la opción de reducir movimiento.
@@ -37,10 +38,11 @@ En *Ajustes > Zen Mods > Zen Isla*. Surten efecto al momento, sin reiniciar.
 | Ajuste | De fábrica |
 | --- | --- |
 | Mostrar la canción cuando cambia en una pestaña que no estás mirando | Sí |
+| Mostrar solo las canciones de YouTube Music | Sí |
 | Mostrar las canciones solo en modo compacto | No |
 | Mostrar las descargas, también las de Zen Descargas | Sí |
 
-El segundo viene bien si ya ves la canción en la barra lateral, por ejemplo con Carátula
+El de modo compacto viene bien si ya ves la canción en la barra lateral, por ejemplo con Carátula
 Viva. Mientras la Isla enseña las descargas, la animación de descarga de Zen se apaga; al
 apagar ese ajuste o el mod, vuelve sola.
 

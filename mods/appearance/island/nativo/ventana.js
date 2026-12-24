@@ -94,13 +94,14 @@
   const ESPERA_RATON = 250;
   const ALTO = 40;
   const DURA = { musica: 4200, fin: 3400, pildora: 3000 };
-  const PREF = { musica: 'zen.isla.musica', compacto: 'zen.isla.musica-solo-compacto', descargas: 'zen.isla.descargas' };
+  const PREF = { musica: 'zen.isla.musica', compacto: 'zen.isla.musica-solo-compacto', soloYtm: 'zen.isla.musica-solo-ytmusic', descargas: 'zen.isla.descargas' };
   const PREF_ZEN = 'zen.downloads.download-animation';
   const PREF_FABRICA = 'zen.isla.animacion-de-fabrica';
   const PREF_MODS = 'zen.mods.updated-value-observer';
 
   const { Downloads } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');
   const { DownloadUtils } = ChromeUtils.importESModule('resource://gre/modules/DownloadUtils.sys.mjs');
+  const { BrowserWindowTracker } = ChromeUtils.importESModule('resource:///modules/BrowserWindowTracker.sys.mjs');
   const { PrivateBrowsingUtils } = ChromeUtils.importESModule('resource://gre/modules/PrivateBrowsingUtils.sys.mjs');
 
   const D = document;
@@ -120,7 +121,13 @@
   const tr = (en, es) => (idioma() === 'es' ? es : en);
   const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const encendida = () => getComputedStyle(raizDoc).getPropertyValue('--isla-activa').trim() === '1';
-  const ventanaActiva = () => Services.wm.getMostRecentWindow('navigator:browser');
+  // Una app web (YouTube Music) solo cuenta si se esta usando. Si fue lo ultimo que se toco
+  // pero ya no tiene el foco, los avisos van a la ventana normal de Zen.
+  const ventanaActiva = () => {
+    const w = Services.wm.getMostRecentWindow('navigator:browser');
+    if (!w?.document.documentElement.hasAttribute('taskbartab') || Services.focus.activeWindow === w) return w;
+    return BrowserWindowTracker.getTopWindow({ private: PrivateBrowsingUtils.isWindowPrivate(w) }) || w;
+  };
   const activa = () => ventanaActiva() === window;
   const escuchar = (o, tipo, f, op) => { o.addEventListener(tipo, f, op); dejar.push(() => o.removeEventListener(tipo, f, op)); };
 
@@ -480,6 +487,8 @@
     try { mm.loadFrameScript(ES_ANUNCIO, false); } catch (e) { registrar('no pude mirar si hay anuncio: ' + e); fin(false); }
   });
 
+  const esYtm = (browser) => { try { return browser.currentURI.host === 'music.youtube.com'; } catch (e) { return false; } };
+
   const oidos = new Map();   // MediaController -> { id, fin }
   const cambio = async (ctl, tab, o) => {
     // Los metadatos llegan a trozos: titulo primero, artista y portada despues.
@@ -497,7 +506,7 @@
       if (o.turno !== turno || !ctl.isPlaying) return;
       const primera = !o.id;
       o.id = id;
-      if (primera) return;
+      if (primera || (pref(PREF.soloYtm, true) && !esYtm(tab.linkedBrowser))) return;
       const w = ventanaActiva();
       const mirando = w === window && tab.linkedBrowser.docShellIsActive;
       if (!mirando && w?.ZenIsla?.privada === privada) w.ZenIsla.sonar({ ctl, m, tab });
@@ -778,7 +787,7 @@
   for (const ms of [0, 1500, 5000]) setTimeout(animacionDeZen, ms);   // las hojas de los mods entran tarde
 
   // Al cambiar de ventana, la que deja de ser la activa se recoge y la otra sigue.
-  escuchar(window, 'activate', () => setTimeout(() => {
+  for (const t of ['activate', 'deactivate']) escuchar(window, t, () => setTimeout(() => {
     for (const w of Services.wm.getEnumerator('navigator:browser')) w.ZenIsla?.repasar();
   }, 0));
   let pedido = 0;
