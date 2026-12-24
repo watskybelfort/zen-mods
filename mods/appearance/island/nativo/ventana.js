@@ -77,13 +77,15 @@
       max: Math.max(120, Math.round(hoja.width - 24)),
     });
 
+    const cubre = (caja, p) => p.x >= caja.x && p.x <= caja.x + caja.width && p.y >= caja.y && p.y <= caja.y + caja.height;
+
     const reloj = (s) => {
       s = Math.max(0, Math.floor(s || 0));
       const h = Math.floor(s / 3600);
       const m = Math.floor((s % 3600) / 60);
       return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`;
     };
-    return { muelle, resumen, tituloDeAnuncio, elegir, sitio, reloj };
+    return { muelle, resumen, tituloDeAnuncio, elegir, sitio, cubre, reloj };
   })();
   if (typeof window === 'undefined') { globalThis.ZenIslaPuro = Puro; return; }
 
@@ -129,6 +131,8 @@
     return BrowserWindowTracker.getTopWindow({ private: PrivateBrowsingUtils.isWindowPrivate(w) }) || w;
   };
   const activa = () => ventanaActiva() === window;
+  const esApp = raizDoc.hasAttribute('taskbartab');
+  const ventanaNormal = () => BrowserWindowTracker.getTopWindow({ private: privada });
   const escuchar = (o, tipo, f, op) => { o.addEventListener(tipo, f, op); dejar.push(() => o.removeEventListener(tipo, f, op)); };
 
   const el = (tag, clase, ...hijos) => {
@@ -265,10 +269,13 @@
 
   const repasar = () => {
     if (cerrada) return;
-    const puede = activa() && encendida();
+    const si = encendida();
+    const soy = si && activa();
+    // La musica de una app web sale en la ventana normal aunque el foco lo tenga la app.
+    const puede = (a) => soy || (si && a.deApp && ventanaNormal() === window);
     // Lo pasajero que no se pudo ver no se guarda para luego.
-    if (!puede) for (const [k, a] of avisos) if (a.dura) avisos.delete(k), a.alQuitar?.();
-    const a = puede ? Puro.elegir(avisos.values()) : null;
+    for (const [k, a] of avisos) if (a.dura && !puede(a)) avisos.delete(k), a.alQuitar?.();
+    const a = Puro.elegir([...avisos.values()].filter(puede));
     if (a) mostrar(a); else recoger();
   };
   const avisar = (a) => {
@@ -469,8 +476,28 @@
   const sonar = (datos) => {
     if (!pref(PREF.musica, true) || (pref(PREF.compacto, false) && !compacto())) return;
     if (!encendida()) return;
-    avisar(verMusica(datos));
+    pendiente = null;
+    if (datos.deApp && tapada()) { pendiente = { ...datos, t: performance.now() }; return; }
+    avisar(Object.assign(verMusica(datos), { deApp: datos.deApp }));
   };
+  // Una cancion cambiada desde la app, con esta ventana debajo o minimizada, se guarda y se
+  // ensena al volver: si no, el aviso se gastaria sin que nadie lo viera.
+  const GUARDA = 120000;
+  let pendiente = null;
+  const tapada = () => {
+    if (window.windowState === window.STATE_MINIMIZED || window.isFullyOccluded) return true;
+    const w = Services.focus.activeWindow;
+    if (!w || w === window || !w.document.documentElement.hasAttribute('taskbartab')) return false;
+    const h = (gBrowser.selectedBrowser?.closest('.browserSidebarContainer') || gBrowser.tabpanels).getBoundingClientRect();
+    return Puro.cubre({ x: w.screenX, y: w.screenY, width: w.outerWidth, height: w.outerHeight }, { x: mozInnerScreenX + h.x + h.width / 2, y: mozInnerScreenY + h.y + 30 });
+  };
+  const alVolver = () => {
+    const p = pendiente;
+    pendiente = null;
+    if (!p || cerrada || performance.now() - p.t > GUARDA) return;
+    try { if (p.ctl.isPlaying && p.ctl.getMetadata().title === p.m.title) sonar(p); } catch (e) { /* ya no suena */ }
+  };
+  escuchar(window, 'activate', () => setTimeout(alVolver, 350));
 
   // YouTube marca el reproductor durante los anuncios, y eso solo lo sabe la pagina.
   const ES_ANUNCIO = 'data:application/javascript,' + encodeURIComponent(
@@ -490,6 +517,9 @@
   const esYtm = (browser) => { try { return browser.currentURI.host === 'music.youtube.com'; } catch (e) { return false; } };
 
   const oidos = new Map();   // MediaController -> { id, fin }
+  const ultima = new WeakMap();   // MediaController -> la ultima cancion contada
+  const vueltas = new Map();      // MediaController -> su oyente de 'activated'
+  dejar.push(() => { for (const [c, f] of vueltas) c.removeEventListener('activated', f); });
   const cambio = async (ctl, tab, o) => {
     // Los metadatos llegan a trozos: titulo primero, artista y portada despues.
     const turno = o.turno = (o.turno || 0) + 1;
@@ -499,25 +529,33 @@
       let m;
       try { m = ctl.getMetadata(); } catch (e) { return; }
       const id = m.title + '|' + (m.artist || '');
-      if (!m.title || o.id === id) return;
+      if (!m.title || ultima.get(ctl) === id) return;
       // Durante un anuncio no se avisa ni se apunta nada; al acabar se vuelve a mirar,
       // porque la pagina no siempre repite los metadatos de la cancion.
       if (Puro.tituloDeAnuncio(m.title) || await enAnuncio(tab.linkedBrowser)) { await new Promise((r) => setTimeout(r, 2000)); continue; }
       if (o.turno !== turno || !ctl.isPlaying) return;
-      const primera = !o.id;
-      o.id = id;
-      if (primera || (pref(PREF.soloYtm, true) && !esYtm(tab.linkedBrowser))) return;
-      const w = ventanaActiva();
+      ultima.set(ctl, id);
+      // Lo que ya sonaba al cargar no es un cambio. Lo que empieza despues, si.
+      const callada = o.callada;
+      o.callada = false;
+      if (callada || (pref(PREF.soloYtm, true) && !esYtm(tab.linkedBrowser))) return;
+      const w = esApp ? ventanaNormal() : ventanaActiva();
       const mirando = w === window && tab.linkedBrowser.docShellIsActive;
-      if (!mirando && w?.ZenIsla?.privada === privada) w.ZenIsla.sonar({ ctl, m, tab });
+      if (!mirando && w?.ZenIsla?.privada === privada) w.ZenIsla.sonar({ ctl, m, tab, deApp: esApp });
       return;
     }
   };
-  const suena = (tab) => {
+  const suena = (tab, callada = false) => {
     if (!tab.hasAttribute('soundplaying')) return;
     const ctl = tab.linkedBrowser?.browsingContext?.mediaController;
     if (!ctl || oidos.has(ctl)) return;
-    const o = {};
+    const o = { callada };
+    // La pagina puede soltar el controlador y retomarlo sin que la pestana deje de sonar.
+    if (!vueltas.has(ctl)) {
+      const vuelve = () => { if (!cerrada && tab.isConnected) suena(tab); };
+      vueltas.set(ctl, vuelve);
+      ctl.addEventListener('activated', vuelve);
+    }
     const f = () => { cambio(ctl, tab, o).catch((e) => registrar('musica: ' + e)); };
     const fin = () => {
       ctl.removeEventListener('metadatachange', f);
@@ -536,11 +574,11 @@
   };
   const callar = (ctl) => { if (avisos.get('musica')?.ctl === ctl) quitar('musica'); };
   escuchar(window, 'TabAttrModified', (e) => { if (e.detail.changed.includes('soundplaying')) suena(e.target); });
-  escuchar(window, 'TabClose', (e) => { for (const o of [...oidos.values()]) if (o.tab === e.target) o.fin(); });
+  escuchar(window, 'TabClose', (e) => { for (const [c, o] of [...oidos]) if (o.tab === e.target) { o.fin(); c.removeEventListener('activated', vueltas.get(c)); vueltas.delete(c); } });
   // Una pestana traida de otra ventana llega ya sonando.
-  escuchar(window, 'TabOpen', (e) => { if (e.detail?.adoptedTab) setTimeout(() => { if (!cerrada) suena(e.target); }, 500); });
+  escuchar(window, 'TabOpen', (e) => { if (e.detail?.adoptedTab) setTimeout(() => { if (!cerrada) suena(e.target, true); }, 500); });
   dejar.push(() => [...oidos.values()].forEach((o) => o.fin()));
-  for (const t of gBrowser.tabs) suena(t);
+  for (const t of gBrowser.tabs) suena(t, true);
 
   // --- Descargas ------------------------------------------------------------------------
   const SVG = `<svg xmlns="http://www.w3.org/2000/svg" class="isla-anillo" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/><circle class="av" cx="18" cy="18" r="15.9" stroke-dashoffset="100"/><path class="fl" d="M18 11.5v12M13 19l5 5 5-5"/><path class="ok" d="M11.5 18.6l4.6 4.6 8.6-9.6"/><path class="no" d="M18 10.5v9M18 25v.1"/></svg>`;

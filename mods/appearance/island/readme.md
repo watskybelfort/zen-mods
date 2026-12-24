@@ -25,8 +25,8 @@ descarga en marcha, a las descargas de Zen.
 - **No tapa botones.** Nace por debajo de la cabecera de la página y, en vista dividida,
   centrada en la hoja activa. Si cambias de hoja, se desliza a la otra.
 - **Una sola ventana.** Los avisos salen en la ventana activa, aunque la música suene en
-  otra. Una app web solo cuenta como activa mientras tiene el foco: si no, el aviso va a la
-  ventana normal. Lo de las ventanas privadas se queda en las privadas.
+  otra. La música de una app web avisa siempre en la ventana normal; si la app la tapa o está
+  minimizada, el aviso espera hasta dos minutos y sale al volver. Lo de las ventanas privadas se queda en las privadas.
 - **No avisa de los anuncios** de YouTube y YouTube Music, ni de los que se titulan
   «Anuncio» o «Advertisement».
 - Se oculta con un video a pantalla completa y respeta la opción de reducir movimiento.

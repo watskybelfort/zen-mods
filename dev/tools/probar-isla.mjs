@@ -58,6 +58,11 @@ es('en la hoja activa y bajo su cabecera', P.sitio(hoja, { x: 715, y: 9, width: 
 es('sin cabecera, arriba de la hoja', P.sitio(hoja, null).y, 19)
 es('con la cabecera plegada, igual', P.sitio(hoja, { x: 715, y: 9, width: 700, height: 0 }).y, 19)
 
+// --- La app encima
+const app = { x: -1500, y: 0, width: 800, height: 600 }
+es('la app tapa el sitio de la isla, tambien en un monitor a la izquierda', P.cubre(app, { x: -1000, y: 40 }), true)
+es('la app al lado no lo tapa', P.cubre(app, { x: 300, y: 40 }), false)
+
 // --- Anuncios y tiempo
 es('titulos que son un anuncio', ['Advertisement', ' anuncio ', 'Spotify', 'Spotify Ad'].every(P.tituloDeAnuncio), true)
 es('canciones que lo parecen', ['El anuncio', 'Publicidad enganosa', 'Spotify Sessions', ''].some(P.tituloDeAnuncio), false)
