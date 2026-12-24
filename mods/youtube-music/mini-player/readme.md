@@ -6,10 +6,12 @@ Solo existe en la ventana de la aplicación web: en las pestañas normales no ap
 - **En reposo**, 320 × 320 y solo la portada.
 - **Al pasar el ratón**: título, progreso, anterior, pausa, siguiente y volumen. La rueda también mueve
   el volumen.
-- **Con letra**: la ventana crece, la portada se encoge arriba y la letra corre en el centro. Un clic en
-  una línea lleva la canción ahí. La pone [Live Lyrics](../live-lyrics/); sin ese mod, el widget lo dice.
+- **Letra**, a elegir en el menú de su botón: *Sobre la portada*, en el mismo cuadrado, o *Vista completa*,
+  con la ventana más alta y la portada arriba. Un clic en una línea lleva la canción ahí. La pone
+  [Live Lyrics](../live-lyrics/); sin ese mod, el widget lo dice.
+- **A continuación**: el botón de la derecha enseña las canciones que siguen (hasta 100). Un clic la pone.
 - **Siempre encima** (Windows), con el botón de la chincheta. Viene encendido.
-- Se arrastra desde cualquier parte y recuerda su sitio y si tenía la letra abierta.
+- Se arrastra desde cualquier parte y recuerda su sitio y qué vista de la letra tenías.
 - El botón de las flechas devuelve la ventana a su tamaño y posición exactos.
 
 ## Se instala en dos pasos
