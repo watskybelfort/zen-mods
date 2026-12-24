@@ -1,0 +1,79 @@
+{
+  "mod": "zen-mini",
+  "name": "Zen Mini",
+  "verificado_en": "Zen 1.27.1b / Gecko 162",
+  "testigo": "--mini-activo",
+  "nota": "Fronteras de casa que ninguna build avisa: --mini-activo (chrome.css la declara, ventana.js la lee), window.__zenLetra.firma/letra de Live Lyrics y los mensajes zen-mini:* entre ventana.js y proceso.js. El volumen comparte lo medido con zen-caratula.json.",
+  "vivo": [
+    {
+      "que": "en una ventana normal no hay widget ni boton",
+      "js": "return String(document.documentElement.hasAttribute('taskbartab') || !(window.ZenMini || document.getElementById('zen-mini-boton')));",
+      "espera": "true",
+      "severity": "critico"
+    }
+  ],
+  "hooks": [
+    {
+      "token": "taskbartab",
+      "buscar": "taskbartab",
+      "kind": "attr",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "moz-src/browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs",
+      "para": "saber que la ventana es una aplicacion web",
+      "si_falta": "el boton no sale nunca"
+    },
+    {
+      "token": "--window-min-width",
+      "buscar": "--window-min-width",
+      "kind": "var",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "chrome/browser/skin/classic/browser/browser-shared.css",
+      "para": "dejar que la ventana baje de 500 px",
+      "si_falta": "el widget se queda en 500 px de ancho"
+    },
+    {
+      "token": "nav-bar-customization-target",
+      "buscar": "nav-bar-customization-target",
+      "kind": "id",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "chrome/browser/content/browser/browser.xhtml",
+      "para": "donde se pone el boton",
+      "si_falta": "no hay boton"
+    },
+    {
+      "token": "browsingContext.mediaController",
+      "buscar": "mediaController",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "critico",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "titulo, portada, pausa, anterior y siguiente",
+      "si_falta": "el widget sale sin datos ni controles"
+    },
+    {
+      "token": "ctypes",
+      "buscar": "ctypes.sys.mjs",
+      "kind": "api",
+      "owner": "firefox",
+      "severity": "degrada",
+      "declarado_en": "modules/ctypes.sys.mjs",
+      "para": "SetWindowPos: dejar la ventana encima en Windows",
+      "si_falta": "la chincheta no hace nada y lo dice la consola"
+    },
+    {
+      "token": "#movie_player.getCurrentTime / seekTo / getVolume / setVolume",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "critico",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "tiempo, saltos y volumen",
+      "si_falta": "sin progreso, letra ni volumen",
+      "comprobable": false,
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja"
+    }
+  ]
+}
