@@ -14,7 +14,7 @@ const caja = vm.createContext({})
 vm.runInContext(leer('nativo/ventana.js'), caja)
 const P = caja.ZenMiniPuro
 const trozo = /\/\/ <puro>([\s\S]*?)\/\/ <\/puro>/.exec(leer('nativo/proceso.js'))[1]
-const V = vm.runInNewContext(`(() => { ${trozo}; return { tope, curva, escalaDe, visible } })()`)
+const V = vm.runInNewContext(`(() => { ${trozo}; return { tope, curva, escalaDe, visible, deCola } })()`)
 
 let mal = 0
 const es = (que, sale, espera) => {
@@ -50,6 +50,14 @@ es('barra vieja: lo que marca', V.visible('vieja', 45, 16, 'curva'), 45)
 es('barra nueva recien cargada: escala curva', V.escalaDe('nueva', 45, 16), 'curva')
 es('barra nueva arrastrada: escala lineal', V.escalaDe('nueva', 60, 60, 'curva'), 'lineal')
 es('valores raros', [V.tope(-4), V.tope(400), V.tope('x')], [0, 100, 0])
+
+// --- La cola
+const r = { videoId: 'abc', title: { runs: [{ text: 'Take ' }, { text: 'On Me' }] }, longBylineText: { runs: [{ text: 'a-ha' }, { text: ' • ' }, { text: '1985' }] }, lengthText: { runs: [{ text: '4:04' }] }, thumbnail: { thumbnails: [{ url: 'https://x/60', width: 60 }, { url: 'https://x/120', width: 120 }] }, navigationEndpoint: { watchEndpoint: { videoId: 'abc' } } }
+const fila = { titulo: 'Take On Me', artista: 'a-ha', dur: '4:04', img: 'https://x/120', video: 'abc', ep: { watchEndpoint: { videoId: 'abc' } } }
+es('una cancion de la cola', V.deCola({ playlistPanelVideoRenderer: r }), fila)
+es('envuelta (audio y video)', V.deCola({ playlistPanelVideoWrapperRenderer: { primaryRenderer: { playlistPanelVideoRenderer: r } } }), fila)
+es('lo que no es una cancion', [V.deCola({}), V.deCola(null), V.deCola({ automixPreviewVideoRenderer: {} })], [null, null, null])
+es('sin datos y con imagen rara', V.deCola({ playlistPanelVideoRenderer: { thumbnail: { thumbnails: [{ url: 'javascript:1', width: 200 }] } } }), { titulo: '', artista: '', dur: '', img: '', video: '', ep: null })
 
 // --- Los dos idiomas dicen lo mismo
 const en = JSON.parse(leer('preferences.json'))
