@@ -76,7 +76,7 @@ File paths below are relative to each mod's folder under `mods/` (Acrylic Glass 
 ### CSS mods
 
 Acrylic Glass, Traffic Lights, Agent Indicator, and the visual half of Motion, Island,
-Living Cover, Dark Mode and Web Apps. Those last five also need their native half, below.
+Living Cover, Mini Player, Dark Mode and Web Apps. Those last six also need their native half, below.
 
 1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
 2. In your profile folder, create `chrome/userChrome.css` if it doesn't exist and paste in the
@@ -106,6 +106,7 @@ Living Cover, Dark Mode and Web Apps. Those last five also need their native hal
 | Motion | `zen-motion.js` | `zen-motion` | `nativo/ventana.js` |
 | Island | `zen-isla.js` | `zen-isla` | `nativo/ventana.js` |
 | Living Cover | `zen-caratula.js` | `zen-caratula` | `nativo/proceso.js`, `nativo/ventana.js` |
+| Mini Player | `zen-mini.js` | `zen-mini` | `nativo/proceso.js`, `nativo/ventana.js` |
 | Live Lyrics | `zen-letra.js` | `zen-letra` | `nativo/proceso.js`, `dist/zen-letra-viva.user.js` |
 | Crossfade | `zen-mezcla.js` | `zen-mezcla` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/motor.js` |
 | Phone Remote | `zen-remoto.js` | `zen-remoto` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/qr.js`, `nativo/motor.js`, `nativo/servidor.js`, and the whole `movil` folder |

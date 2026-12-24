@@ -76,14 +76,15 @@ instalador pregunta. Para forzar uno en todo, pon `zen.mods.idioma` en `es` o `e
 | 6 | **Dark Mode** | Modo oscuro de verdad para cualquier web desde el clic derecho, con el motor de Dark Reader. | CSS + nativo |
 | 7 | **Immersive Web** | Webs transparentes, limpias y con efectos (667 sitios). Sustituye a la extensión Zen Internet con el mismo resultado. Clic derecho → *Zen Inmersivo*. | Nativo |
 | 8 | **Living Cover** | La tarjeta de música de la barra lateral, como el «Ahora suena» de iOS: portada, sus colores y el volumen con la rueda. | CSS + nativo |
-| 9 | **Live Lyrics** | Letra sincronizada palabra a palabra en YouTube Music. | Nativo |
-| 10 | **Crossfade** | Funde el final de cada canción con la siguiente. | Nativo |
-| 11 | **Phone Remote** | Controla el YouTube Music del PC desde el móvil: escaneas un QR y listo. | Nativo |
-| 12 | **Downloader** | Un botón Descargar en YouTube y YouTube Music: la canción en MP3 con portada o el vídeo en MP4, en un clic. | Nativo |
-| 13 | **OBS Now Playing** | Le pasa la canción que suena a un widget de OBS. | Nativo |
-| 14 | **Web Apps** | Quita la barra lateral vacía de las ventanas de aplicación web. | CSS + nativo |
-| 15 | **Agent Indicator** | Una pastilla que avisa cuando un agente de IA maneja el navegador. | CSS |
-| 16 | **Privacy Hardening** | Prefs que reducen la superficie de ataque. | Prefs |
+| 9 | **Mini Player** | Un botón convierte la app de YouTube Music en un widget tipo Apple Music: portada, controles, volumen y letra. | CSS + nativo |
+| 10 | **Live Lyrics** | Letra sincronizada palabra a palabra en YouTube Music. | Nativo |
+| 11 | **Crossfade** | Funde el final de cada canción con la siguiente. | Nativo |
+| 12 | **Phone Remote** | Controla el YouTube Music del PC desde el móvil: escaneas un QR y listo. | Nativo |
+| 13 | **Downloader** | Un botón Descargar en YouTube y YouTube Music: la canción en MP3 con portada o el vídeo en MP4, en un clic. | Nativo |
+| 14 | **OBS Now Playing** | Le pasa la canción que suena a un widget de OBS. | Nativo |
+| 15 | **Web Apps** | Quita la barra lateral vacía de las ventanas de aplicación web. | CSS + nativo |
+| 16 | **Agent Indicator** | Una pastilla que avisa cuando un agente de IA maneja el navegador. | CSS |
+| 17 | **Privacy Hardening** | Prefs que reducen la superficie de ataque. | Prefs |
 
 ## Manual
 
@@ -103,7 +104,7 @@ Las rutas de abajo son relativas a la carpeta de cada mod dentro de `mods/` (Acr
 ### Mods de CSS
 
 Acrylic Glass, Traffic Lights, Agent Indicator y la parte visual de Motion, Island, Living Cover,
-Dark Mode y Web Apps. Estos cinco últimos necesitan además su parte nativa, más abajo.
+Mini Player, Dark Mode y Web Apps. Estos seis últimos necesitan además su parte nativa, más abajo.
 
 1. En `about:config`, pon `toolkit.legacyUserProfileCustomizations.stylesheets` en `true`.
 2. En la carpeta del perfil, crea `chrome/userChrome.css` si no existe y pega dentro el
@@ -135,6 +136,7 @@ Dark Mode y Web Apps. Estos cinco últimos necesitan además su parte nativa, m�
 | Motion | `zen-motion.js` | `zen-motion` | `nativo/ventana.js` |
 | Island | `zen-isla.js` | `zen-isla` | `nativo/ventana.js` |
 | Living Cover | `zen-caratula.js` | `zen-caratula` | `nativo/proceso.js`, `nativo/ventana.js` |
+| Mini Player | `zen-mini.js` | `zen-mini` | `nativo/proceso.js`, `nativo/ventana.js` |
 | Live Lyrics | `zen-letra.js` | `zen-letra` | `nativo/proceso.js`, `dist/zen-letra-viva.user.js` |
 | Crossfade | `zen-mezcla.js` | `zen-mezcla` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/motor.js` |
 | Phone Remote | `zen-remoto.js` | `zen-remoto` | `nativo/proceso.js`, `nativo/puro.js`, `nativo/qr.js`, `nativo/motor.js`, `nativo/servidor.js`, y la carpeta `movil` entera |

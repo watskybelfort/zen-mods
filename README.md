@@ -46,6 +46,7 @@ Prefer to do it by hand? **[Manual install guide → INSTALL.md](INSTALL.md)**
 | Mod | What it does |
 | --- | --- |
 | **[Living Cover](mods/youtube-music/living-cover/)** | The media card in the sidebar becomes an iOS-style *Now Playing*: cover art and its colors. Scroll the wheel over it to change the volume. YouTube Music comes first, even from its web app; other sites show when it has no card. |
+| **[Mini Player](mods/youtube-music/mini-player/)** | A button turns the YouTube Music web app window into an Apple Music-style widget: just the cover at rest, controls and volume on hover, and synced lyrics (from Live Lyrics) when you ask for them. Stays on top on Windows. |
 | **[Live Lyrics](mods/youtube-music/live-lyrics/)** | Synced lyrics, word by word: a karaoke stage instead of the video, full screen, or a mini strip above the player bar. |
 | **[Crossfade](mods/youtube-music/crossfade/)** | Blends the end of each song into the next one, like AutoMix. Fade length 3–12 s. |
 | **[Phone Remote](mods/youtube-music/phone-remote/)** | Control YouTube Music on your PC from your phone. Click the phone button in the player bar, scan the QR code, done. Now playing, search, your library, the queue, volume and live lyrics. No app to install; works great as a home-screen web app on iOS. |
@@ -97,7 +98,7 @@ in `about:config` (`auto` by default).
 There are two kinds of mods:
 
 - **CSS mods** (Acrylic Glass, Traffic Lights, Agent Indicator, and the visual half of Motion,
-  Island, Living Cover, Dark Mode and Web Apps) are regular [Zen Mods](https://docs.zen-browser.app/guides/mods):
+  Island, Living Cover, Mini Player, Dark Mode and Web Apps) are regular [Zen Mods](https://docs.zen-browser.app/guides/mods):
   a `chrome.css` with its `theme.json` and options. They show up in *Settings → Zen Mods*.
 - **Native mods** (everything else) need to run a little JavaScript inside the browser,
   which plain CSS can't do. They use Firefox's
@@ -167,6 +168,7 @@ node dev/tools/probar-tema.mjs       # Live Lyrics: never the lyrics of another 
 node dev/tools/probar-barra.mjs      # the four buttons, in both YouTube Music player bars
 node dev/tools/probar-caratula.mjs   # Living Cover: contrast and volume scales
 node dev/tools/probar-isla.mjs       # Island
+node dev/tools/probar-mini.mjs       # Mini Player: placement, lyric line, volume scales
 node dev/tools/probar-motion.mjs     # Motion: closing tabs
 node dev/tools/probar-lienzo.mjs     # Glass Toggle: telling light websites apart
 node dev/tools/probar-web-apps.mjs   # Web Apps

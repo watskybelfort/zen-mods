@@ -869,6 +869,7 @@ dev/tools/
   probar-barra.mjs         los cuatro botones, en las dos barras de YouTube Music
   probar-caratula.mjs      contraste, rueda y escalas de volumen de Zen Caratula
   probar-isla.mjs          Zen Isla, sin navegador
+  probar-mini.mjs          Zen Mini, sin navegador
   probar-motion.mjs        el cierre de pestanas de Zen Motion
   probar-lienzo.mjs        como se reconoce una web clara sin fondo
   probar-web-apps.mjs      los botones de ventana de Zen Web Apps
