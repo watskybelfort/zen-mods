@@ -1,0 +1,598 @@
+// Zen Mini — la app de YouTube Music convertida en un widget.
+//
+// Lo carga el cargador nativo en cada ventana, pero solo hace algo en las de aplicacion
+// web ([taskbartab]) y solo mientras esten en music.youtube.com.
+//
+//   Ventana   encoger, volver, quedarse encima y recordar el sitio
+//   Pagina    preguntar por el tiempo, el volumen y la letra (proceso.js)
+//   Pintar    portada, texto, letra, progreso y volumen
+//
+// EL WIDGET VA EN LA VENTANA, NO EN LA PAGINA. Es una capa opaca encima de YouTube
+// Music, que sigue vivo y con el foco debajo: sus atajos de teclado siguen valiendo y el
+// widget no depende de sus cambios de diseno.
+//
+// SE ARRASTRA A MANO, no con -moz-window-dragging: en Windows esa zona deja de ser de la
+// pagina y se pierde el :hover, que es lo que ensena los controles.
+//
+// EL TAMANO DE ANTES SE GUARDA EN UNA PREF, no solo en memoria: Zen recuerda el ultimo
+// tamano de la ventana, y cerrar la app siendo widget la abriria diminuta para siempre.
+
+'use strict';
+
+(() => {
+  // <puro>
+  const Puro = {
+    // La nueva caja, creciendo desde la esquina mas cercana al borde de la pantalla: un
+    // widget pegado abajo a la derecha crece hacia arriba y no se sale.
+    encajar(caja, w, h, p) {
+      const der = caja.x + caja.w / 2 > p.x + p.w / 2;
+      const aba = caja.y + caja.h / 2 > p.y + p.h / 2;
+      const x = der ? caja.x + caja.w - w : caja.x;
+      const y = aba ? caja.y + caja.h - h : caja.y;
+      return { x: Math.round(Math.max(p.x, Math.min(x, p.x + p.w - w))), y: Math.round(Math.max(p.y, Math.min(y, p.y + p.h - h))), w, h };
+    },
+    // La linea que toca en el segundo t, o -1 antes de la primera.
+    linea(lineas, t) {
+      let a = 0;
+      let b = lineas.length;
+      while (a < b) { const m = (a + b) >> 1; if (lineas[m].i <= t) a = m + 1; else b = m; }
+      return a - 1;
+    },
+    reloj(s) {
+      s = Math.max(0, Math.floor(s || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`;
+    },
+    // La mayor portada http(s); a las de Google se les pide un buen tamano.
+    arte(lista) {
+      const lado = (a) => parseInt(String(a.sizes || ''), 10) || 0;
+      const v = [...(lista || [])].filter((a) => a && /^https?:\/\//i.test(a.src || ''));
+      if (!v.length) return '';
+      const s = v.reduce((m, a) => (lado(a) >= lado(m) ? a : m)).src;
+      return /^https:\/\/[^/]+\.(googleusercontent|ggpht)\.com\//.test(s) ? s.replace(/=w\d+-h\d+/, '=w720-h720') : s;
+    },
+    // Oscurece solo lo que haga falta para que el blanco se lea encima (WCAG, 5:1 o mas).
+    oscurecer(p) {
+      const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      const srgb = (x) => 255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);
+      for (let k = 0; k < p.length; k += 4) {
+        const c = [lin(p[k]), lin(p[k + 1]), lin(p[k + 2])];
+        const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const max = 0.05 + 0.06 * l;
+        if (l > max) for (let j = 0; j < 3; j++) p[k + j] = srgb(c[j] * max / l);
+      }
+      return p;
+    },
+  };
+  // </puro>
+  if (typeof window === 'undefined') { globalThis.ZenMiniPuro = Puro; return; }
+
+  const D = document;
+  const raizDoc = D.documentElement;
+  if (!raizDoc.hasAttribute('taskbartab')) return;
+  window.ZenMini?.fin();
+
+  const HTML = 'http://www.w3.org/1999/xhtml';
+  const SVG = 'http://www.w3.org/2000/svg';
+  const LADO = 320;
+  const ALTO_LETRA = 560;
+  const P = { boton: 'zen.mini.boton', encima: 'zen.mini.encima', letra: 'zen.mini.con-letra', sitio: 'zen.mini.sitio', antes: 'zen.mini.antes' };
+  const dejar = [];
+  let acabado = false;
+
+  const registrar = (m) => { try { Services.console.logStringMessage('[mini] ' + m); } catch (e) { /* nada */ } };
+  const pref = (p, d) => { try { return Services.prefs.getBoolPref(p, d); } catch (e) { return d; } };
+  const leerJson = (p) => { try { return JSON.parse(Services.prefs.getStringPref(p, '')); } catch (e) { return null; } };
+  const tr = (en, es) => {
+    let f = 'auto';
+    try { f = Services.prefs.getStringPref('zen.mods.idioma', 'auto'); } catch (e) { /* auto */ }
+    if (f !== 'es' && f !== 'en') f = /^es\b/i.test(Services.locale.appLocaleAsBCP47) ? 'es' : 'en';
+    return f === 'es' ? es : en;
+  };
+  const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  const escuchar = (o, t, f, op) => { o.addEventListener(t, f, op); dejar.push(() => o.removeEventListener(t, f, op)); };
+  const el = (t, clase, ...hijos) => { const e = D.createElementNS(HTML, t); if (clase) e.className = clase; e.append(...hijos); return e; };
+  const cssPuesto = () => getComputedStyle(raizDoc).getPropertyValue('--mini-activo').trim() === '1';
+  const navegador = () => gBrowser.selectedBrowser;
+  const enYtm = () => { try { return navegador().currentURI.host === 'music.youtube.com'; } catch (e) { return false; } };
+  const control = () => navegador().browsingContext?.mediaController || null;
+
+  // --- La pagina ------------------------------------------------------------------------
+  const MIO = Services.uuid.generateUUID().toString().slice(1, 9);
+  const esperas = new Map();
+  let nPedido = 0;
+  const pedir = (tipo, v) => new Promise((listo) => {
+    const bc = navegador().browsingContext;
+    const wg = bc && bc.currentWindowGlobal;
+    if (!wg) { listo(null); return; }
+    const id = `${MIO}:${++nPedido}`;
+    const plazo = setTimeout(() => { esperas.delete(id); listo(null); }, 1500);
+    esperas.set(id, (r) => { clearTimeout(plazo); esperas.delete(id); listo(r); });
+    const datos = { id, bc: bc.id, tipo, v };
+    for (let i = 0; i < Services.ppmm.childCount; i++) {
+      const p = Services.ppmm.getChildAt(i);
+      if (p.osPid === wg.osPid) { p.sendAsyncMessage('zen-mini:pedir', datos); return; }
+    }
+    Services.ppmm.broadcastAsyncMessage('zen-mini:pedir', datos);
+  });
+  const alResponder = ({ data }) => { const f = data && esperas.get(data.id); if (f) f(data.r); };
+  Services.ppmm.addMessageListener('zen-mini:respuesta', alResponder);
+  dejar.push(() => Services.ppmm.removeMessageListener('zen-mini:respuesta', alResponder));
+
+  // --- Siempre encima ----------------------------------------------------------------------
+  // Gecko solo sabe hacerlo al ABRIR una ventana; para una abierta se le pide a Windows.
+  const ponerEncima = (si) => {
+    if (Services.appinfo.OS !== 'WINNT') return false;
+    let lib;
+    try {
+      const { ctypes } = ChromeUtils.importESModule('resource://gre/modules/ctypes.sys.mjs');
+      const h = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
+      if (!/^0x[0-9a-f]+$/i.test(h)) return false;
+      lib = ctypes.open('user32.dll');
+      const f = lib.declare('SetWindowPos', ctypes.winapi_abi, ctypes.int, ctypes.intptr_t, ctypes.intptr_t, ctypes.int, ctypes.int, ctypes.int, ctypes.int, ctypes.uint32_t);
+      return !!f(ctypes.intptr_t(h), ctypes.intptr_t(si ? -1 : -2), 0, 0, 0, 0, 0x13); // sin mover, sin tamano, sin activar
+    } catch (e) { registrar('no pude dejarla encima: ' + e); return false; } finally { try { lib?.close(); } catch (e) { /* nada */ } }
+  };
+
+  // --- Piezas -------------------------------------------------------------------------------
+  const TRAZOS = {
+    ant: '<path d="M11.2 6.3v11.4c0 .7-.8 1.1-1.4.7L2 12.8a1 1 0 0 1 0-1.6l7.8-5.6c.6-.4 1.4 0 1.4.7zm10.8 0v11.4c0 .7-.8 1.1-1.4.7l-7.8-5.6a1 1 0 0 1 0-1.6l7.8-5.6c.6-.4 1.4 0 1.4.7z" class="ll"/>',
+    sig: '<path d="M12.8 6.3v11.4c0 .7.8 1.1 1.4.7l7.8-5.6a1 1 0 0 0 0-1.6l-7.8-5.6c-.6-.4-1.4 0-1.4.7zM2 6.3v11.4c0 .7.8 1.1 1.4.7l7.8-5.6a1 1 0 0 0 0-1.6L3.4 5.6C2.800 5.200 2 5.600 2 6.300z" class="ll"/>',
+    tocar: '<path d="M6 4.300v15.400c0 1 1.100 1.600 2 1.100l12.600-7.700a1.300 1.300 0 0 0 0-2.200L8 3.200c-.9-.5-2 .1-2 1.100z" class="ll"/>',
+    pausa: '<rect x="5" y="3.500" width="5" height="17" rx="1.600" class="ll"/><rect x="14" y="3.500" width="5" height="17" rx="1.600" class="ll"/>',
+    letra: '<path d="M5.500 4h13A2.500 2.500 0 0 1 21 6.500v8a2.500 2.500 0 0 1-2.500 2.500H12l-4.200 3.400c-.5.4-1.200.1-1.200-.6V17H5.500A2.500 2.500 0 0 1 3 14.500v-8A2.500 2.500 0 0 1 5.500 4z"/><path d="M8 9h8M8 12.500h5"/>',
+    pin: '<path d="M9 3.500h6l-.7 6 3.200 3.300v1.700h-11v-1.700l3.200-3.300zM12 14.500v6"/>',
+    crecer: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+    cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+    bajo: '<path d="M5 9.500h2.800L12 6v12l-4.200-3.500H5z" class="ll"/>',
+    alto: '<path d="M3 9.500h2.800L10 6v12l-4.200-3.500H3z" class="ll"/><path d="M13.500 9.300a4 4 0 0 1 0 5.400M16.300 6.800a7.500 7.500 0 0 1 0 10.400M19 4.500a11 11 0 0 1 0 15"/>',
+    nota: '<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+    mini: '<rect x="3" y="4.500" width="18" height="15" rx="3"/><rect x="11.500" y="11" width="6.500" height="5.500" rx="1.400" class="ll"/>',
+  };
+  const icono = (n) => D.importNode(new DOMParser().parseFromString(`<svg xmlns="${SVG}" viewBox="0 0 24 24" class="zm-icono" aria-hidden="true">${TRAZOS[n]}</svg>`, 'image/svg+xml').documentElement, true);
+  const nombrar = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
+  const boton = (n, texto, clase, f) => {
+    const b = el('button', 'zm-boton ' + clase, icono(n));
+    b.type = 'button';
+    nombrar(b, texto);
+    b.addEventListener('click', f);
+    return b;
+  };
+  // Una barra de iOS: fina, y se engrosa al tocarla. `alSoltar` llega una vez, al final.
+  const barra = (clase, texto, alMover, alSoltar) => {
+    const lleno = el('i');
+    const b = el('div', 'zm-barra ' + clase, el('div', 'zm-via', lleno));
+    let agarrada = false;
+    b.tabIndex = 0;
+    b.setAttribute('role', 'slider');
+    b.setAttribute('aria-label', texto);
+    b.setAttribute('aria-valuemin', '0');
+    b.setAttribute('aria-valuemax', '100');
+    const api = {
+      nodo: b, lleno, valor: 0,
+      get agarrada() { return agarrada; },
+      poner(x) { api.valor = Math.min(1, Math.max(0, x || 0)); lleno.style.transform = `scaleX(${api.valor})`; b.setAttribute('aria-valuenow', String(Math.round(api.valor * 100))); },
+    };
+    const leer = (e) => { const r = b.firstChild.getBoundingClientRect(); api.poner((e.clientX - r.x) / r.width); alMover(api.valor); };
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; e.stopPropagation(); agarrada = true; b.setPointerCapture(e.pointerId); b.setAttribute('viva', ''); lleno.getAnimations().forEach((a) => a.cancel()); leer(e); });
+    b.addEventListener('pointermove', (e) => { if (agarrada) leer(e); });
+    const suelta = () => { if (!agarrada) return; agarrada = false; b.removeAttribute('viva'); alSoltar(api.valor); };
+    b.addEventListener('pointerup', suelta);
+    b.addEventListener('pointercancel', suelta);
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      api.poner(api.valor + d);
+      alMover(api.valor);
+      alSoltar(api.valor);
+    });
+    return api;
+  };
+
+  let ui = null;      // los nodos del widget, solo mientras existe
+  let sesion = null;  // lo que suena: { t, dur, cuando, suena, ... }
+  let letra = null;
+  let conLetra = false;
+  let ocupado = false;
+
+  const montar = () => {
+    const u = {};
+    u.fondo = el('div', 'zm-fondo');
+    u.foto = el('div', 'zm-foto', el('div', 'zm-sinfoto', icono('nota')));
+    u.capas = el('div', 'zm-capas');
+    u.foto.append(u.capas);
+    u.titulo = el('div', 'zm-titulo');
+    u.artista = el('div', 'zm-artista');
+    u.lista = el('div', 'zm-lista');
+    u.aviso = el('div', 'zm-aviso');
+    u.letra = el('div', 'zm-letra', u.lista, u.aviso);
+    u.va = el('span');
+    u.queda = el('span');
+    u.progreso = barra('zm-progreso', tr('Position', 'Posición'),
+      (x) => escribirTiempo(x * (sesion?.dur || 0)),
+      (x) => { if (sesion?.dur) irA(x * sesion.dur); });
+    u.volumen = barra('zm-volumen', tr('Volume', 'Volumen'), (x) => mandarVolumen(x * 100), () => {});
+    u.play = boton('tocar', '', 'zm-play', alternar);
+    u.ant = boton('ant', tr('Previous', 'Anterior'), 'zm-salto', () => orden((c) => c.prevTrack()));
+    u.sig = boton('sig', tr('Next', 'Siguiente'), 'zm-salto', () => orden((c) => c.nextTrack()));
+    u.verLetra = boton('letra', tr('Lyrics', 'Letra'), 'zm-chico', () => cambiarLetra(!conLetra));
+    u.crecer = boton('crecer', tr('Back to the full app', 'Volver a la app completa'), 'zm-chico', () => volver());
+    u.pin = boton('pin', tr('Keep on top', 'Siempre encima'), 'zm-chico', () => Services.prefs.setBoolPref(P.encima, !pref(P.encima, true)));
+    u.cerrar = boton('cerrar', tr('Close', 'Cerrar'), 'zm-chico', () => window.close());
+    if (Services.appinfo.OS !== 'WINNT') u.pin.hidden = true;
+    u.raiz = el('div', '', u.fondo, u.letra, u.foto, el('div', 'zm-velo'),
+      el('div', 'zm-arriba', u.cerrar, el('span', 'zm-hueco'), u.pin, u.crecer),
+      el('div', 'zm-texto', u.titulo, u.artista),
+      el('div', 'zm-pie',
+        u.progreso.nodo, el('div', 'zm-tiempos', u.va, u.queda),
+        el('div', 'zm-mandos', u.verLetra, u.ant, u.play, u.sig, el('span', 'zm-par')),
+        el('div', 'zm-sonido', icono('bajo'), u.volumen.nodo, icono('alto'))));
+    u.raiz.id = 'zen-mini';
+    u.raiz.setAttribute('role', 'region');
+    u.raiz.setAttribute('aria-label', tr('YouTube Music mini player', 'Minirreproductor de YouTube Music'));
+    arrastrable(u.raiz);
+    // El foco se queda en la pagina: sus atajos siguen valiendo.
+    u.raiz.addEventListener('mousedown', (e) => e.preventDefault());
+    u.raiz.addEventListener('contextmenu', (e) => e.preventDefault());
+    u.raiz.addEventListener('wheel', rueda, { passive: false });
+    u.lista.addEventListener('click', (e) => {
+      const n = e.target.closest('.zm-linea');
+      if (n && letra?.sincronizada) irA(Math.max(0, letra.lineas[Number(n.dataset.i)].i + letra.desfase));
+    });
+    D.body.append(u.raiz);
+    return u;
+  };
+
+  const arrastrable = (nodo) => {
+    let de = null;
+    nodo.addEventListener('pointerdown', (e) => {
+      if (e.button || e.target.closest('button, .zm-barra, .zm-linea[toca]')) return;
+      de = { x: e.screenX - window.screenX, y: e.screenY - window.screenY };
+      nodo.setPointerCapture(e.pointerId);
+    });
+    nodo.addEventListener('pointermove', (e) => { if (de) window.moveTo(e.screenX - de.x, e.screenY - de.y); });
+    const suelta = () => { if (de) { de = null; guardarSitio(); } };
+    nodo.addEventListener('pointerup', suelta);
+    nodo.addEventListener('pointercancel', suelta);
+  };
+
+  // --- Volumen ----------------------------------------------------------------------------
+  // Una orden a la vez: lo que se mueva mientras contesta se queda en el ultimo valor.
+  let volPide = null;
+  let volVa = false;
+  const mandarVolumen = async (v) => {
+    volPide = v;
+    if (volVa) return;
+    volVa = true;
+    while (volPide != null) { const x = volPide; volPide = null; await pedir('volumen', x); }
+    volVa = false;
+  };
+  let resto = 0;
+  const rueda = (e) => {
+    if (e.ctrlKey || !ui || (conLetra && letra && !letra.sincronizada && e.target.closest('.zm-letra'))) return;
+    e.preventDefault();
+    resto += e.deltaMode === 0 ? e.deltaY / 40 : Math.sign(e.deltaY);
+    const pasos = Math.trunc(resto);
+    if (!pasos) return;
+    resto -= pasos;
+    ui.volumen.poner(ui.volumen.valor - pasos * 0.05);
+    ui.raiz.setAttribute('sonando', '');
+    clearTimeout(rueda.t);
+    rueda.t = setTimeout(() => ui?.raiz.removeAttribute('sonando'), 900);
+    mandarVolumen(ui.volumen.valor * 100);
+  };
+
+  // --- Reproduccion -------------------------------------------------------------------------
+  const orden = (f) => {
+    const c = control();
+    try { if (c?.isActive) f(c); } catch (e) { registrar('el reproductor no respondio: ' + e); }
+    setTimeout(refrescar, 250);
+  };
+  function alternar() {
+    const c = control();
+    if (c?.isActive) orden(() => (c.isPlaying ? c.pause('user') : c.play()));
+    else pedir('tocar').then(() => setTimeout(refrescar, 250));
+  }
+  const irA = async (t) => {
+    if (sesion) { Object.assign(sesion, { t, marca: performance.now() }); pintarTiempo(); seguirLetra(true); }
+    await pedir('ir', t);
+    setTimeout(refrescar, 200);
+  };
+  const ahora = () => (sesion ? Math.min(sesion.dur || Infinity, sesion.t + (sesion.suena ? (performance.now() - sesion.marca) / 1000 : 0)) : 0);
+  const escribirTiempo = (t) => {
+    ui.va.textContent = Puro.reloj(t);
+    ui.queda.textContent = '-' + Puro.reloj((sesion?.dur || 0) - t);
+  };
+  const pintarTiempo = () => {
+    if (!ui || ui.progreso.agarrada) return;
+    const t = ahora();
+    ui.progreso.poner(sesion?.dur ? t / sesion.dur : 0);
+    escribirTiempo(t);
+  };
+
+  // Una pregunta por segundo, y solo mientras hay widget.
+  let turno = 0;
+  const refrescar = async () => {
+    if (!ui) return;
+    const mio = ++turno;
+    const e = await pedir('estado');
+    if (!ui || mio !== turno) return;
+    if (!e) { pintarTema(); return; }
+    e.marca = performance.now() - Math.min(500, Math.max(0, Date.now() - e.cuando));
+    // `suena` es si corre el tiempo de la cancion; en un anuncio esta parado, pero se oye.
+    const c = control();
+    e.tocando = c?.isActive ? c.isPlaying : e.suena;
+    if (e.anuncio) e.suena = false;
+    const antes = sesion;
+    sesion = e;
+    ui.raiz.toggleAttribute('anuncio', e.anuncio);
+    if (!antes || antes.tocando !== e.tocando || !ui.play.title) {
+      ui.play.replaceChildren(icono(e.tocando ? 'pausa' : 'tocar'));
+      nombrar(ui.play, e.tocando ? tr('Pause', 'Pausa') : tr('Play', 'Reproducir'));
+    }
+    if (!ui.volumen.agarrada && !volVa) ui.volumen.poner(e.vol.mudo ? 0 : e.vol.v / 100);
+    pintarTema();
+    pintarTiempo();
+    if (!antes || antes.firma !== e.firma || antes.anuncio !== e.anuncio || !letra) await traerLetra();
+    seguirLetra(antes && Math.abs(antes.t + (antes.suena ? (e.marca - antes.marca) / 1000 : 0) - e.t) > 1.2);
+  };
+
+  // --- Portada, titulo y fondo ----------------------------------------------------------------
+  const remota = (u, n) => 'moz-remote-image://?' + new URLSearchParams({ url: u, width: n, height: n });
+  let arteVa = '';
+  const pintarTema = async () => {
+    let m = null;
+    try { const c = control(); m = c?.isActive ? c.getMetadata() : null; } catch (e) { /* aun nada */ }
+    const titulo = m?.title || sesion?.titulo || tr('Nothing playing', 'No suena nada');
+    const artista = m?.title ? m.artist || '' : sesion?.artista || '';
+    if (ui.titulo.textContent !== titulo) ui.titulo.textContent = titulo;
+    if (ui.artista.textContent !== artista) ui.artista.textContent = artista;
+    ui.titulo.title = titulo;
+    if (sesion?.anuncio) return; // la imagen de un anuncio no se pinta
+    const suya = Puro.arte(m?.artwork);
+    // La miniatura de otro video es la de un anuncio que la pagina aun no ha declarado.
+    const id = (/^https:\/\/i\d*\.ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\//.exec(suya) || [])[1];
+    if (id && sesion?.video && id !== sesion.video) return;
+    const src = suya || (sesion?.video ? `https://i.ytimg.com/vi/${encodeURIComponent(sesion.video)}/hqdefault.jpg` : '');
+    if (!src || src === arteVa) return;
+    arteVa = src;
+    try {
+      const img = new Image();
+      img.src = remota(src, 720);
+      await img.decode();
+      const l = Math.min(img.naturalWidth, img.naturalHeight); // las de YouTube vienen 16:9
+      const c = el('canvas');
+      c.width = c.height = 32;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 32, 32);
+      const d = x.getImageData(0, 0, 32, 32);
+      Puro.oscurecer(d.data);
+      x.putImageData(d, 0, 0);
+      if (!ui || arteVa !== src) return;
+      fundir(ui.capas, img.src);
+      fundir(ui.fondo, c.toDataURL());
+    } catch (e) { if (arteVa === src) arteVa = ''; }
+  };
+  const fundir = (padre, url) => {
+    const n = el('div');
+    n.style.backgroundImage = `url("${url}")`;
+    padre.append(n);
+    const limpiar = () => { while (n.parentNode === padre && padre.firstElementChild !== n) padre.firstElementChild.remove(); };
+    if (quieto() || padre.childElementCount === 1) { limpiar(); return; }
+    n.animate({ opacity: [0, 1] }, { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)' }).finished.then(limpiar, () => {});
+  };
+
+  // --- La letra ----------------------------------------------------------------------------------
+  let activa = -2;
+  let relojLinea = 0;
+  const traerLetra = async () => {
+    if (!conLetra) { letra = null; return; }
+    const r = await pedir('letra');
+    if (!ui) return;
+    letra = r || { lineas: [], sin: true };
+    activa = -2;
+    const hay = letra.lineas.length > 0 && !sesion?.anuncio;
+    ui.letra.toggleAttribute('hay', hay);
+    ui.letra.toggleAttribute('fija', hay && !letra.sincronizada);
+    ui.aviso.textContent = hay ? '' : sesion?.anuncio ? tr('Ad', 'Anuncio')
+      : letra.sin ? tr('Lyrics need the Live Lyrics mod', 'La letra necesita el mod Live Lyrics')
+        : letra.mensaje || tr('No lyrics for this song', 'Esta canción no tiene letra');
+    ui.lista.replaceChildren(...(hay ? letra.lineas : []).map((x, i) => {
+      const n = el('div', 'zm-linea', x.p || !x.t ? '• • •' : x.t);
+      n.dataset.i = i;
+      n.toggleAttribute('toca', letra.sincronizada);
+      n.toggleAttribute('pausa', x.p || !x.t);
+      return n;
+    }));
+    ui.lista.style.transform = '';
+    ui.letra.scrollTop = 0;
+  };
+  // Sin bucle: se calcula cuando empieza la linea siguiente y se duerme hasta entonces.
+  const seguirLetra = (salto) => {
+    clearTimeout(relojLinea);
+    if (!ui || !conLetra || !letra?.sincronizada || !letra.lineas.length || sesion?.anuncio) return;
+    const t = ahora() - letra.desfase;
+    const i = Puro.linea(letra.lineas, t + 0.12); // el ojo llega antes que el oido
+    if (i !== activa) {
+      const nodos = ui.lista.children;
+      nodos[activa]?.removeAttribute('activa');
+      nodos[i]?.setAttribute('activa', '');
+      const n = nodos[Math.max(0, i)];
+      ui.lista.toggleAttribute('salto', !!salto || activa === -2);
+      ui.lista.style.transform = `translateY(${Math.round(ui.letra.clientHeight * 0.34 - n.offsetTop - n.offsetHeight / 2)}px)`;
+      activa = i;
+    }
+    const sig = letra.lineas[i + 1];
+    if (sig && sesion.suena) relojLinea = setTimeout(() => seguirLetra(false), Math.max(30, (sig.i - 0.12 - t) * 1000));
+  };
+
+  // --- La ventana ----------------------------------------------------------------------------------
+  const pantalla = () => ({ x: screen.availLeft, y: screen.availTop, w: screen.availWidth, h: screen.availHeight });
+  const caja = () => ({ x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight });
+  // El ancho minimo nuevo tarda un poco en llegar a la ventana: se insiste hasta que cabe.
+  const poner = async (c) => {
+    for (let i = 0; i < 12; i++) {
+      window.resizeTo(c.w, c.h);
+      window.moveTo(c.x, c.y);
+      await dormir(i ? 60 : 0);
+      if (window.closed || (Math.abs(window.outerWidth - c.w) <= 2 && Math.abs(window.outerHeight - c.h) <= 2)) break;
+    }
+    window.moveTo(c.x, c.y);
+  };
+  const guardarSitio = () => { try { Services.prefs.setStringPref(P.sitio, JSON.stringify(caja())); } catch (e) { /* nada */ } };
+  // Windows cuenta como ventana el borde invisible por el que se estira: se suma aparte.
+  const borde = () => ({ w: window.outerWidth - window.innerWidth, h: window.outerHeight - window.innerHeight });
+  const alto = () => (conLetra ? ALTO_LETRA : LADO) + borde().h;
+  const ancho = () => LADO + borde().w;
+
+  // La portada va de un sitio a otro con transform; la ventana cambia de golpe debajo.
+  const cambiarLetra = async (si) => {
+    if (!ui || conLetra === si) return;
+    const de = ui.foto.getBoundingClientRect();
+    const antes = caja();
+    conLetra = si;
+    Services.prefs.setBoolPref(P.letra, si);
+    ui.verLetra.setAttribute('aria-pressed', String(si));
+    ui.raiz.toggleAttribute('letra', si);
+    await poner(Puro.encajar(antes, antes.w, si ? Math.max(antes.h, alto()) : antes.w - borde().w + borde().h, pantalla()));
+    guardarSitio();
+    if (si) await traerLetra();
+    if (!ui) return;
+    await new Promise((r) => requestAnimationFrame(r));
+    seguirLetra(true);
+    if (quieto()) return;
+    const a = ui.foto.getBoundingClientRect();
+    ui.foto.animate({ transform: [`translate(${de.x - a.x}px, ${de.y - a.y}px) scale(${de.width / a.width}, ${de.height / a.height})`, 'none'] }, { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)' });
+  };
+
+  const enganchado = { ctl: null };
+  const alDato = () => refrescar(); // pinta al contestar la pagina, que es quien sabe si es un anuncio
+  const engancharControl = () => {
+    const c = control();
+    if (c === enganchado.ctl) return;
+    for (const t of ['metadatachange', 'playbackstatechange', 'activated']) {
+      enganchado.ctl?.removeEventListener(t, alDato);
+      if (ui) c?.addEventListener(t, alDato);
+    }
+    enganchado.ctl = ui ? c : null;
+  };
+
+  let latido = 0;
+  const encoger = async () => {
+    if (ui || ocupado || !enYtm() || !cssPuesto()) return;
+    ocupado = true;
+    try {
+      const max = window.windowState === window.STATE_MAXIMIZED;
+      if (window.fullScreen) window.fullScreen = false;
+      if (max) {
+        // El estado cambia antes que el tamano: hay que esperar a los dos o se guarda el de maximizada.
+        const w = window.outerWidth;
+        window.restore();
+        for (let i = 0; i < 20 && (window.windowState === window.STATE_MAXIMIZED || window.outerWidth === w); i++) await dormir(25);
+      }
+      const antes = caja();
+      Services.prefs.setStringPref(P.antes, JSON.stringify({ ...antes, max }));
+      Services.prefs.savePrefFile(null); // a disco ya: si Zen se cae siendo widget, el tamano bueno no se pierde
+      conLetra = pref(P.letra, false);
+      sesion = letra = null;
+      arteVa = '';
+      ui = montar();
+      ui.raiz.toggleAttribute('letra', conLetra);
+      ui.verLetra.setAttribute('aria-pressed', String(conLetra));
+      if (!quieto()) await ui.raiz.animate({ opacity: [0, 1] }, { duration: 160, easing: 'ease-out' }).finished.catch(() => {});
+      raizDoc.setAttribute('zen-mini', '');
+      raizDoc.getBoundingClientRect(); // que el minimo nuevo llegue a la ventana antes que el tamano
+      const p = pantalla();
+      const s = leerJson(P.sitio) || { x: p.x + p.w - ancho() - 24, y: p.y + p.h - alto() - 24, w: ancho(), h: alto() };
+      await new Promise((r) => requestAnimationFrame(r));
+      await poner(Puro.encajar(s, ancho(), alto(), p));
+      alPin();
+      engancharControl();
+      await refrescar();
+      latido = setInterval(() => { engancharControl(); refrescar(); }, 1000);
+    } catch (e) { registrar('no pude encoger la ventana: ' + e); ocupado = false; await volver(); } finally { ocupado = false; }
+  };
+  const restaurar = async () => {
+    const a = leerJson(P.antes);
+    Services.prefs.clearUserPref(P.antes);
+    if (!a || !(a.w > 0)) return;
+    await poner(Puro.encajar(a, a.w, a.h, { x: Math.min(a.x, screen.left), y: Math.min(a.y, screen.top), w: 1e5, h: 1e5 }));
+    if (a.max) window.maximize();
+  };
+  const volver = async () => {
+    if (!ui || ocupado) return;
+    ocupado = true;
+    const u = ui;
+    guardarSitio();
+    clearInterval(latido);
+    clearTimeout(relojLinea);
+    ui = null;
+    engancharControl();
+    ponerEncima(false);
+    raizDoc.removeAttribute('zen-mini');
+    await restaurar();
+    if (!quieto() && !acabado) await u.raiz.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+    u.raiz.remove();
+    ocupado = false;
+  };
+  const alPin = () => {
+    if (!ui) return;
+    const si = pref(P.encima, true);
+    ponerEncima(si);
+    ui.pin.setAttribute('aria-pressed', String(si));
+  };
+
+  // --- El boton de la app ------------------------------------------------------------------------------
+  const abrir = D.createXULElement('toolbarbutton');
+  abrir.id = 'zen-mini-boton';
+  abrir.className = 'toolbarbutton-1'; // sin chromeclass-toolbar-additional: en las apps va oculta
+  abrir.setAttribute('skipintoolbarset', 'true');
+  abrir.append(icono('mini'));
+  abrir.addEventListener('command', () => encoger());
+  dejar.push(() => abrir.remove());
+  const revisar = () => {
+    if (acabado) return;
+    const barraNav = D.getElementById('nav-bar');
+    const sitio = D.getElementById('nav-bar-customization-target');
+    if (barraNav && sitio && !abrir.isConnected) sitio.after(abrir);
+    nombrar(abrir, tr('Mini player', 'Minirreproductor'));
+    abrir.setAttribute('tooltiptext', abrir.title);
+    abrir.hidden = !(pref(P.boton, true) && enYtm() && cssPuesto());
+    if (ui && (!enYtm() || !cssPuesto())) volver();
+    else alPin();
+  };
+  const progreso = { onLocationChange(wp) { if (wp.isTopLevel) revisar(); } };
+  const vigila = { observe() { setTimeout(revisar, 300); } };
+
+  const fin = () => {
+    if (acabado) return;
+    acabado = true;
+    volver();
+    for (const f of dejar.splice(0)) { try { f(); } catch (e) { /* cada uno por su cuenta */ } }
+    delete window.ZenMini;
+  };
+  // Al cerrar la ventana no se restaura: se queda la pref y lo hace la siguiente al abrir.
+  window.addEventListener('unload', () => { clearInterval(latido); for (const f of dejar.splice(0)) { try { f(); } catch (e) { /* nada */ } } }, { once: true });
+  window.ZenMini = { encoger, volver, cambiarLetra, fin, get estado() { return { abierto: !!ui, conLetra, sesion, activa, lineas: letra?.lineas.length || 0, ocupado }; } };
+
+  const arrancar = () => {
+    if (acabado) return;
+    if (Services.prefs.prefHasUserValue(P.antes)) restaurar();
+    gBrowser.addProgressListener(progreso);
+    dejar.push(() => gBrowser.removeProgressListener(progreso));
+    for (const p of [P.boton, P.encima, 'zen.mods.updated-value-observer', 'zen.themes.disable-all']) {
+      Services.prefs.addObserver(p, vigila);
+      dejar.push(() => Services.prefs.removeObserver(p, vigila));
+    }
+    for (const ms of [0, 1500, 5000]) setTimeout(revisar, ms); // el CSS de los mods entra tarde
+  };
+  if (window.gBrowserInit?.delayedStartupFinished) arrancar();
+  else {
+    const espera = (s) => { if (s === window) { Services.obs.removeObserver(espera, 'browser-delayed-startup-finished'); arrancar(); } };
+    Services.obs.addObserver(espera, 'browser-delayed-startup-finished');
+  }
+})();

@@ -1,0 +1,14 @@
+[
+  {
+    "property": "zen.mini.boton",
+    "label": "Show the mini player button in the YouTube Music app",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.mini.encima",
+    "label": "Keep the mini player on top of other windows (Windows)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "id": "zen-mini",
+  "name": "Zen Mini",
+  "description": "Un botón que convierte la app de YouTube Music en un widget al estilo de Apple Music: la portada, los controles, el volumen y la letra. Solo en la ventana de la app. Necesita su pieza nativa (node installer/instalar-mini.mjs).",
+  "author": "local",
+  "version": "1.0.0",
+  "preferences": true,
+  "enabled": true,
+  "tags": ["youtube-music", "mini-player", "widget", "lyrics", "web-apps"]
+}

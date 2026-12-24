@@ -1,0 +1,41 @@
+# Zen Mini (Mini Player)
+
+Un botón en la barra de la app de YouTube Music la convierte en un widget al estilo de Apple Music.
+Solo existe en la ventana de la aplicación web: en las pestañas normales no aparece.
+
+- **En reposo**, 320 × 320 y solo la portada.
+- **Al pasar el ratón**: título, progreso, anterior, pausa, siguiente y volumen. La rueda también mueve
+  el volumen.
+- **Con letra**: la ventana crece, la portada se encoge arriba y la letra corre en el centro. Un clic en
+  una línea lleva la canción ahí. La pone [Live Lyrics](../live-lyrics/); sin ese mod, el widget lo dice.
+- **Siempre encima** (Windows), con el botón de la chincheta. Viene encendido.
+- Se arrastra desde cualquier parte y recuerda su sitio y si tenía la letra abierta.
+- El botón de las flechas devuelve la ventana a su tamaño y posición exactos.
+
+## Se instala en dos pasos
+
+```bash
+node installer/instalar.mjs --mods mini-player   # el CSS
+node installer/instalar-mini.mjs                 # la pieza nativa (pide administrador)
+```
+
+## Opciones
+
+En *Ajustes > Zen Mods > Zen Mini*, sin reiniciar: `zen.mini.boton` (el botón) y `zen.mini.encima`
+(siempre encima).
+
+## Detalles que no se ven
+
+- El widget es una capa de la ventana. YouTube Music sigue vivo debajo y con el foco, así que sus
+  atajos de teclado siguen valiendo.
+- El tamaño de antes se guarda en `zen.mini.antes` mientras hay widget: si cierras la app así, la
+  siguiente vez abre con su tamaño normal.
+- La imagen de un anuncio no se pinta, y durante él la letra se aparta.
+- Ninguna animación en bucle. Se pregunta a la página una vez por segundo, y solo con el widget abierto.
+- «Siempre encima» usa `SetWindowPos` de Windows: Gecko solo sabe hacerlo al abrir una ventana.
+
+## Pruebas
+
+```bash
+node dev/tools/probar-mini.mjs   # sin navegador
+```

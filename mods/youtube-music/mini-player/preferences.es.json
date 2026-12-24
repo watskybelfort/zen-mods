@@ -1,0 +1,14 @@
+[
+  {
+    "property": "zen.mini.boton",
+    "label": "Mostrar el botón del minirreproductor en la app de YouTube Music",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.mini.encima",
+    "label": "Dejar el minirreproductor encima de las demás ventanas (Windows)",
+    "type": "checkbox",
+    "defaultValue": true
+  }
+]
