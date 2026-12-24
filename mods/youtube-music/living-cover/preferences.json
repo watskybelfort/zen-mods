@@ -1,5 +1,11 @@
 [
   {
+    "property": "zen.caratula.prioridad",
+    "label": "YouTube Music first: while it has music, the card is always its own, even when it plays in its web app",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
     "property": "zen.caratula.portada",
     "label": "Cover art on the media card",
     "type": "checkbox",

@@ -8,12 +8,13 @@ pref('general.config.filename', 'config.js');
 pref('general.config.obscure_value', 0);
 pref('general.config.sandbox_enabled', false);
 
-// Los cuatro interruptores. Son los mismos de Ajustes > Zen Mods > Zen Caratula y
+// Los interruptores. Son los mismos de Ajustes > Zen Mods > Zen Caratula y
 // surten efecto al momento, sin reiniciar.
 pref('zen.caratula.portada', true);
 pref('zen.caratula.halo', true);
 pref('zen.caratula.ecualizador', true);
 pref('zen.caratula.volumen', true);
+pref('zen.caratula.prioridad', true);
 
 // Idioma de lo que muestran los mods: 'auto' (el de Zen), 'es' o 'en'.
 // Compartida por todos los mods.

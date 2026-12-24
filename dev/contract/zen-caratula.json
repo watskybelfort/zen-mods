@@ -42,6 +42,36 @@
       "si_falta": "igual: tarjeta de Zen y aviso. Buscar por donde pasa ahora onAudioPlaybackStarted"
     },
     {
+      "token": "onAudioPlaybackStarted(browser)",
+      "buscar": "onAudioPlaybackStarted(browser)",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "hacer en la ventana normal la tarjeta de YouTube Music cuando suena en su app web",
+      "si_falta": "lo de la app no sale en la ventana normal"
+    },
+    {
+      "token": "onCardVisibilityChanged()",
+      "buscar": "onCardVisibilityChanged()",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "recolocar la pila al apartar las tarjetas de otras webs (Zen cuenta las que no estan hidden)",
+      "si_falta": "la pila queda descolocada y sale un aviso en la consola"
+    },
+    {
+      "token": "onTabDiscardedOrClosed(event)",
+      "buscar": "onTabDiscardedOrClosed(event)",
+      "kind": "api",
+      "owner": "zen",
+      "severity": "degrada",
+      "declarado_en": "modules/zen/media/ZenMediaController.sys.mjs",
+      "para": "quitar la tarjeta traida de la app sin parar la musica",
+      "si_falta": "al cerrar la app o apagar la opcion, la tarjeta podria quedarse"
+    },
+    {
       "token": "#zen-media-controls-toolbar",
       "buscar": "zen-media-controls-toolbar",
       "kind": "id",

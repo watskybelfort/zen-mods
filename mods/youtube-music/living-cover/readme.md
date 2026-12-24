@@ -5,6 +5,10 @@ iOS. Sirve para YouTube Music y para cualquier web que publique su portada.
 
 - **Portada.** La miniatura ocupa el sitio del icono de la web y el fondo son los colores de la
   portada, difuminados. Al apuntar, la portada grande nace de la miniatura y la sustituye.
+- **YouTube Music primero.** Mientras tenga música, aunque esté en pausa, la tarjeta es la suya y las
+  de otras webs se apartan. Vuelven al cerrar su tarjeta con la X o al cerrar YouTube Music.
+- **También desde su app web.** Lo que suena en la app de YouTube Music sale en la ventana normal de
+  Zen, con todos sus controles. Un clic en la tarjeta lleva a la app.
 - **Halo.** Un resplandor suave con ese color al pie de la barra lateral mientras suena algo.
 - **Ecualizador.** Tres barritas en la pestaña que suena, en el hueco del altavoz (al apuntar vuelve
   el altavoz). Laten unos 6 s al empezar cada canción y se quedan quietas. Son decorativas: no leen
@@ -31,6 +35,7 @@ En *Ajustes > Zen Mods > Zen Caratula*, y surten efecto al momento:
 
 | Pref | Qué enciende |
 | --- | --- |
+| `zen.caratula.prioridad` | YouTube Music primero, también desde su app |
 | `zen.caratula.portada` | la portada en la tarjeta |
 | `zen.caratula.halo` | el halo |
 | `zen.caratula.ecualizador` | las barritas de la pestaña |

@@ -6,6 +6,7 @@
 //   Portada    la imagen, el fondo difuminado y el color, todo calculado una vez
 //   Vestir     tarjeta, halo y ecualizador, cada uno con su interruptor
 //   Volumen    la rueda sobre la tarjeta (o Alt + rueda sobre la pestana)
+//   Prioridad  YouTube Music delante de todo, tambien el que suena en su app web
 //
 // EL UNICO ENGANCHE CON ZEN es envolver gZenMediaController.activateMediaControls: las
 // tarjetas son privadas (#cards) y es el sitio por el que pasan todas las nuevas. Si
@@ -194,6 +195,10 @@
   };
 
   // --- Tarjetas ---------------------------------------------------------------------------
+  const esYtm = (b) => { try { return b.currentURI.host === 'music.youtube.com'; } catch (e) { return false; } };
+  // La pestana de un navegador, aunque sea de otra ventana (la app de YouTube Music).
+  const ventanaDe = (b) => b.documentGlobal || b.ownerGlobal;
+  const tabDe = (b) => { const w = ventanaDe(b); return (w && w.gBrowser && w.gBrowser.getTabForBrowser(b)) || null; };
   const esYoutube = (v) => { try { return /(^|\.)youtube\.com$/.test(v.browser.currentURI.host); } catch (e) { return false; } };
   const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -309,7 +314,7 @@
   const vestirHalo = () => {
     let v = null;
     if (activo && encendido('halo')) {
-      for (const x of vivos.values()) if (x.datos && x.ctl.isPlaying && (!v || x.desde > v.desde)) v = x;
+      for (const x of vivos.values()) if (x.datos && !x.cede && x.ctl.isPlaying && (!v || x.desde > v.desde)) v = x;
     }
     if (!v) {
       if (!halo) return;
@@ -342,9 +347,105 @@
       vivos.delete(card);
       v.datos = null;
       vestir(v);
+      ordenar();
     };
     vivos.set(card, v);
+    ordenar();
     mirar(v);
+  };
+
+  // --- YouTube Music manda ------------------------------------------------------------------
+  // Mientras tenga tarjeta, las de las demas webs se apartan. Zen cuenta y apila las que
+  // no estan `hidden`, asi que a la apartada se le tapa esa propiedad: para Zen esta
+  // oculta, y lo que Zen le vaya pidiendo se guarda para cuando vuelva.
+  const ceder = (v, si) => {
+    if (!!v.cede === si) return false;
+    const c = v.card;
+    v.cede = si;
+    if (si) {
+      v.oculta = c.hidden;
+      c.hidden = true;
+      Object.defineProperty(c, 'hidden', { configurable: true, get: () => true, set: (x) => { v.oculta = !!x; } });
+    } else {
+      delete c.hidden;
+      // Lo mismo que mira Zen: la pestana que se tiene delante no necesita tarjeta.
+      c.hidden = v.oculta || gBrowser.selectedBrowser === v.browser || v.ctl.isBeingUsedInPIPModeOrFullscreen;
+    }
+    return true;
+  };
+  const ordenar = () => {
+    const lista = [...vivos.values()];
+    const manda = !acabado && activo && encendido('prioridad') && lista.some((v) => esYtm(v.browser));
+    const hubo = lista.map((v) => ceder(v, manda && !esYtm(v.browser))).includes(true);
+    if (!hubo) return;
+    try { gZenMediaController.onCardVisibilityChanged(); } catch (e) { console.warn('[caratula] ' + e); }
+    vestirHalo();
+  };
+
+  // Zen solo hace tarjetas de las pestanas de su ventana. A la de YouTube Music que suena
+  // en su app web se la hace aqui, por el mismo camino que a una propia.
+  const raizDoc = D.documentElement;
+  const esApp = raizDoc.hasAttribute('taskbartab');
+  const privada = (w) => !!w.browsingContext.usePrivateBrowsing;
+  const esNormal = () => !esApp && window.toolbar.visible && !raizDoc.hasAttribute('zen-little-window') && !raizDoc.hasAttribute('mini-window');
+  const ventanas = () => [...SV.wm.getEnumerator('navigator:browser')].filter((w) => w !== window && !w.closed);
+  const traerApps = () => {
+    const zmc = window.gZenMediaController;
+    if (acabado || !activo || !encendido('prioridad') || !esNormal() || !zmc || !zmc.mediaControlBar || typeof zmc.onAudioPlaybackStarted !== 'function') return;
+    for (const w of ventanas()) {
+      if (!w.document.documentElement.hasAttribute('taskbartab') || !w.gBrowser || privada(w) !== privada(window)) continue;
+      for (const b of w.gBrowser.browsers) {
+        const ctl = b.browsingContext && b.browsingContext.mediaController;
+        if (esYtm(b) && ctl && ctl.isActive && ctl.isPlaying && ![...vivos.values()].some((v) => v.browser === b)) zmc.onAudioPlaybackStarted(b);
+      }
+    }
+  };
+  // Quita las tarjetas traidas (todas, o las de una ventana) sin parar la musica.
+  const devolverApps = (de) => {
+    for (const v of [...vivos.values()]) {
+      const w = ventanaDe(v.browser);
+      if (w === window || (de && w !== de)) continue;
+      try { gZenMediaController.onTabDiscardedOrClosed({ target: { linkedBrowser: v.browser } }); } catch (e) { console.warn('[caratula] ' + e); }
+    }
+  };
+  // En la app: avisar a las demas ventanas cuando empieza a sonar.
+  const avisarDeApp = (e) => {
+    if (!e.detail.changed.includes('soundplaying') || !e.target.hasAttribute('soundplaying')) return;
+    const avisar = () => { for (const w of ventanas()) if (w.__zenCaratula && w.__zenCaratula.traerApps) w.__zenCaratula.traerApps(); };
+    avisar();
+    setTimeout(() => { if (!acabado) avisar(); }, 1000); // el controlador a veces se activa despues
+  };
+  // Silenciar e ir a la pestana los resuelve Zen buscandola en ESTA ventana: con una
+  // tarjeta traida no la encuentra, y se hace aqui.
+  const ajena = (e) => {
+    const card = e.target.closest && e.target.closest('.zen-media-card');
+    const v = card && vivos.get(card);
+    return v && ventanaDe(v.browser) !== window ? v : null;
+  };
+  const irA = (v) => {
+    const w = ventanaDe(v.browser);
+    const tab = tabDe(v.browser);
+    if (!w || w.closed || !tab) return;
+    w.gBrowser.selectedTab = tab;
+    w.focus();
+  };
+  const pulsarAjena = (e) => {
+    const v = e.button === 0 && ajena(e);
+    if (!v || e.target.closest(':is(toolbarbutton, .zen-media-progress-hbox)')) return;
+    e.stopPropagation();
+    irA(v);
+  };
+  const ordenAjena = (e) => {
+    const v = ajena(e);
+    const boton = v && e.target.closest('toolbarbutton');
+    if (!boton) return;
+    if (boton.matches('.zen-media-focus-button')) irA(v);
+    else if (boton.matches('.zen-media-mute-button')) {
+      const tab = tabDe(v.browser);
+      if (tab) tab.toggleMuteAudio();
+      v.card.toggleAttribute('muted', v.browser.audioMuted);
+    } else return;
+    e.stopPropagation();
   };
 
   // Las que ya estaban al cargar (o se escaparon): se casan por el titulo, que es lo unico
@@ -401,7 +502,13 @@
     emparejar(bar);
 
     bar.addEventListener('wheel', ruedaTarjeta, { capture: true, passive: false });
-    dejar.push(() => bar.removeEventListener('wheel', ruedaTarjeta, { capture: true }));
+    bar.addEventListener('mousedown', pulsarAjena, true);
+    bar.addEventListener('command', ordenAjena, true);
+    dejar.push(() => {
+      bar.removeEventListener('wheel', ruedaTarjeta, { capture: true });
+      bar.removeEventListener('mousedown', pulsarAjena, true);
+      bar.removeEventListener('command', ordenAjena, true);
+    });
   };
 
   // --- Volumen con la rueda ------------------------------------------------------------------
@@ -447,7 +554,7 @@
     const { browser, ancla, pasos } = giro;
     giro.pasos = 0;
     try {
-      const tab = gBrowser.getTabForBrowser(browser);
+      const tab = tabDe(browser);
       // Silenciada desde Zen no se oiria nada por mucho que subiera.
       if (pasos > 0 && browser.audioMuted && tab) tab.toggleMuteAudio();
       const raiz = browser.browsingContext;
@@ -546,8 +653,11 @@
     if (acabado) return;
     activo = cssPuesto();
     if (!activo || !encendido('volumen')) quitarIndicador();
+    if (!activo || !encendido('prioridad')) devolverApps();
+    ordenar();
     for (const v of vivos.values()) vestir(v);
     vestirHalo();
+    traerApps();
   };
   // Zen pone y quita el CSS de los mods de forma asincrona: se mira varias veces y se para.
   let sondeo = 0;
@@ -573,6 +683,14 @@
     };
     tabs.addEventListener('wheel', ruedaPestana, { capture: true, passive: false });
     window.addEventListener('TabAttrModified', alMudo);
+    if (esApp) {
+      window.addEventListener('TabAttrModified', avisarDeApp);
+      dejar.push(() => {
+        window.removeEventListener('TabAttrModified', avisarDeApp);
+        for (const w of ventanas()) if (w.__zenCaratula && w.__zenCaratula.devolverApps) w.__zenCaratula.devolverApps(window);
+      });
+    }
+    traerApps();
     window.addEventListener('keyup', alSoltar, true);
     dejar.push(() => {
       tabs.removeEventListener('wheel', ruedaPestana, { capture: true });
@@ -584,7 +702,9 @@
 
   const fin = () => {
     if (acabado) return;
+    devolverApps();
     acabado = true;
+    ordenar();
     for (const v of [...vivos.values()]) v.quitar();
     vestirHalo();
     quitarIndicador();
@@ -592,7 +712,7 @@
     delete window.__zenCaratula;
   };
   window.addEventListener('unload', fin, { once: true });
-  window.__zenCaratula = { vivos, fin };
+  window.__zenCaratula = { vivos, fin, traerApps, devolverApps };
 
   // gBrowser y las piezas de Zen no estan hasta que la ventana termina de montarse.
   if (window.gBrowserInit && gBrowserInit.delayedStartupFinished) arrancar();

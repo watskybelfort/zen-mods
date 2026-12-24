@@ -1,5 +1,11 @@
 [
   {
+    "property": "zen.caratula.prioridad",
+    "label": "YouTube Music primero: mientras tenga música, la tarjeta es siempre la suya, también si suena en su app",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
     "property": "zen.caratula.portada",
     "label": "Portada en la tarjeta de música",
     "type": "checkbox",
