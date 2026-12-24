@@ -122,7 +122,7 @@
 /* En reposo solo se ve la portada; lo demas llega con el raton. */
 .zm-velo, .zm-arriba, .zm-texto, .zm-pie { opacity: 0; transition: opacity .32s ease, transform .5s var(--zm-muelle); }
 .zm-texto, .zm-pie { transform: translateY(10px); }
-#zen-mini:is(:hover, :focus-within, [sonando]) :is(.zm-velo, .zm-arriba, .zm-texto, .zm-pie) { opacity: 1; transform: none; }
+#zen-mini:is(:hover, :focus-within, [sonando], [menu]) :is(.zm-velo, .zm-arriba, .zm-texto, .zm-pie) { opacity: 1; transform: none; }
 
 /* --- Texto y mandos ---------------------------------------------------------------------------- */
 .zm-arriba {
@@ -171,7 +171,6 @@
 .zm-salto { width: 44px; height: 44px; & .zm-icono { width: 25px; height: 25px; } }
 .zm-play { width: 50px; height: 50px; & .zm-icono { width: 31px; height: 31px; } }
 .zm-mandos { display: flex; align-items: center; justify-content: space-between; margin-top: -2px; }
-.zm-par { width: 30px; }
 
 .zm-barra { padding: 7px 0; cursor: pointer; outline: none; touch-action: none; }
 .zm-via {
@@ -206,7 +205,7 @@
 
 /* --- Con letra: la portada arriba, pequena ---------------------------------------------------------- */
 .zm-letra { display: none; }
-#zen-mini[letra] {
+#zen-mini[grande] {
   & .zm-foto {
     inset: 16px auto auto 18px;
     width: 54px;
@@ -220,12 +219,12 @@
   & .zm-titulo { font-size: 15px; }
   & .zm-artista { font-size: 13px; }
   /* Los botones de la ventana ocupan el sitio del titulo solo mientras hacen falta. */
-  &:is(:hover, :focus-within, [sonando]) .zm-texto { right: 114px; }
+  &:is(:hover, :focus-within, [sonando], [menu]) .zm-texto { right: 114px; }
   & .zm-arriba { inset: 28px 12px auto auto; gap: 2px; }
   & .zm-arriba > .zm-hueco { display: none; }
   & .zm-arriba > :first-child { order: 3; }
 
-  & .zm-letra {
+  &[vista="letra"] .zm-letra {
     display: block;
     position: absolute;
     inset: 82px 0 160px;
@@ -234,6 +233,138 @@
   }
   & .zm-letra[fija] { overflow-y: auto; scrollbar-width: none; }
 }
+/* --- La letra sobre la portada ----------------------------------------------------------------------- */
+/* La portada se queda y se apaga lo justo para leer. Con el raton la letra deja sitio a los
+   mandos: --zm-corte es donde se desvanece. */
+@property --zm-corte { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
+#zen-mini[vista="encima"] {
+  & .zm-letra {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    --zm-corte: 100%;
+    mask-image: linear-gradient(transparent 5%, #000 24%, #000 calc(var(--zm-corte) - 24%), transparent var(--zm-corte));
+    transition: --zm-corte .4s var(--zm-muelle);
+  }
+  & .zm-letra[fija] { overflow-y: auto; scrollbar-width: none; }
+  &:is(:hover, :focus-within, [sonando], [menu]) .zm-letra { --zm-corte: 57%; }
+  & .zm-foto { isolation: isolate; } /* el velo es de la portada: ni letra ni mandos */
+  & .zm-foto::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(0 0 0 / .5);
+    backdrop-filter: blur(3px);
+    transition: opacity .4s ease;
+  }
+  /* Sin letra, la portada se queda limpia y el aviso espera al raton. */
+  &:not(:has(.zm-letra[hay]), :hover, :focus-within, [sonando], [menu]) {
+    & .zm-foto::before, & .zm-aviso { opacity: 0; }
+  }
+  & .zm-linea { font-size: 22px; opacity: .5; text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
+  & .zm-linea[activa] { opacity: 1; }
+  & .zm-letra[fija] .zm-linea { font-size: 17px; opacity: .95; }
+  & .zm-texto { display: none; }
+  & .zm-aviso { inset: 40px 28px 142px; color: #fff; transition: opacity .32s ease; }
+}
+
+/* --- Lo que sigue --------------------------------------------------------------------------------------- */
+.zm-cola { display: none; }
+#zen-mini[vista="cola"] .zm-cola {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 84px 0 156px;
+}
+.zm-rotulo { padding: 4px 20px 6px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.zm-filas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 10px 18px;
+  mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 24px), transparent);
+}
+.zm-fila {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color .2s ease, scale .35s var(--zm-muelle);
+
+  &:hover, &[va] { background-color: rgb(255 255 255 / .13); }
+  &:active { scale: .975; }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  & .zm-titulo { font-size: 14px; font-weight: 600; }
+  & .zm-artista { font-size: 12.5px; }
+}
+.zm-mini {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  overflow: clip;
+  background: rgb(255 255 255 / .12);
+  color: rgb(255 255 255 / .5);
+
+  & img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+}
+.zm-dos { flex: 1; min-width: 0; & > span { display: block; } }
+.zm-dura { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .66); }
+.zm-nada { padding: 56px 20px; text-align: center; font-size: 15px; font-weight: 600; color: rgb(255 255 255 / .74); }
+
+#zen-mini[menu]:not([grande]) .zm-texto { opacity: 0; }
+
+/* --- El menu de la letra ---------------------------------------------------------------------------------- */
+.zm-menu {
+  position: absolute;
+  left: 14px;
+  bottom: 88px;
+  z-index: 3;
+  width: 188px;
+  border-radius: 14px;
+  overflow: clip;
+  background: rgb(44 44 50 / .94);
+  backdrop-filter: blur(26px) saturate(1.6);
+  box-shadow: 0 12px 34px rgb(0 0 0 / .4), inset 0 0 0 .75px rgb(255 255 255 / .16);
+  transform-origin: 14px 100%;
+}
+.zm-opcion {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+
+  & + & { box-shadow: 0 -.75px rgb(255 255 255 / .14); }
+  &:hover { background-color: rgb(255 255 255 / .14); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  & .zm-icono { width: 16px; height: 16px; stroke-width: 2.2; visibility: hidden; }
+  &[aria-checked="true"] .zm-icono { visibility: visible; }
+}
+
 .zm-lista { position: relative; padding: 0 20px; transition: transform .7s var(--zm-muelle); }
 .zm-lista[salto] { transition: none; }
 .zm-letra[fija] .zm-lista { padding-block: 28px; }

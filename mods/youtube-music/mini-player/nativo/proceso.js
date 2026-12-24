@@ -4,7 +4,8 @@
 //   pagina -> padre   cpmm 'zen-mini:respuesta'  { id, r }
 //
 // tipo: 'estado' (tiempo, volumen, anuncio y firma de la letra), 'letra', 'volumen'
-// (0-100), 'ir' (segundos) y 'tocar'. No mira ninguna pagina hasta que el widget
+// (0-100), 'ir' (segundos), 'tocar', 'cola' (lo que sigue) y 'saltar'
+// ({ i, video }). No mira ninguna pagina hasta que el widget
 // pregunta por la suya, y solo contesta en music.youtube.com.
 //
 // LA LETRA la pone Live Lyrics (window.__zenLetra.firma y .letra, las mismas que lee Zen
@@ -36,6 +37,19 @@
   };
   // Lo que ensena el widget: el volumen que se oye, en la escala de la barra.
   const visible = (barra, deslizador, api, escala) => (barra === 'vieja' ? tope(deslizador) : tope(escala === 'curva' ? alReves(api) : api));
+  // Un elemento de la cola. Puede venir envuelto: si hay version de audio y de video, la
+  // cola guarda las dos y suena la primaria.
+  const deCola = (x) => {
+    const r = x?.playlistPanelVideoRenderer || x?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer;
+    if (!r) return null;
+    const letras = (y) => String(y?.simpleText ?? (y?.runs || []).map((z) => z.text).join(''));
+    const fotos = [...(r.thumbnail?.thumbnails || [])].filter((f) => /^https:\/\//.test(f.url || ''));
+    const foto = fotos.find((f) => f.width >= 90) || fotos.at(-1);
+    return {
+      titulo: letras(r.title).slice(0, 300), artista: letras(r.shortBylineText || r.longBylineText).split(' • ')[0].slice(0, 300),
+      dur: letras(r.lengthText).slice(0, 12), img: foto ? foto.url.slice(0, 1000) : '', video: String(r.videoId || '').slice(0, 20), ep: r.navigationEndpoint || null,
+    };
+  };
   // </puro>
 
   const escalas = new WeakMap();
@@ -77,8 +91,21 @@
   };
   const texto = (x, n) => String(x == null ? '' : x).slice(0, n);
 
+  const cola = (W) => {
+    const q = W.document.querySelector('ytmusic-app')?.queue;
+    if (typeof q?.getItems !== 'function') return null;
+    return { items: q.getItems() || [], actual: Number(q.getCurrentItemIndex()) };
+  };
+  const firmaCola = (W) => {
+    const c = cola(W);
+    if (!c) return '';
+    let h = c.actual;
+    for (let i = 0; i < c.items.length; i++) for (const l of deCola(c.items[i])?.video || '?') h = (h * 31 + l.charCodeAt(0)) | 0;
+    return h + ':' + c.items.length;
+  };
+
   const ORDENES = {
-    estado(win, p) {
+    estado(win, p, v) {
       const { W, m } = p;
       const l = letraViva(W);
       let d = {};
@@ -89,6 +116,7 @@
         suena: m.getPlayerState() === 1, anuncio: c.contains('ad-showing') || c.contains('ad-interrupting'),
         video: texto(d.video_id, 20), titulo: texto(d.title, 300), artista: texto(d.author, 300),
         firma: l ? texto(l.firma(), 300) : null, vol: volumen(win, p),
+        cola: v?.cola ? firmaCola(W) : null, // solo se recorre con la lista a la vista
       };
     },
     letra(win, { W }) {
@@ -103,6 +131,27 @@
     volumen: (win, p, v) => ponerVolumen(win, p, v),
     ir(win, { m }, v) { m.seekTo(Math.max(0, Number(v) || 0), true); return true; },
     tocar(win, { m }) { m.playVideo(); return true; },
+    cola(win, { W }) {
+      const c = cola(W);
+      if (!c) return null;
+      const r = [];
+      for (let i = Math.max(0, c.actual + 1); i < c.items.length && r.length < 100; i++) {
+        const x = deCola(c.items[i]);
+        if (x?.ep) { delete x.ep; r.push({ i, ...x }); }
+      }
+      return r;
+    },
+    saltar(win, { W }, v) {
+      const { items } = cola(W);
+      // La cola pudo moverse desde que se pinto: manda la cancion, no el numero.
+      const es = (x) => deCola(x)?.video === v.video;
+      const x = es(items[v.i]) ? items[v.i] : [...items].find(es);
+      const ep = x && deCola(x).ep;
+      if (!ep) return false;
+      const copia = Cu.cloneInto({ clickTrackingParams: '', ...JSON.parse(JSON.stringify(ep)) }, win);
+      W.document.querySelector('ytmusic-app').inst.handleNavigationEndpoint(Cu.waiveXrays(copia));
+      return true;
+    },
   };
 
   SV.cpmm.addMessageListener('zen-mini:pedir', ({ data }) => {
