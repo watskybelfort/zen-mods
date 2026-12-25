@@ -51,6 +51,8 @@ es('barra nueva recien cargada: escala curva', V.escalaDe('nueva', 45, 16), 'cur
 es('barra nueva arrastrada: escala lineal', V.escalaDe('nueva', 60, 60, 'curva'), 'lineal')
 es('valores raros', [V.tope(-4), V.tope(400), V.tope('x')], [0, 100, 0])
 
+es('el altavoz dice cuanto suena', [0, 1, 33, 34, 66, 67, 100].map((v) => P.nivel(v)), ['mudo', 'bajo', 'bajo', 'medio', 'medio', 'alto', 'alto'])
+
 // --- La cola
 const r = { videoId: 'abc', title: { runs: [{ text: 'Take ' }, { text: 'On Me' }] }, longBylineText: { runs: [{ text: 'a-ha' }, { text: ' • ' }, { text: '1985' }] }, lengthText: { runs: [{ text: '4:04' }] }, thumbnail: { thumbnails: [{ url: 'https://x/60', width: 60 }, { url: 'https://x/120', width: 120 }] }, navigationEndpoint: { watchEndpoint: { videoId: 'abc' } } }
 const fila = { titulo: 'Take On Me', artista: 'a-ha', dur: '4:04', img: 'https://x/120', video: 'abc', ep: { watchEndpoint: { videoId: 'abc' } } }

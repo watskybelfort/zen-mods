@@ -44,6 +44,8 @@
       const m = Math.floor((s % 3600) / 60);
       return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`;
     },
+    // El dibujo del altavoz para un volumen de 0 a 100.
+    nivel(v) { return v <= 0 ? 'mudo' : v < 34 ? 'bajo' : v < 67 ? 'medio' : 'alto'; },
     // La mayor portada http(s); a las de Google se les pide un buen tamano.
     arte(lista) {
       const lado = (a) => parseInt(String(a.sizes || ''), 10) || 0;
@@ -142,11 +144,13 @@
     sig: '<path d="M12.8 6.3v11.4c0 .7.8 1.1 1.4.7l7.8-5.6a1 1 0 0 0 0-1.6l-7.8-5.6c-.6-.4-1.4 0-1.4.7zM2 6.3v11.4c0 .7.8 1.1 1.4.7l7.8-5.6a1 1 0 0 0 0-1.6L3.4 5.6C2.800 5.200 2 5.600 2 6.300z" class="ll"/>',
     tocar: '<path d="M6 4.300v15.400c0 1 1.100 1.600 2 1.100l12.600-7.700a1.300 1.300 0 0 0 0-2.200L8 3.200c-.9-.5-2 .1-2 1.100z" class="ll"/>',
     pausa: '<rect x="5" y="3.500" width="5" height="17" rx="1.600" class="ll"/><rect x="14" y="3.500" width="5" height="17" rx="1.600" class="ll"/>',
-    letra: '<path d="M5.500 4h13A2.500 2.500 0 0 1 21 6.500v8a2.500 2.500 0 0 1-2.500 2.500H12l-4.200 3.400c-.5.4-1.200.1-1.200-.6V17H5.500A2.500 2.500 0 0 1 3 14.500v-8A2.500 2.500 0 0 1 5.500 4z"/><path d="M8 9h8M8 12.500h5"/>',
+    letra: '<path d="M6 4h12a3 3 0 0 1 3 3v7.500a3 3 0 0 1-3 3h-5.500l-4 3.300c-.5.4-1.200.1-1.200-.6v-2.700H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 12.700c1.700-.4 2.900-1.700 2.900-3.500a1.500 1.500 0 1 0-1.500 1.500M13.500 12.700c1.700-.4 2.900-1.700 2.900-3.500a1.500 1.500 0 1 0-1.500 1.500"/>',
     pin: '<path d="M9 3.500h6l-.7 6 3.200 3.300v1.700h-11v-1.700l3.200-3.300zM12 14.500v6"/>',
     crecer: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
     cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
-    bajo: '<path d="M5 9.500h2.800L12 6v12l-4.200-3.500H5z" class="ll"/>',
+    mudo: '<path d="M4 9.500h2.800L11 6v12l-4.200-3.500H4z" class="ll"/><path d="M15 9.500l5 5M20 9.500l-5 5"/>',
+    bajo: '<path d="M4 9.500h2.800L11 6v12l-4.200-3.500H4z" class="ll"/><path d="M14.500 9.300a4 4 0 0 1 0 5.400"/>',
+    medio: '<path d="M4 9.500h2.800L11 6v12l-4.200-3.500H4z" class="ll"/><path d="M14.500 9.300a4 4 0 0 1 0 5.400M17.300 6.800a7.500 7.500 0 0 1 0 10.400"/>',
     alto: '<path d="M3 9.500h2.800L10 6v12l-4.200-3.500H3z" class="ll"/><path d="M13.500 9.300a4 4 0 0 1 0 5.400M16.300 6.800a7.500 7.500 0 0 1 0 10.400M19 4.500a11 11 0 0 1 0 15"/>',
     cola: '<path d="M4 6h16M4 11.500h9M4 17h9"/><path d="M16.500 12.200v6.600c0 .5.5.8.9.5l4.700-3.300a.6.6 0 0 0 0-1l-4.700-3.300c-.4-.3-.9 0-.9.500z" class="ll"/>',
     visto: '<path d="M5 12.500l4.500 4.500L19 7"/>',
@@ -165,7 +169,7 @@
   // Una barra de iOS: fina, y se engrosa al tocarla. `alSoltar` llega una vez, al final.
   const barra = (clase, texto, alMover, alSoltar) => {
     const lleno = el('i');
-    const b = el('div', 'zm-barra ' + clase, el('div', 'zm-via', lleno));
+    const b = el('div', 'zm-barra ' + clase, el('div', 'zm-via', lleno), el('span', 'zm-pomo'));
     let agarrada = false;
     b.tabIndex = 0;
     b.setAttribute('role', 'slider');
@@ -173,12 +177,12 @@
     b.setAttribute('aria-valuemin', '0');
     b.setAttribute('aria-valuemax', '100');
     const api = {
-      nodo: b, lleno, valor: 0,
+      nodo: b, valor: 0,
       get agarrada() { return agarrada; },
-      poner(x) { api.valor = Math.min(1, Math.max(0, x || 0)); lleno.style.transform = `scaleX(${api.valor})`; b.setAttribute('aria-valuenow', String(Math.round(api.valor * 100))); },
+      poner(x) { api.valor = Math.min(1, Math.max(0, x || 0)); b.style.setProperty('--x', api.valor); b.setAttribute('aria-valuenow', String(Math.round(api.valor * 100))); },
     };
     const leer = (e) => { const r = b.firstChild.getBoundingClientRect(); api.poner((e.clientX - r.x) / r.width); alMover(api.valor); };
-    b.addEventListener('pointerdown', (e) => { if (e.button) return; e.stopPropagation(); agarrada = true; b.setPointerCapture(e.pointerId); b.setAttribute('viva', ''); lleno.getAnimations().forEach((a) => a.cancel()); leer(e); });
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; e.stopPropagation(); agarrada = true; b.setPointerCapture(e.pointerId); b.setAttribute('viva', ''); leer(e); });
     b.addEventListener('pointermove', (e) => { if (agarrada) leer(e); });
     const suelta = () => { if (!agarrada) return; agarrada = false; b.removeAttribute('viva'); alSoltar(api.valor); };
     b.addEventListener('pointerup', suelta);
@@ -223,7 +227,9 @@
     u.progreso = barra('zm-progreso', tr('Position', 'Posición'),
       (x) => escribirTiempo(x * (sesion?.dur || 0)),
       (x) => { if (sesion?.dur) irA(x * sesion.dur); });
-    u.volumen = barra('zm-volumen', tr('Volume', 'Volumen'), (x) => mandarVolumen(x * 100), () => {});
+    u.volumen = barra('zm-volumen', tr('Volume', 'Volumen'), (x) => { pintarVolumen(x); mandarVolumen(x * 100); }, () => {});
+    u.mudo = boton('medio', '', 'zm-mudo', silenciar);
+    u.cuanto = el('span', 'zm-cuanto');
     u.play = boton('tocar', '', 'zm-play', alternar);
     u.ant = boton('ant', tr('Previous', 'Anterior'), 'zm-salto', () => orden((c) => c.prevTrack()));
     u.sig = boton('sig', tr('Next', 'Siguiente'), 'zm-salto', () => orden((c) => c.nextTrack()));
@@ -254,7 +260,7 @@
       el('div', 'zm-pie',
         u.progreso.nodo, el('div', 'zm-tiempos', u.va, u.queda),
         el('div', 'zm-mandos', u.verLetra, u.ant, u.play, u.sig, u.verCola),
-        el('div', 'zm-sonido', icono('bajo'), u.volumen.nodo, icono('alto'))),
+        el('div', 'zm-sonido', u.mudo, u.volumen.nodo, u.cuanto)),
       u.menu);
     u.raiz.id = 'zen-mini';
     u.raiz.setAttribute('role', 'region');
@@ -308,6 +314,26 @@
     while (volPide != null) { const x = volPide; volPide = null; await pedir('volumen', x); }
     volVa = false;
   };
+  // El altavoz dice cuanto suena y, al pulsarlo, calla y vuelve a donde estaba.
+  let antesMudo = 0;
+  let nivel = '';
+  const pintarVolumen = (x) => {
+    ui.volumen.poner(x);
+    const v = Math.round(ui.volumen.valor * 100);
+    ui.cuanto.textContent = v + ' %';
+    const n = Puro.nivel(v);
+    if (n === nivel && ui.mudo.title) return;
+    nivel = n;
+    ui.mudo.replaceChildren(icono(n));
+    nombrar(ui.mudo, v ? tr('Mute', 'Silenciar') : tr('Unmute', 'Quitar el silencio'));
+  };
+  function silenciar() {
+    const x = ui.volumen.valor;
+    if (x) antesMudo = x;
+    const a = x ? 0 : antesMudo || 0.5;
+    pintarVolumen(a);
+    mandarVolumen(a * 100);
+  }
   let resto = 0;
   const rueda = (e) => {
     if (e.ctrlKey || !ui || e.target.closest('.zm-filas, .zm-letra[fija]')) return; // esas dos se desplazan
@@ -316,7 +342,7 @@
     const pasos = Math.trunc(resto);
     if (!pasos) return;
     resto -= pasos;
-    ui.volumen.poner(ui.volumen.valor - pasos * 0.05);
+    pintarVolumen(ui.volumen.valor - pasos * 0.05);
     ui.raiz.setAttribute('sonando', '');
     clearTimeout(rueda.t);
     rueda.t = setTimeout(() => { ui?.raiz.removeAttribute('sonando'); centrarLetra(); }, 900);
@@ -371,7 +397,8 @@
       ui.play.replaceChildren(icono(e.tocando ? 'pausa' : 'tocar'));
       nombrar(ui.play, e.tocando ? tr('Pause', 'Pausa') : tr('Play', 'Reproducir'));
     }
-    if (!ui.volumen.agarrada && !volVa) ui.volumen.poner(e.vol.mudo ? 0 : e.vol.v / 100);
+    if (e.vol.mudo && e.vol.v && !antesMudo) antesMudo = e.vol.v / 100;
+    if (!ui.volumen.agarrada && !volVa) pintarVolumen(e.vol.mudo ? 0 : e.vol.v / 100);
     pintarTema();
     pintarTiempo();
     if (!antes || antes.firma !== e.firma || antes.anuncio !== e.anuncio || !letra) await traerLetra();

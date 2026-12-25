@@ -136,7 +136,7 @@
 .zm-texto {
   position: absolute;
   inset-inline: 20px;
-  bottom: 142px;
+  bottom: 150px;
 }
 .zm-titulo, .zm-artista { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .zm-titulo { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
@@ -161,18 +161,31 @@
   &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 }
 .zm-chico {
-  width: 30px;
-  height: 30px;
-  color: rgb(255 255 255 / .84);
+  width: 34px;
+  height: 34px;
+  background-color: rgb(255 255 255 / .13);
+  box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .12);
 
-  & .zm-icono { width: 17px; height: 17px; }
-  &[aria-pressed="true"] { background-color: rgb(255 255 255 / .9); color: #1a1a1e; }
+  & .zm-icono { width: 18px; height: 18px; }
+  &:hover { background-color: rgb(255 255 255 / .24); }
+  &[aria-pressed="true"] { background-color: rgb(255 255 255 / .92); color: #1a1a1e; }
 }
-.zm-salto { width: 44px; height: 44px; & .zm-icono { width: 25px; height: 25px; } }
-.zm-play { width: 50px; height: 50px; & .zm-icono { width: 31px; height: 31px; } }
-.zm-mandos { display: flex; align-items: center; justify-content: space-between; margin-top: -2px; }
+.zm-salto { width: 42px; height: 42px; & .zm-icono { width: 25px; height: 25px; } }
+/* El que mas se usa, el que mas se ve. */
+.zm-play {
+  width: 50px;
+  height: 50px;
+  background-color: #fff;
+  color: #141417;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .28);
 
-.zm-barra { padding: 7px 0; cursor: pointer; outline: none; touch-action: none; }
+  & .zm-icono { width: 25px; height: 25px; }
+  &:hover { background-color: #fff; scale: 1.05; }
+  &:active { scale: .92; }
+}
+.zm-mandos { display: flex; align-items: center; justify-content: space-between; max-width: 340px; margin: 1px auto 0; }
+
+.zm-barra { position: relative; padding: 7px 0; cursor: pointer; outline: none; touch-action: none; }
 .zm-via {
   height: 5px;
   border-radius: 5px;
@@ -180,9 +193,26 @@
   background: rgb(255 255 255 / .26);
   transition: scale .3s var(--zm-muelle);
 
-  & > i { display: block; height: 100%; background: rgb(255 255 255 / .92); transform: scaleX(0); transform-origin: 0 50%; }
+  /* Se corre, no se estira: la punta sigue redonda. */
+  & > i { display: block; height: 100%; border-radius: inherit; background: rgb(255 255 255 / .92); transform: translateX(calc((var(--x, 0) - 1) * 100%)); }
 }
-.zm-barra:is(:hover, [viva], :focus-visible) .zm-via { scale: 1 1.6; }
+.zm-barra:is(:hover, [viva], :focus-visible) .zm-via { scale: 1 1.4; }
+.zm-pomo {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--x, 0) * 100%);
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .45);
+  scale: 0;
+  transition: scale .3s var(--zm-muelle);
+  pointer-events: none;
+}
+.zm-barra:is(:hover, [viva], :focus-visible) .zm-pomo { scale: 1; }
+.zm-barra[viva] .zm-pomo { scale: 1.2; }
 .zm-tiempos {
   display: flex;
   justify-content: space-between;
@@ -195,12 +225,15 @@
 .zm-sonido {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: rgb(255 255 255 / .72);
+  gap: 10px;
+  margin-top: 4px;
 
-  & > .zm-icono { width: 15px; height: 15px; }
   & > .zm-barra { flex: 1; }
+  & .zm-via { height: 6px; }
+  & .zm-pomo { scale: 1; }
 }
+.zm-mudo { width: 28px; height: 28px; margin-inline-start: -4px; & .zm-icono { width: 19px; height: 19px; } }
+.zm-cuanto { min-width: 38px; text-align: end; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .8); }
 #zen-mini[anuncio] .zm-progreso { pointer-events: none; opacity: .5; }
 
 /* --- Con letra: la portada arriba, pequena ---------------------------------------------------------- */
@@ -224,6 +257,7 @@
   & .zm-arriba { inset: 28px 12px auto auto; gap: 2px; }
   & .zm-arriba > .zm-hueco { display: none; }
   & .zm-arriba > :first-child { order: 3; }
+  & .zm-arriba > .zm-chico { width: 28px; height: 28px; & .zm-icono { width: 15px; height: 15px; } }
 
   &[vista="letra"] .zm-letra {
     display: block;
@@ -334,7 +368,7 @@
 .zm-menu {
   position: absolute;
   left: 14px;
-  bottom: 88px;
+  bottom: 100px;
   z-index: 3;
   width: 188px;
   border-radius: 14px;
