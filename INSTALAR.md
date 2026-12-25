@@ -76,7 +76,7 @@ instalador pregunta. Para forzar uno en todo, pon `zen.mods.idioma` en `es` o `e
 | 6 | **Dark Mode** | Modo oscuro de verdad para cualquier web desde el clic derecho, con el motor de Dark Reader. | CSS + nativo |
 | 7 | **Immersive Web** | Webs transparentes, limpias y con efectos (667 sitios). Sustituye a la extensión Zen Internet con el mismo resultado. Clic derecho → *Zen Inmersivo*. | Nativo |
 | 8 | **Living Cover** | La tarjeta de música de la barra lateral, como el «Ahora suena» de iOS: portada, sus colores y el volumen con la rueda. | CSS + nativo |
-| 9 | **Mini Player** | Un botón convierte la app de YouTube Music en un widget tipo Apple Music: portada, controles, volumen, letra (sobre la portada o en vista completa) y las canciones que siguen. | CSS + nativo |
+| 9 | **Mini Player** | Un botón convierte la app de YouTube Music en un widget tipo Apple Music: portada, controles, volumen, letra (sobre la portada o en vista completa), buscador y las canciones que siguen. | CSS + nativo |
 | 10 | **Live Lyrics** | Letra sincronizada palabra a palabra en YouTube Music. | Nativo |
 | 11 | **Crossfade** | Funde el final de cada canción con la siguiente. | Nativo |
 | 12 | **Phone Remote** | Controla el YouTube Music del PC desde el móvil: escaneas un QR y listo. | Nativo |

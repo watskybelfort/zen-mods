@@ -4,8 +4,8 @@
 //   pagina -> padre   cpmm 'zen-mini:respuesta'  { id, r }
 //
 // tipo: 'estado' (tiempo, volumen, anuncio y firma de la letra), 'letra', 'volumen'
-// (0-100), 'ir' (segundos), 'tocar', 'cola' (lo que sigue) y 'saltar'
-// ({ i, video }). No mira ninguna pagina hasta que el widget
+// (0-100), 'ir' (segundos), 'tocar', 'cola' (lo que sigue), 'saltar' ({ i, video }),
+// 'buscar' (texto) y 'poner' ({ video, clase }). No mira ninguna pagina hasta que el widget
 // pregunta por la suya, y solo contesta en music.youtube.com.
 //
 // LA LETRA la pone Live Lyrics (window.__zenLetra.firma y .letra, las mismas que lee Zen
@@ -46,9 +46,33 @@
     const fotos = [...(r.thumbnail?.thumbnails || [])].filter((f) => /^https:\/\//.test(f.url || ''));
     const foto = fotos.find((f) => f.width >= 90) || fotos.at(-1);
     return {
-      titulo: letras(r.title).slice(0, 300), artista: letras(r.shortBylineText || r.longBylineText).split(' • ')[0].slice(0, 300),
+      titulo: letras(r.title).slice(0, 300), artista: letras(r.shortBylineText || r.longBylineText).split(' \u2022 ')[0].slice(0, 300),
       dur: letras(r.lengthText).slice(0, 12), img: foto ? foto.url.slice(0, 1000) : '', video: String(r.videoId || '').slice(0, 20), ep: r.navigationEndpoint || null,
     };
+  };
+  // Canciones o videos de una busqueda: titulo en la primera columna, y en la segunda
+  // artista, album o vistas y duracion, separados por un punto.
+  const deBusqueda = (r) => {
+    const sale = [];
+    const mirarEn = (o, prof) => {
+      if (!o || typeof o !== 'object' || prof > 14 || sale.length >= 20) return;
+      const f = o.musicResponsiveListItemRenderer;
+      if (!f) { for (const v of Object.values(o)) mirarEn(v, prof + 1); return; }
+      const runs = (n) => f.flexColumns?.[n]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+      const w = runs(0)[0]?.navigationEndpoint?.watchEndpoint;
+      if (!/^[\w-]{11}$/.test(w?.videoId || '')) return;
+      const partes = runs(1).map((x) => x.text).join('').split(' \u2022 ');
+      const dura = /^\d+(:\d\d)+$/.test(partes.at(-1)) ? partes.pop() : '';
+      const fotos = (f.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails || []).filter((x) => /^https:\/\//.test(x.url || ''));
+      const foto = fotos.find((x) => x.width >= 90) || fotos.at(-1);
+      sale.push({
+        titulo: runs(0).map((x) => x.text).join('').slice(0, 300), artista: (partes[0] || '').slice(0, 300), dur: dura,
+        img: foto ? foto.url.slice(0, 1000) : '', video: w.videoId,
+        clase: String(w.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType || '').slice(0, 60),
+      });
+    };
+    mirarEn(r?.contents, 0);
+    return sale;
   };
   // </puro>
 
@@ -92,9 +116,13 @@
   const texto = (x, n) => String(x == null ? '' : x).slice(0, n);
 
   const cola = (W) => {
-    const q = W.document.querySelector('ytmusic-app')?.queue;
+    const app = W.document.querySelector('ytmusic-app');
+    const q = app?.queue;
     if (typeof q?.getItems !== 'function') return null;
-    return { items: q.getItems() || [], actual: Number(q.getCurrentItemIndex()) };
+    // Con la reproduccion automatica, lo que viene despues de la lista va aparte.
+    let auto = [];
+    try { const s = app.getState().queue; if (s.autoplay) auto = s.automixItems || []; } catch (e) { /* solo la lista */ }
+    return { items: [...(q.getItems() || []), ...auto], actual: Number(q.getCurrentItemIndex()) };
   };
   const firmaCola = (W) => {
     const c = cola(W);
@@ -104,6 +132,11 @@
     return h + ':' + c.items.length;
   };
 
+  const FILTROS = { canciones: 'EgWKAQIIAWoKEAkQBRAKEAMQBA==', videos: 'EgWKAQIQAWoKEAkQBRAKEAMQBA==' };
+  const aPagina = (win, o) => Cu.waiveXrays(Cu.cloneInto(o, win));
+  const navegar = (win, ep) => Cu.waiveXrays(win).document.querySelector('ytmusic-app').inst.handleNavigationEndpoint(aPagina(win, { clickTrackingParams: '', ...ep }));
+
+  const SIN_CANCION = new Set(['buscar', 'poner']); // valen aunque aun no haya reproductor
   const ORDENES = {
     estado(win, p, v) {
       const { W, m } = p;
@@ -148,13 +181,28 @@
       const x = es(items[v.i]) ? items[v.i] : [...items].find(es);
       const ep = x && deCola(x).ep;
       if (!ep) return false;
-      const copia = Cu.cloneInto({ clickTrackingParams: '', ...JSON.parse(JSON.stringify(ep)) }, win);
-      W.document.querySelector('ytmusic-app').inst.handleNavigationEndpoint(Cu.waiveXrays(copia));
+      navegar(win, JSON.parse(JSON.stringify(ep)));
+      return true;
+    },
+    // La hace la propia pagina, con su sesion: mismos resultados que en su buscador.
+    async buscar(win, p, v) {
+      const query = texto(v, 200).trim();
+      if (!query) return null;
+      const red = Cu.waiveXrays(win).document.querySelector('ytmusic-app').networkManager;
+      const una = async (params) => deBusqueda(JSON.parse(JSON.stringify(await red.fetch('/search', aPagina(win, { query, params })))));
+      const [canciones, videos] = await Promise.allSettled([una(FILTROS.canciones), una(FILTROS.videos)]);
+      if (canciones.status === 'rejected' && videos.status === 'rejected') throw canciones.reason;
+      return { canciones: canciones.value || [], videos: (videos.value || []).slice(0, 10) };
+    },
+    poner(win, p, { video, clase }) {
+      if (!/^[\w-]{11}$/.test(video)) return false;
+      const conf = /^MUSIC_VIDEO_TYPE_[A-Z_]+$/.test(clase) ? { watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: clase } } } : {};
+      navegar(win, { watchEndpoint: { videoId: video, ...conf } });
       return true;
     },
   };
 
-  SV.cpmm.addMessageListener('zen-mini:pedir', ({ data }) => {
+  SV.cpmm.addMessageListener('zen-mini:pedir', async ({ data }) => {
     let r = null;
     try {
       const bc = BrowsingContext.get(data.bc);
@@ -162,7 +210,7 @@
       if (!win) return; // vive en otro proceso: contestara el suyo
       if (win.location.hostname === 'music.youtube.com' && Object.hasOwn(ORDENES, data.tipo)) {
         const p = mirar(win);
-        if (p) r = ORDENES[data.tipo](win, p, data.v);
+        if (p || SIN_CANCION.has(data.tipo)) r = await ORDENES[data.tipo](win, p, data.v);
       }
     } catch (e) {
       try { SV.console.logStringMessage('[mini] la pagina no respondio: ' + e); } catch (x) { /* nada */ }

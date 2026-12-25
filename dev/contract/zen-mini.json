@@ -76,7 +76,7 @@
       "motivo_no_comprobable": "vive en la pagina, no en el omni.ja"
     },
     {
-      "token": "ytmusic-app.queue / inst.handleNavigationEndpoint",
+      "token": "ytmusic-app.queue / getState().queue.automixItems / inst.handleNavigationEndpoint",
       "buscar": "-",
       "kind": "api",
       "owner": "youtube-music",
@@ -84,6 +84,18 @@
       "declarado_en": "el DOM de music.youtube.com",
       "para": "la lista de lo que sigue y saltar a una cancion",
       "si_falta": "A continuacion sale vacia o el clic no hace nada",
+      "comprobable": false,
+      "motivo_no_comprobable": "vive en la pagina, no en el omni.ja"
+    },
+    {
+      "token": "ytmusic-app.networkManager.fetch('/search')",
+      "buscar": "-",
+      "kind": "api",
+      "owner": "youtube-music",
+      "severity": "degrada",
+      "declarado_en": "el DOM de music.youtube.com",
+      "para": "el buscador del widget",
+      "si_falta": "el buscador dice que YouTube Music no respondio",
       "comprobable": false,
       "motivo_no_comprobable": "vive en la pagina, no en el omni.ja"
     }

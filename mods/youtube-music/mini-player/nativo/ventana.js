@@ -105,12 +105,12 @@
   const MIO = Services.uuid.generateUUID().toString().slice(1, 9);
   const esperas = new Map();
   let nPedido = 0;
-  const pedir = (tipo, v) => new Promise((listo) => {
+  const pedir = (tipo, v, ms = 1500) => new Promise((listo) => {
     const bc = navegador().browsingContext;
     const wg = bc && bc.currentWindowGlobal;
     if (!wg) { listo(null); return; }
     const id = `${MIO}:${++nPedido}`;
-    const plazo = setTimeout(() => { esperas.delete(id); listo(null); }, 1500);
+    const plazo = setTimeout(() => { esperas.delete(id); listo(null); }, ms);
     esperas.set(id, (r) => { clearTimeout(plazo); esperas.delete(id); listo(r); });
     const datos = { id, bc: bc.id, tipo, v };
     for (let i = 0; i < Services.ppmm.childCount; i++) {
@@ -153,6 +153,7 @@
     medio: '<path d="M4 9.500h2.800L11 6v12l-4.200-3.500H4z" class="ll"/><path d="M14.500 9.300a4 4 0 0 1 0 5.400M17.300 6.800a7.500 7.500 0 0 1 0 10.400"/>',
     alto: '<path d="M3 9.500h2.800L10 6v12l-4.200-3.500H3z" class="ll"/><path d="M13.500 9.300a4 4 0 0 1 0 5.400M16.300 6.800a7.500 7.500 0 0 1 0 10.400M19 4.500a11 11 0 0 1 0 15"/>',
     cola: '<path d="M4 6h16M4 11.500h9M4 17h9"/><path d="M16.500 12.200v6.600c0 .5.5.8.9.5l4.700-3.300a.6.6 0 0 0 0-1l-4.700-3.300c-.4-.3-.9 0-.9.500z" class="ll"/>',
+    lupa: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20.500 20.500"/>',
     visto: '<path d="M5 12.500l4.500 4.500L19 7"/>',
     nota: '<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
     mini: '<rect x="3" y="4.500" width="18" height="15" rx="3"/><rect x="11.500" y="11" width="6.500" height="5.500" rx="1.400" class="ll"/>',
@@ -202,12 +203,14 @@
   let ui = null;      // los nodos del widget, solo mientras existe
   let sesion = null;  // lo que suena: { t, dur, cuando, suena, ... }
   let letra = null;
-  // Que se ve: '' la portada, 'encima' la letra sobre ella, 'letra' la vista completa y
-  // 'cola' lo que sigue. La cola es de paso: al cerrarla se vuelve a la de antes.
+  // Que se ve: '' la portada, 'encima' la letra sobre ella, 'letra' la vista completa,
+  // 'cola' lo que sigue y 'buscar' el buscador. Los dos ultimos son de paso: al cerrarlos
+  // se vuelve a la de antes.
   let vista = '';
   let previa = '';
   const conLetra = () => vista === 'letra' || vista === 'encima';
-  const grande = () => vista === 'letra' || vista === 'cola';
+  const dePaso = (v) => v === 'cola' || v === 'buscar';
+  const grande = () => vista === 'letra' || dePaso(vista);
   const vistaGuardada = () => (pref(P.letra, false) ? (pref(P.sobre, false) ? 'encima' : 'letra') : '');
   let ocupado = false;
 
@@ -250,12 +253,24 @@
     u.verCola = boton('cola', tr('Up next', 'A continuación'), 'zm-chico', () => ver(vista === 'cola' ? previa : 'cola'));
     u.filas = el('div', 'zm-filas');
     u.cola = el('div', 'zm-cola', el('div', 'zm-rotulo', tr('Up next', 'A continuación')), u.filas);
+    u.buscar = boton('lupa', tr('Search', 'Buscar'), 'zm-chico', () => ver(vista === 'buscar' ? previa : 'buscar'));
+    u.campo = el('input', 'zm-campo');
+    u.campo.type = 'text';
+    u.campo.maxLength = 200;
+    u.campo.spellcheck = false;
+    u.campo.placeholder = tr('Songs, artists, videos', 'Canciones, artistas, videos');
+    u.campo.setAttribute('aria-label', tr('Search YouTube Music', 'Buscar en YouTube Music'));
+    u.campo.addEventListener('input', () => { clearTimeout(relojBusca); relojBusca = setTimeout(buscar, 350); });
+    u.borrar = boton('cerrar', tr('Clear', 'Borrar'), 'zm-borrar', () => { u.campo.value = ''; buscar(); u.campo.focus(); });
+    u.sale = el('div', 'zm-filas');
+    u.busca = el('div', 'zm-busca', el('div', 'zm-caja', icono('lupa'), u.campo, u.borrar), u.sale);
+    u.busca.addEventListener('keydown', teclaBusca);
     u.crecer = boton('crecer', tr('Back to the full app', 'Volver a la app completa'), 'zm-chico', () => volver());
     u.pin = boton('pin', tr('Keep on top', 'Siempre encima'), 'zm-chico', () => Services.prefs.setBoolPref(P.encima, !pref(P.encima, true)));
     u.cerrar = boton('cerrar', tr('Close', 'Cerrar'), 'zm-chico', () => window.close());
     if (Services.appinfo.OS !== 'WINNT') u.pin.hidden = true;
-    u.raiz = el('div', '', u.fondo, u.foto, el('div', 'zm-velo'), u.letra, u.cola,
-      el('div', 'zm-arriba', u.cerrar, el('span', 'zm-hueco'), u.pin, u.crecer),
+    u.raiz = el('div', '', u.fondo, u.foto, el('div', 'zm-velo'), u.letra, u.cola, u.busca,
+      el('div', 'zm-arriba', u.cerrar, el('span', 'zm-hueco'), u.buscar, u.pin, u.crecer),
       el('div', 'zm-texto', u.titulo, u.artista),
       el('div', 'zm-pie',
         u.progreso.nodo, el('div', 'zm-tiempos', u.va, u.queda),
@@ -266,8 +281,8 @@
     u.raiz.setAttribute('role', 'region');
     u.raiz.setAttribute('aria-label', tr('YouTube Music mini player', 'Minirreproductor de YouTube Music'));
     arrastrable(u.raiz);
-    // El foco se queda en la pagina: sus atajos siguen valiendo.
-    u.raiz.addEventListener('mousedown', (e) => e.preventDefault());
+    // El foco se queda en la pagina, salvo para escribir: sus atajos siguen valiendo.
+    u.raiz.addEventListener('mousedown', (e) => { if (e.target !== u.campo) e.preventDefault(); });
     u.raiz.addEventListener('contextmenu', (e) => e.preventDefault());
     u.raiz.addEventListener('wheel', rueda, { passive: false });
     u.lista.addEventListener('click', (e) => {
@@ -293,7 +308,7 @@
   const arrastrable = (nodo) => {
     let de = null;
     nodo.addEventListener('pointerdown', (e) => {
-      if (e.button || e.target.closest('button, .zm-barra, .zm-linea[toca]')) return;
+      if (e.button || e.target.closest('button, input, .zm-barra, .zm-linea[toca]')) return;
       de = { x: e.screenX - window.screenX, y: e.screenY - window.screenY };
       nodo.setPointerCapture(e.pointerId);
     });
@@ -512,30 +527,80 @@
     const r = await pedir('cola');
     if (!ui || vista !== 'cola') return;
     if (r) firmaCola = firma;
-    ui.filas.replaceChildren(...(r || []).map((x) => {
-      const foto = el('span', 'zm-mini', icono('nota'));
-      if (x.img) {
-        const img = el('img');
-        img.loading = 'lazy';
-        img.alt = '';
-        img.src = remota(x.img, 88);
-        img.addEventListener('error', () => img.remove());
-        foto.append(img);
-      }
-      const b = el('button', 'zm-fila', foto, el('span', 'zm-dos', el('span', 'zm-titulo', x.titulo), el('span', 'zm-artista', x.artista)), el('span', 'zm-dura', x.dur));
-      b.type = 'button';
-      b.title = x.artista ? `${x.titulo} · ${x.artista}` : x.titulo;
-      b.addEventListener('click', async () => {
-        b.setAttribute('va', '');
-        if (!(await pedir('saltar', { i: x.i, video: x.video }))) registrar('esa cancion ya no esta en la cola');
-        firmaCola = null;
-        setTimeout(refrescar, 300);
-      });
-      return b;
-    }));
+    ui.filas.replaceChildren(...(r || []).map((x) => fila(x, async (b) => {
+      b.setAttribute('va', '');
+      if (!(await pedir('saltar', { i: x.i, video: x.video }))) registrar('esa cancion ya no esta en la cola');
+      firmaCola = null;
+      setTimeout(refrescar, 300);
+    })));
     if (!ui.filas.childElementCount) ui.filas.append(el('div', 'zm-nada', tr('Nothing else in the queue', 'No hay más canciones en la cola')));
     ui.filas.scrollTop = 0;
   };
+  const fila = (x, alPulsar) => {
+    const foto = el('span', 'zm-mini', icono('nota'));
+    if (x.img) {
+      const img = el('img');
+      img.loading = 'lazy';
+      img.alt = '';
+      img.src = remota(x.img, 88);
+      img.addEventListener('error', () => img.remove());
+      foto.append(img);
+    }
+    const b = el('button', 'zm-fila', foto, el('span', 'zm-dos', el('span', 'zm-titulo', x.titulo), el('span', 'zm-artista', x.artista)), el('span', 'zm-dura', x.dur));
+    b.type = 'button';
+    b.title = x.artista ? `${x.titulo} · ${x.artista}` : x.titulo;
+    b.addEventListener('click', () => alPulsar(b));
+    return b;
+  };
+
+  // --- El buscador --------------------------------------------------------------------------------
+  let relojBusca = 0;
+  let nBusca = 0;
+  let buscado = '';
+  const avisoBusca = (t) => { ui.sale.replaceChildren(el('div', 'zm-nada', t)); ui.sale.scrollTop = 0; };
+  async function buscar() {
+    clearTimeout(relojBusca);
+    if (!ui) return;
+    const q = ui.campo.value.trim();
+    ui.borrar.hidden = !ui.campo.value;
+    if (q && q === buscado) return;
+    const mio = ++nBusca; // la respuesta de una busqueda vieja no pisa a la nueva
+    buscado = q;
+    ui.sale.removeAttribute('espera');
+    if (!q) { avisoBusca(tr('Search for something to play', 'Busca algo para escuchar')); return; }
+    if (!ui.sale.querySelector('.zm-fila')) avisoBusca(tr('Searching…', 'Buscando…'));
+    ui.sale.setAttribute('espera', '');
+    const r = await pedir('buscar', q, 12000);
+    if (!ui || mio !== nBusca) return;
+    ui.sale.removeAttribute('espera');
+    if (!r) { buscado = ''; avisoBusca(tr('YouTube Music did not answer. Press Enter to try again', 'YouTube Music no respondió. Pulsa Intro para reintentar')); return; }
+    const poner = (x) => fila(x, async (b) => {
+      for (const o of ui.sale.querySelectorAll('[va]')) o.removeAttribute('va');
+      b.setAttribute('va', '');
+      if (!(await pedir('poner', { video: x.video, clase: x.clase }))) { b.removeAttribute('va'); registrar('no se pudo poner esa cancion'); }
+      setTimeout(refrescar, 300);
+    });
+    const grupo = (t, l) => (l.length ? [el('div', 'zm-rotulo', t), ...l.map(poner)] : []);
+    const todo = [...grupo(tr('Songs', 'Canciones'), r.canciones), ...grupo('Videos', r.videos)];
+    if (!todo.length) { avisoBusca(tr('No results', 'Sin resultados')); return; }
+    ui.sale.replaceChildren(...todo);
+    ui.sale.scrollTop = 0;
+  }
+  // Intro busca ya, o pone la primera si ya salio; las flechas recorren y Escape cierra.
+  function teclaBusca(e) {
+    if (e.isComposing) return;
+    const filas = [...ui.sale.querySelectorAll('.zm-fila')];
+    const i = filas.indexOf(e.target);
+    if (e.key === 'Escape') ver(previa);
+    else if (e.key === 'ArrowDown') filas[i + 1]?.focus();
+    else if (e.key === 'ArrowUp' && i >= 0) (filas[i - 1] || ui.campo).focus();
+    else if (e.key === 'Enter' && e.target === ui.campo) {
+      if (ui.campo.value.trim() === buscado && !ui.sale.hasAttribute('espera')) filas[0]?.click();
+      else buscar();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
 
   // --- La ventana ----------------------------------------------------------------------------------
   const pantalla = () => ({ x: screen.availLeft, y: screen.availTop, w: screen.availWidth, h: screen.availHeight });
@@ -562,7 +627,8 @@
     ui.raiz.toggleAttribute('grande', grande());
     ui.verLetra.setAttribute('aria-pressed', String(conLetra()));
     ui.verCola.setAttribute('aria-pressed', String(vista === 'cola'));
-    const v = vista === 'cola' ? previa : vista;
+    ui.buscar.setAttribute('aria-pressed', String(vista === 'buscar'));
+    const v = dePaso(vista) ? previa : vista;
     for (const b of ui.menu.children) b.setAttribute('aria-checked', String(b.dataset.v === v));
   };
   const ver = async (v) => {
@@ -570,13 +636,14 @@
     const era = grande();
     const de = ui.foto.getBoundingClientRect();
     const antes = caja();
-    if (v === 'cola') previa = vista;
-    else {
+    const buscaba = vista === 'buscar';
+    if (dePaso(v)) { if (!dePaso(vista)) previa = vista; } else {
       Services.prefs.setBoolPref(P.letra, !!v);
       if (v) Services.prefs.setBoolPref(P.sobre, v === 'encima');
     }
     vista = v;
     marcarVista();
+    if (v === 'buscar') { ui.campo.focus(); ui.campo.select(); buscar(); } else if (buscaba) navegador().focus(); // los atajos de la pagina
     if (era !== grande()) {
       await poner(Puro.encajar(antes, antes.w, grande() ? Math.max(antes.h, alto()) : antes.w - borde().w + borde().h, pantalla()));
       guardarSitio();
@@ -588,7 +655,7 @@
     await new Promise((r) => requestAnimationFrame(r));
     seguirLetra(true);
     if (quieto()) return;
-    const panel = conLetra() ? ui.letra : vista === 'cola' ? ui.cola : null;
+    const panel = conLetra() ? ui.letra : { cola: ui.cola, buscar: ui.busca }[vista];
     panel?.animate({ opacity: [0, 1] }, { duration: 380, easing: 'ease-out' });
     if (era === grande()) return;
     const a = ui.foto.getBoundingClientRect();
@@ -625,7 +692,7 @@
       Services.prefs.savePrefFile(null); // a disco ya: si Zen se cae siendo widget, el tamano bueno no se pierde
       vista = previa = vistaGuardada();
       sesion = letra = null;
-      arteVa = '';
+      arteVa = buscado = '';
       ui = montar();
       marcarVista();
       if (!quieto()) await ui.raiz.animate({ opacity: [0, 1] }, { duration: 160, easing: 'ease-out' }).finished.catch(() => {});
@@ -655,7 +722,9 @@
     guardarSitio();
     clearInterval(latido);
     clearTimeout(relojLinea);
+    clearTimeout(relojBusca);
     ui = null;
+    if (u.raiz.contains(D.activeElement)) navegador().focus();
     engancharControl();
     ponerEncima(false);
     raizDoc.removeAttribute('zen-mini');

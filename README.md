@@ -46,7 +46,7 @@ Prefer to do it by hand? **[Manual install guide → INSTALL.md](INSTALL.md)**
 | Mod | What it does |
 | --- | --- |
 | **[Living Cover](mods/youtube-music/living-cover/)** | The media card in the sidebar becomes an iOS-style *Now Playing*: cover art and its colors. Scroll the wheel over it to change the volume. YouTube Music comes first, even from its web app; other sites show when it has no card. |
-| **[Mini Player](mods/youtube-music/mini-player/)** | A button turns the YouTube Music web app window into an Apple Music-style widget: just the cover at rest, controls and volume on hover, synced lyrics (from Live Lyrics) over the cover or in a taller view, and the queue to pick what plays next. Stays on top on Windows. |
+| **[Mini Player](mods/youtube-music/mini-player/)** | A button turns the YouTube Music web app window into an Apple Music-style widget: just the cover at rest, controls and volume on hover, synced lyrics (from Live Lyrics) over the cover or in a taller view, a search box, and the queue to pick what plays next. Stays on top on Windows. |
 | **[Live Lyrics](mods/youtube-music/live-lyrics/)** | Synced lyrics, word by word: a karaoke stage instead of the video, full screen, or a mini strip above the player bar. |
 | **[Crossfade](mods/youtube-music/crossfade/)** | Blends the end of each song into the next one, like AutoMix. Fade length 3–12 s. |
 | **[Phone Remote](mods/youtube-music/phone-remote/)** | Control YouTube Music on your PC from your phone. Click the phone button in the player bar, scan the QR code, done. Now playing, search, your library, the queue, volume and live lyrics. No app to install; works great as a home-screen web app on iOS. |

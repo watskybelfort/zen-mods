@@ -14,7 +14,7 @@ const caja = vm.createContext({})
 vm.runInContext(leer('nativo/ventana.js'), caja)
 const P = caja.ZenMiniPuro
 const trozo = /\/\/ <puro>([\s\S]*?)\/\/ <\/puro>/.exec(leer('nativo/proceso.js'))[1]
-const V = vm.runInNewContext(`(() => { ${trozo}; return { tope, curva, escalaDe, visible, deCola } })()`)
+const V = vm.runInNewContext(`(() => { ${trozo}; return { tope, curva, escalaDe, visible, deCola, deBusqueda } })()`)
 
 let mal = 0
 const es = (que, sale, espera) => {
@@ -60,6 +60,15 @@ es('una cancion de la cola', V.deCola({ playlistPanelVideoRenderer: r }), fila)
 es('envuelta (audio y video)', V.deCola({ playlistPanelVideoWrapperRenderer: { primaryRenderer: { playlistPanelVideoRenderer: r } } }), fila)
 es('lo que no es una cancion', [V.deCola({}), V.deCola(null), V.deCola({ automixPreviewVideoRenderer: {} })], [null, null, null])
 es('sin datos y con imagen rara', V.deCola({ playlistPanelVideoRenderer: { thumbnail: { thumbnails: [{ url: 'javascript:1', width: 200 }] } } }), { titulo: '', artista: '', dur: '', img: '', video: '', ep: null })
+
+// --- El buscador
+const col = (...runs) => ({ musicResponsiveListItemFlexColumnRenderer: { text: { runs } } })
+const hallada = (video, ...sub) => ({ musicResponsiveListItemRenderer: { flexColumns: [col({ text: 'Around ' , navigationEndpoint: { watchEndpoint: { videoId: video, watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_ATV' } } } } }, { text: 'the World' }), col(...sub.map((text) => ({ text })))], thumbnail: { musicThumbnailRenderer: { thumbnail: { thumbnails: [{ url: 'https://x/60', width: 60 }, { url: 'https://x/120', width: 120 }] } } } } })
+const res = (...x) => ({ contents: { tabs: [{ musicShelfRenderer: { contents: x } }] } })
+es('un resultado', V.deBusqueda(res(hallada('K0HSD_i2DvA', 'Daft Punk', ' • ', 'Homework', ' • ', '7:10'))), [{ titulo: 'Around the World', artista: 'Daft Punk', dur: '7:10', img: 'https://x/120', video: 'K0HSD_i2DvA', clase: 'MUSIC_VIDEO_TYPE_ATV' }])
+es('sin duracion no se inventa', V.deBusqueda(res(hallada('K0HSD_i2DvA', 'Daft Punk', ' • ', 'Homework')))[0].dur, '')
+es('lo que no se puede poner no sale', [V.deBusqueda(res(hallada('malo', 'x'), {})), V.deBusqueda(null), V.deBusqueda({})], [[], [], []])
+es('veinte como mucho', V.deBusqueda(res(...Array(30).fill(hallada('K0HSD_i2DvA', 'x')))).length, 20)
 
 // --- Los dos idiomas dicen lo mismo
 const en = JSON.parse(leer('preferences.json'))
