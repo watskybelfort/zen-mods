@@ -66,7 +66,7 @@
   const app = () => document.querySelector('ytmusic-app');
   const rep = () => document.querySelector('#movie_player');
   // La barra de siempre o la nueva: YouTube Music sortea cual sale (ver BarraYT).
-  const barra = () => document.querySelector('ytmusic-player-bar, ytmusic-miniplayer');
+  const barra = () => document.querySelector('ytmusic-player-bar:not(#top-player-bar), ytmusic-miniplayer');
   const red = async (ruta, cuerpo) => {
     const a = app();
     if (!a || !a.networkManager) throw new Error('la pagina aun no esta lista');
@@ -515,7 +515,9 @@
     sitio() {
       const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
       if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
-      const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+      // Al estrecharse la ventana YouTube Music crea otra barra, #top-player-bar, y no la quita:
+      // va antes en el documento y con la ventana ancha esta oculta.
+      const vieja = document.querySelector('ytmusic-player-bar:not(#top-player-bar) #right-controls, ytmusic-player-bar:not(#top-player-bar) .right-controls');
       return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
     },
 

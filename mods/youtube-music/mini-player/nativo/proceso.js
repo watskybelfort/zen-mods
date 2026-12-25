@@ -57,7 +57,7 @@
     const W = Cu.waiveXrays(win);
     const m = W.document.querySelector('#movie_player');
     if (!m || typeof m.getCurrentTime !== 'function') return null;
-    const viejo = W.document.querySelector('ytmusic-player-bar #volume-slider');
+    const viejo = W.document.querySelector('ytmusic-player-bar:not(#top-player-bar) #volume-slider');
     const nuevo = viejo ? null : W.document.querySelector('ytmusic-miniplayer .ytSliderShapeVerticalSlider');
     return { W, m, nodo: viejo || nuevo, barra: viejo ? 'vieja' : nuevo ? 'nueva' : null };
   };

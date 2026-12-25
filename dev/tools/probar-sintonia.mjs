@@ -64,7 +64,7 @@ const montar = ({ host = 'music.youtube.com', esTope = true } = {}) => {
       if (sel === '#movie_player') return { classList: { contains: (c) => pagina.clasesReproductor.includes(c) } };
       const [titulo, byline] = pagina.barraNueva
         ? ['ytmusic-miniplayer .ytmusicTrackInfoTitle', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem']
-        : ['ytmusic-player-bar .title', 'ytmusic-player-bar .byline'];
+        : ['ytmusic-player-bar:not(#top-player-bar) .title', 'ytmusic-player-bar:not(#top-player-bar) .byline'];
       if (sel === titulo) return { textContent: pagina.titulo };
       if (sel === byline) return { textContent: pagina.byline };
       return null;

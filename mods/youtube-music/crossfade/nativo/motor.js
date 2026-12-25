@@ -154,7 +154,9 @@
     sitio() {
       const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
       if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
-      const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+      // Al estrecharse la ventana YouTube Music crea otra barra, #top-player-bar, y no la quita:
+      // va antes en el documento y con la ventana ancha esta oculta.
+      const vieja = document.querySelector('ytmusic-player-bar:not(#top-player-bar) #right-controls, ytmusic-player-bar:not(#top-player-bar) .right-controls');
       return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
     },
 
@@ -201,7 +203,7 @@
       let m = '';
       try { m = document.querySelector('ytmusic-app').getState().queue.repeatMode; } catch (e) { /* aun no hay app */ }
       if (!m) {
-        const b = document.querySelector('ytmusic-player-bar');
+        const b = document.querySelector('ytmusic-player-bar:not(#top-player-bar)');
         m = b && (b.repeatMode || b.getAttribute('repeat-mode') || b.repeatMode_);
       }
       return String(m || '').toUpperCase() === 'ONE';

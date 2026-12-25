@@ -74,7 +74,7 @@
   };
   const deslizador = (win) => {
     const d = Cu.waiveXrays(win).document;
-    const viejo = d.querySelector('ytmusic-player-bar #volume-slider');
+    const viejo = d.querySelector('ytmusic-player-bar:not(#top-player-bar) #volume-slider');
     if (viejo) return { barra: 'vieja', nodo: viejo };
     const nuevo = d.querySelector('ytmusic-miniplayer .ytSliderShapeVerticalSlider');
     return nuevo ? { barra: 'nueva', nodo: nuevo } : { barra: null, nodo: null };

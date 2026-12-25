@@ -102,6 +102,13 @@ prueba('si la pagina cambia de barra, el boton se muda', () => {
   igual(b.orden(), 'cc volumen letra menu');
 });
 
+prueba('con las dos barras de siempre a la vez, va a la de abajo y no a la oculta', () => {
+  for (const [mod, archivo] of [...Object.entries(COPIAS), ['letra (puntos)', 'live-lyrics/src/10-puntos.js'], ['caratula', 'living-cover/nativo/proceso.js'], ['mini', 'mini-player/nativo/proceso.js'], ['sintonia', 'obs-now-playing/nativo/proceso.js']]) {
+    const suelto = leer(archivo).match(/(?:querySelector\(|sel: \[|\bq\()'ytmusic-player-bar(?!:not\(#top-player-bar\))/);
+    if (suelto) throw new Error(`${mod}: ${suelto[0]} puede dar con #top-player-bar`);
+  }
+});
+
 // --- Que nadie vuelva a mirar solo la barra de siempre ----------------------------
 const PIEZAS = [
   ['remoto', COPIAS.remoto, ['ytmusic-miniplayer', '.ytmusicTrackInfoTitle', '.ytmusicTrackInfoBylineItem', 'like-button-view-model button', '.ytmusicPlayerControlsShuffleButton', '.ytmusicPlayerControlsRepeatButton', '.ytmusicPlayerControlsNextButton', '.ytMusicMiniPlayerMuteButton']],

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Zen Letra Viva
 // @namespace    https://github.com/watskybelfort/zen-mods
-// @version      1.3.0
+// @version      1.3.1
 // @description  La letra corre con la cancion en YouTube Music: karaoke palabra a palabra, escenario en lugar del video, pantalla completa y mini tira sobre la barra. Y pone el videoclip cuando la cancion lo tiene.
 // @author       local
 // @homepageURL  https://github.com/watskybelfort/zen-mods
@@ -19,7 +19,7 @@
 // ==/UserScript==
 
 /* Generado por installer/compilar-letra.mjs desde mods/youtube-music/live-lyrics/src/ — NO EDITAR A MANO.
-   22 parciales, version 1.3.0.
+   22 parciales, version 1.3.1.
    Para cambiar algo se edita el parcial y se vuelve a ejecutar el build. */
 
 (() => {
@@ -38,7 +38,7 @@
 'use strict';
 
 const LV = {
-  version: '1.3.0',
+  version: '1.3.1',
   /* Prefijo de TODA clase, id y clave de almacen que escribimos. Un solo
      sitio del que salen, para que se puedan barrer de una pasada. */
   marca: 'zen-letra',
@@ -218,27 +218,27 @@ const PUNTOS = {
     critico: true,
   },
   barra: {
-    sel: ['ytmusic-player-bar', 'ytmusic-miniplayer'],
+    sel: ['ytmusic-player-bar:not(#top-player-bar)', 'ytmusic-miniplayer'],
     para: 'la barra de abajo, 72px medidos: de ahi sale la altura a la que flota la mini tira',
     critico: false,
   },
   barraDerecha: {
-    sel: ['ytmusic-player-bar #right-controls', 'ytmusic-player-bar .right-controls', 'ytmusic-miniplayer .ytMusicMiniPlayerRightSection'],
+    sel: ['ytmusic-player-bar:not(#top-player-bar) #right-controls', 'ytmusic-player-bar:not(#top-player-bar) .right-controls', 'ytmusic-miniplayer .ytMusicMiniPlayerRightSection'],
     para: 'donde se inyecta nuestro boton de letra',
     critico: false,
   },
   menuExpansible: {
-    sel: ['ytmusic-player-bar #expanding-menu', 'ytmusic-miniplayer .ytMusicMiniPlayerMenuButton'],
+    sel: ['ytmusic-player-bar:not(#top-player-bar) #expanding-menu', 'ytmusic-miniplayer .ytMusicMiniPlayerMenuButton'],
     para: 'referencia para colocar el boton a su izquierda; si falta, el boton va al final y no pasa nada',
     critico: false,
   },
   barraTitulo: {
-    sel: ['ytmusic-player-bar .title', 'ytmusic-miniplayer .ytmusicTrackInfoTitle'],
+    sel: ['ytmusic-player-bar:not(#top-player-bar) .title', 'ytmusic-miniplayer .ytmusicTrackInfoTitle'],
     para: 'titulo del tema por DOM, respaldo de mediaSession',
     critico: false,
   },
   barraByline: {
-    sel: ['ytmusic-player-bar .byline', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem'],
+    sel: ['ytmusic-player-bar:not(#top-player-bar) .byline', 'ytmusic-miniplayer .ytmusicTrackInfoBylineItem'],
     para: 'artista y album por DOM, respaldo de mediaSession',
     critico: false,
   },
@@ -3970,7 +3970,9 @@ ytmusic-miniplayer:has([data-zen-orden]) { grid-template-columns: minmax(0, 1fr)
   sitio() {
     const nueva = document.querySelector('ytmusic-miniplayer .ytMusicMiniPlayerRightSection');
     if (nueva) return { donde: nueva, antes: nueva.querySelector(':scope > .ytMusicMiniPlayerMenuButton') };
-    const vieja = document.querySelector('ytmusic-player-bar #right-controls, ytmusic-player-bar .right-controls');
+    // Al estrecharse la ventana YouTube Music crea otra barra, #top-player-bar, y no la quita:
+    // va antes en el documento y con la ventana ancha esta oculta.
+    const vieja = document.querySelector('ytmusic-player-bar:not(#top-player-bar) #right-controls, ytmusic-player-bar:not(#top-player-bar) .right-controls');
     return vieja ? { donde: vieja, antes: vieja.querySelector(':scope > #expanding-menu') || vieja.firstElementChild } : null;
   },
 

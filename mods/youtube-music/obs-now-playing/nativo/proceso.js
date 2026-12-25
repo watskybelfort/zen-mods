@@ -266,8 +266,8 @@
        los mismos que Zen Letra Viva tiene medidos en mods\youtube-music\live-lyrics\src\10-puntos.js. */
     const delDom = () => {
       // Dos barras: YouTube Music sortea la de siempre o la nueva (miniplayer).
-      const titulo = txt(q('ytmusic-player-bar .title') || q('ytmusic-miniplayer .ytmusicTrackInfoTitle'));
-      const linea = txt(q('ytmusic-player-bar .byline') || q('ytmusic-miniplayer .ytmusicTrackInfoBylineItem'));
+      const titulo = txt(q('ytmusic-player-bar:not(#top-player-bar) .title') || q('ytmusic-miniplayer .ytmusicTrackInfoTitle'));
+      const linea = txt(q('ytmusic-player-bar:not(#top-player-bar) .byline') || q('ytmusic-miniplayer .ytmusicTrackInfoBylineItem'));
       // La byline es "Artista <bullet> Album <bullet> Ano". El separador se
       // escribe con su escape y no con el caracter: este archivo se copia tal
       // cual al perfil y lo lee el cargador de scripts del navegador, y un
