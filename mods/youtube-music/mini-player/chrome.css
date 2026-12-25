@@ -204,7 +204,8 @@
 #zen-mini[anuncio] .zm-progreso { pointer-events: none; opacity: .5; }
 
 /* --- Con letra: la portada arriba, pequena ---------------------------------------------------------- */
-.zm-letra { display: none; }
+/* La letra se mide por su hueco, no en px fijos: al estirar la ventana crece con ella. */
+.zm-letra { display: none; container-type: size; }
 #zen-mini[grande] {
   & .zm-foto {
     inset: 16px auto auto 18px;
@@ -244,7 +245,7 @@
     inset: 0;
     overflow: clip;
     --zm-corte: 100%;
-    mask-image: linear-gradient(transparent 5%, #000 24%, #000 calc(var(--zm-corte) - 24%), transparent var(--zm-corte));
+    mask-image: linear-gradient(transparent 4%, #000 18%, #000 calc(var(--zm-corte) - 14%), transparent var(--zm-corte));
     transition: --zm-corte .4s var(--zm-muelle);
   }
   & .zm-letra[fija] { overflow-y: auto; scrollbar-width: none; }
@@ -263,9 +264,9 @@
   &:not(:has(.zm-letra[hay]), :hover, :focus-within, [sonando], [menu]) {
     & .zm-foto::before, & .zm-aviso { opacity: 0; }
   }
-  & .zm-linea { font-size: 22px; opacity: .5; text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
+  & .zm-linea { opacity: .5; text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
   & .zm-linea[activa] { opacity: 1; }
-  & .zm-letra[fija] .zm-linea { font-size: 17px; opacity: .95; }
+  & .zm-letra[fija] .zm-linea { opacity: .95; }
   & .zm-texto { display: none; }
   & .zm-aviso { inset: 40px 28px 142px; color: #fff; transition: opacity .32s ease; }
 }
@@ -369,23 +370,25 @@
 .zm-lista[salto] { transition: none; }
 .zm-letra[fija] .zm-lista { padding-block: 28px; }
 .zm-linea {
-  padding: 7px 0;
-  font-size: 21px;
+  padding: .32em 0;
+  font-size: clamp(16px, min(7.2cqi, 9cqb), 44px);
+  text-align: center;
   font-weight: 700;
   line-height: 1.22;
   letter-spacing: -.015em;
-  text-wrap: pretty;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   opacity: .42;
   transform: scale(.965);
-  transform-origin: 0 50%;
   transition: opacity .45s ease, transform .6s var(--zm-muelle);
 
   &[toca] { cursor: pointer; }
   &[toca]:hover { opacity: .72; }
   &[activa] { opacity: 1; transform: none; }
-  &[pausa] { letter-spacing: .1em; }
+  &[larga] { font-size: clamp(15px, min(6cqi, 7.6cqb), 36px); }
+  &[pausa] { letter-spacing: .1em; text-indent: .1em; }
 }
-.zm-letra[fija] .zm-linea { font-size: 17px; opacity: .92; transform: none; padding: 3px 0; }
+.zm-letra[fija] .zm-linea { font-size: clamp(15px, 5.4cqi, 30px); opacity: .92; transform: none; padding: 3px 0; }
 .zm-aviso {
   position: absolute;
   inset: 0 28px;

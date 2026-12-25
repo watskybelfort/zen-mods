@@ -269,7 +269,9 @@
       if (n && letra?.sincronizada) irA(Math.max(0, letra.lineas[Number(n.dataset.i)].i + letra.desfase));
     });
     u.raiz.addEventListener('pointerdown', (e) => { if (!u.menu.hidden && !u.menu.contains(e.target) && !u.verLetra.contains(e.target)) menu(false); }, true);
-    u.raiz.addEventListener('mouseleave', () => menu(false));
+    u.raiz.addEventListener('mouseleave', () => { menu(false); centrarLetra(); });
+    u.raiz.addEventListener('mouseenter', () => centrarLetra());
+    new ResizeObserver(() => centrarLetra(true)).observe(u.letra); // la ventana se puede estirar
     D.body.append(u.raiz);
     return u;
   };
@@ -317,7 +319,7 @@
     ui.volumen.poner(ui.volumen.valor - pasos * 0.05);
     ui.raiz.setAttribute('sonando', '');
     clearTimeout(rueda.t);
-    rueda.t = setTimeout(() => ui?.raiz.removeAttribute('sonando'), 900);
+    rueda.t = setTimeout(() => { ui?.raiz.removeAttribute('sonando'); centrarLetra(); }, 900);
     mandarVolumen(ui.volumen.valor * 100);
   };
 
@@ -443,10 +445,21 @@
       n.dataset.i = i;
       n.toggleAttribute('toca', letra.sincronizada);
       n.toggleAttribute('pausa', x.p || !x.t);
+      n.toggleAttribute('larga', !x.p && (x.t || '').length > 44);
       return n;
     }));
     ui.lista.style.transform = '';
     ui.letra.scrollTop = 0;
+  };
+  // La linea que suena va en el centro de lo que se ve: con los mandos puestos, la letra
+  // sobre la portada solo tiene la parte de arriba.
+  const centrarLetra = (salto) => {
+    if (!ui || !letra?.sincronizada || activa === -2) return;
+    const n = ui.lista.children[Math.max(0, activa)];
+    if (!n) return;
+    const tapada = vista === 'encima' && ui.raiz.matches(':is(:hover, :focus-within, [sonando], [menu])');
+    ui.lista.toggleAttribute('salto', !!salto);
+    ui.lista.style.transform = `translateY(${Math.round(ui.letra.clientHeight * (tapada ? 0.32 : vista === 'encima' ? 0.5 : 0.47) - n.offsetTop - n.offsetHeight / 2)}px)`;
   };
   // Sin bucle: se calcula cuando empieza la linea siguiente y se duerme hasta entonces.
   const seguirLetra = (salto) => {
@@ -458,10 +471,9 @@
       const nodos = ui.lista.children;
       nodos[activa]?.removeAttribute('activa');
       nodos[i]?.setAttribute('activa', '');
-      const n = nodos[Math.max(0, i)];
-      ui.lista.toggleAttribute('salto', !!salto || activa === -2);
-      ui.lista.style.transform = `translateY(${Math.round(ui.letra.clientHeight * (vista === 'encima' ? 0.4 : 0.34) - n.offsetTop - n.offsetHeight / 2)}px)`;
+      const primera = activa === -2;
       activa = i;
+      centrarLetra(!!salto || primera);
     }
     const sig = letra.lineas[i + 1];
     if (sig && sesion.suena) relojLinea = setTimeout(() => seguirLetra(false), Math.max(30, (sig.i - 0.12 - t) * 1000));
