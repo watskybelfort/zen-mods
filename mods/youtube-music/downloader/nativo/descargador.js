@@ -12,12 +12,14 @@
 // deja a yt-dlp la parte que se rompe, y lo actualiza solo (una vez al dia).
 //
 // EL PISO DE SEGURIDAD ------------------------------------------------------------
-//   - De la pagina solo llega el id de 11 caracteres; la URL la arma puro.argumentos.
+//   - De la pagina solo llega el id de 11 caracteres, o el de la playlist; la URL la
+//     arma puro.argumentos (o argumentosLista).
 //   - yt-dlp se lanza con una lista de argumentos, sin shell, y con --ignore-config
 //     (un yt-dlp.conf con --exec no corre aqui).
 //   - Los binarios salen de rutas fijas: las que apunto el instalador, la carpeta
 //     del mod, o el PATH. Nunca de algo que diga la pagina.
 //   - Cola limitada, dos a la vez, 30 pedidos por minuto y 45 minutos por descarga.
+//     Una playlist es un pedido, con 1000 canciones como mucho.
 //   - "Mostrar en la carpeta" solo abre archivos que este proceso escribio, y dentro
 //     de la carpeta de descargas.
 //   - La sesion de YouTube (cookies) esta apagada de fabrica y solo se usa si el
@@ -192,12 +194,205 @@
     try { if (f && f.exists()) f.remove(true); } catch (e) { registrar('no pude borrar ' + t.temporal + ': ' + e); }
   };
 
+  const SIN_YTDLP = { codigo: 'sin-ytdlp', en: 'yt-dlp is not installed. Run the installer for Downloader again.', es: 'Falta yt-dlp. Vuelve a ejecutar el instalador de Descargas.' };
+  const TARDE = { codigo: 'tiempo', en: 'It took too long and was stopped.', es: 'Tardaba demasiado y se paró.' };
+
   // --- Trabajos ------------------------------------------------------------------
   const trabajos = new Map();   // id -> trabajo (por orden de llegada)
   const pedidos = [];           // instantes de los ultimos pedidos, para el limite
   let contador = 0;
+  const nuevoTrabajo = () => (++contador).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  const hayCupo = () => {
+    const ahora = Date.now();
+    while (pedidos.length && pedidos[0] < ahora - 60000) pedidos.shift();
+    return pedidos.length < L.porMinuto;
+  };
 
-  const publico = (t) => ({
+  const VIVAS = ['cola', 'bajando', 'procesando'];
+
+  // --- Playlists -----------------------------------------------------------------
+  // Una playlist es un trabajo mas de la lista (con `lista` en vez de `id`): primero
+  // yt-dlp lee que trae y despues cada cancion entra en la cola como un trabajo normal
+  // con `padre`, con sus reintentos y su temporal. A las paginas solo sale la playlist
+  // con su cuenta: mandar mil filas cuatro veces por segundo no tendria sentido.
+  const hijosDe = (g) => [...trabajos.values()].filter((t) => t.padre === g);
+
+  const publicoLista = (g) => {
+    const hijos = hijosDe(g).filter((t) => t.fase === 'bajando' || t.fase === 'procesando');
+    const total = g.entradas ? g.entradas.length : 0;
+    const parcial = hijos.reduce((n, t) => n + (t.prog ? t.prog.pct || 0 : 0) / 100, 0);
+    const hechas = g.hechas.size;
+    return {
+      trabajo: g.trabajo,
+      lista: g.lista,
+      modo: g.modo,
+      titulo: g.titulo,
+      fase: g.fase,       // cola (leyendo la playlist) | bajando | hecha | error | cancelada
+      pct: total ? Math.min(100, Math.round(((hechas + g.fallidas.size + parcial) / total) * 1000) / 10) : 0,
+      velocidad: hijos.reduce((n, t) => n + (t.fase === 'bajando' ? t.velocidad || 0 : 0), 0),
+      eta: null,
+      error: g.error || null,
+      nombre: g.fase === 'hecha' ? `${g.titulo} · ${hechas}${hechas < total ? '/' + total : ''}` : null,
+      hechas,
+      fallidas: g.fallidas.size,
+      total,
+      recortada: !!g.recortada,
+      ahora: hijos.length ? hijos[0].titulo : null,
+    };
+  };
+
+  const encolarEntradas = (g) => {
+    for (const e of g.entradas) {
+      if (g.hechas.has(e.id)) continue;
+      const t = { ...e, trabajo: nuevoTrabajo(), modo: g.modo, fase: 'cola', padre: g, carpeta: g.ruta };
+      trabajos.set(t.trabajo, t);
+    }
+    siguiente();
+  };
+
+  // Las que esperan salen de la cola; las que ya bajan siguen o se cortan aparte.
+  const vaciarEspera = (g) => {
+    for (const t of hijosDe(g)) if (t.fase === 'cola' && !t.arrancando) trabajos.delete(t.trabajo);
+  };
+
+  const cerrarLista = (g) => {
+    if (g.fase !== 'bajando' || hijosDe(g).length) return;
+    // Parada por YouTube o sin nada bajado: error, con lo que falta a un clic.
+    if (g.error || !g.hechas.size) {
+      g.error = g.error || g.ultimoError;
+      terminar(g, 'error');
+    } else terminar(g, 'hecha');
+  };
+
+  // Una cancion de la playlist acabo, bien o mal.
+  const trasHijo = (t) => {
+    const g = t.padre;
+    if (!trabajos.delete(t.trabajo)) return;   // ya se conto
+    if (t.fase === 'hecha') { g.hechas.add(t.id); g.fallidas.delete(t.id); g.seguidos = 0; }
+    else if (t.fase === 'error') {
+      g.fallidas.add(t.id);
+      g.ultimoError = t.error;
+      g.seguidos++;
+      // Si YouTube corta el grifo, seguir pidiendo solo alarga el castigo: se para y
+      // queda para continuar luego.
+      if (!g.error && (['bot', 'ritmo', 'sin-ytdlp'].includes(t.error.codigo) || g.seguidos >= L.fallosSeguidos)) {
+        g.error = t.error;
+        vaciarEspera(g);
+      }
+    }
+    cerrarLista(g);
+    difundir(false);
+  };
+
+  const leerLista = async (g) => {
+    let reloj = null;
+    try {
+      await actualizar(false);
+      const h = await exigirHerramientas();
+      if (g.fase === 'cancelada') return;
+      if (!h.ytdlp) { terminar(g, 'error', SIN_YTDLP); return; }
+      const proc = await Subprocess.call({
+        command: h.ytdlp,
+        arguments: P.argumentosLista(g.lista, { js: h.js, cookies: ajustes().cookies ? SV.dirsvc.get('ProfD', Ci.nsIFile).path : null }),
+        stderr: 'stdout',
+        environmentAppend: true,
+        environment: { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      });
+      g.proc = proc;
+      if (g.fase === 'cancelada') { try { proc.kill(); } catch (e) { /* ya */ } }
+      let tarde = false;
+      reloj = setTimeout(() => { tarde = true; try { proc.kill(); } catch (e) { /* ya */ } }, L.leerLista);
+
+      const leidas = [];
+      let fallo = null;
+      let resto = '';
+      const linea = (l) => {
+        const r = P.leerLinea(l);
+        if (r && r.tipo === 'entrada') leidas.push(r);
+        else if (r && r.tipo === 'error') fallo = r.texto;
+      };
+      for (let trozo = await proc.stdout.readString(); trozo; trozo = await proc.stdout.readString()) {
+        const partes = (resto + trozo).split('\n');
+        resto = partes.pop();
+        partes.forEach(linea);
+      }
+      if (resto) linea(resto);
+      const { exitCode } = await proc.wait();
+      g.proc = null;
+      if (g.fase === 'cancelada') return;
+      if (tarde) { terminar(g, 'error', TARDE); return; }
+
+      const entradas = P.entradasDeLista(g.lista, leidas);
+      if (!entradas.length) {
+        registrar(`playlist ${g.lista}: ${fallo || 'codigo ' + exitCode}`);
+        terminar(g, 'error', fallo ? P.explicarError(fallo) : { codigo: 'vacia', en: 'This playlist has nothing to download.', es: 'Esta lista no tiene nada que descargar.' });
+        return;
+      }
+      if (leidas[0].lista) g.titulo = leidas[0].lista;
+      g.recortada = leidas[0].total > L.porLista;
+      const destino = archivo(await carpetaDescargas());
+      destino.append(P.nombreCarpeta(g.titulo));
+      g.ruta = destino.path;
+      g.entradas = entradas;
+      g.fase = 'bajando';
+      difundir(true);
+      encolarEntradas(g);
+    } catch (e) {
+      registrar('la playlist ' + g.lista + ' fallo: ' + e);
+      if (g.fase !== 'cancelada') terminar(g, 'error', P.explicarError(String(e)));
+    } finally {
+      if (reloj) clearTimeout(reloj);
+    }
+  };
+
+  const arrancarLista = (g) => {
+    g.error = null;
+    g.ultimoError = null;
+    g.seguidos = 0;
+    g.fallidas = new Set();
+    g.fase = g.entradas ? 'bajando' : 'cola';
+    difundir(true);
+    if (g.entradas) encolarEntradas(g); else leerLista(g);
+  };
+
+  const listasVivas = () => [...trabajos.values()].filter((t) => t.lista && VIVAS.includes(t.fase));
+
+  const descargarLista = (m) => {
+    if (!hayCupo()) return { error: 'limite' };
+    const vivas = listasVivas();
+    if (vivas.some((g) => g.lista === m.lista && g.modo === m.modo)) return { error: 'repetido' };
+    if (vivas.length >= L.listas) return { error: 'cola' };
+    pedidos.push(Date.now());
+    const g = { trabajo: nuevoTrabajo(), lista: m.lista, modo: m.modo, titulo: m.titulo || 'Playlist', entradas: null, hechas: new Set() };
+    trabajos.set(g.trabajo, g);
+    arrancarLista(g);
+    return { ok: g.trabajo };
+  };
+
+  // Continuar una playlist: solo lo que no se bajo.
+  const reintentarLista = (id) => {
+    const g = trabajos.get(id);
+    if (!g || !g.lista || VIVAS.includes(g.fase) || hijosDe(g).length) return null;
+    if (g.entradas && g.hechas.size >= g.entradas.length) return null;
+    if (!hayCupo()) return { error: 'limite' };
+    const vivas = listasVivas();
+    if (vivas.some((o) => o.lista === g.lista && o.modo === g.modo)) return { error: 'repetido' };
+    if (vivas.length >= L.listas) return { error: 'cola' };
+    pedidos.push(Date.now());
+    arrancarLista(g);
+    return null;
+  };
+
+  const cancelarLista = (g) => {
+    vaciarEspera(g);
+    const enCurso = hijosDe(g);
+    const proc = g.proc;
+    terminar(g, 'cancelada');
+    if (proc) { try { proc.kill(); } catch (e) { /* ya */ } }
+    for (const t of enCurso) cancelar(t.trabajo);
+  };
+
+  const publico = (t) => (t.lista ? publicoLista(t) : {
     trabajo: t.trabajo,
     id: t.id,
     modo: t.modo,
@@ -216,7 +411,7 @@
     ffmpeg: !!(herramientas && herramientas.ffmpeg),
     carpeta,
     ajustes: ajustes(),
-    trabajos: [...trabajos.values()].map(publico).reverse(),
+    trabajos: [...trabajos.values()].filter((t) => !t.padre).map(publico).reverse(),
   });
 
   const enviar = (destino, msg) => {
@@ -236,7 +431,7 @@
   };
 
   const recortarHistorial = () => {
-    const acabados = [...trabajos.values()].filter((t) => ['hecha', 'error', 'cancelada'].includes(t.fase));
+    const acabados = [...trabajos.values()].filter((t) => !t.padre && !VIVAS.includes(t.fase));
     while (acabados.length > L.historial) trabajos.delete(acabados.shift().trabajo);
   };
 
@@ -248,17 +443,19 @@
       const alertas = Cc['@mozilla.org/alerts-service;1'].getService(Ci.nsIAlertsService);
       const a = Cc['@mozilla.org/alert-notification;1'].createInstance(Ci.nsIAlertNotification);
       const titulo = t.fase === 'hecha' ? tr('Downloaded', 'Descargado') : tr('Download failed', 'No se pudo descargar');
-      const cuerpo = t.fase === 'hecha' ? (t.ruta ? t.ruta.split(/[\\/]/).pop() : t.titulo) : (t.error ? t.error[idioma()] : t.titulo);
+      const cuerpo = t.fase === 'hecha' ? (publico(t).nombre || t.titulo) : (t.error ? t.error[idioma()] : t.titulo);
       a.init('zen-descargas-' + t.trabajo, '', titulo, cuerpo, t.fase === 'hecha', '', null, null, null, null, null, false);
       alertas.showAlert(a, t.fase === 'hecha' ? { observe(_, tema) { if (tema === 'alertclickcallback') mostrar(t.trabajo); } } : null);
     } catch (e) { /* sin avisos del sistema no pasa nada */ }
   };
 
   // Cuenta tambien los que ya arrancaron y aun esperan a la actualizacion de yt-dlp.
-  const enMarcha = () => [...trabajos.values()].filter((t) => t.arrancando && ['cola', 'bajando', 'procesando'].includes(t.fase)).length;
+  const enMarcha = () => [...trabajos.values()].filter((t) => t.arrancando && VIVAS.includes(t.fase)).length;
 
+  // Lo que se pide suelto pasa delante: no tiene que esperar a que acabe una playlist.
   const siguiente = () => {
-    for (const t of trabajos.values()) {
+    const todos = [...trabajos.values()].filter((t) => !t.lista);
+    for (const t of [...todos.filter((x) => !x.padre), ...todos.filter((x) => x.padre)]) {
       if (enMarcha() >= L.simultaneas) return;
       if (t.fase === 'cola' && !t.arrancando) { t.arrancando = true; correr(t); }
     }
@@ -270,6 +467,7 @@
     t.proc = null;
     if (t.reloj) { clearTimeout(t.reloj); t.reloj = null; }
     borrarTemporal(t);
+    if (t.padre) { trasHijo(t); siguiente(); return; }
     recortarHistorial();
     difundir(true);
     if (fase === 'hecha' || fase === 'error') avisar(t);
@@ -281,7 +479,7 @@
       await actualizar(false);
       const h = await exigirHerramientas();
       if (!h.ytdlp) {
-        terminar(t, 'error', { codigo: 'sin-ytdlp', en: 'yt-dlp is not installed. Run the installer for Downloader again.', es: 'Falta yt-dlp. Vuelve a ejecutar el instalador de Descargas.' });
+        terminar(t, 'error', SIN_YTDLP);
         return;
       }
       if (t.fase === 'cancelada') return;
@@ -289,7 +487,7 @@
       const args = P.argumentos(t, {
         calidad: aj.calidad,
         audio: aj.audio,
-        carpeta: carpeta || await carpetaDescargas(),
+        carpeta: t.carpeta || carpeta || await carpetaDescargas(),
         temporal: (t.temporal = temporal(t)),
         ffmpeg: h.ffmpeg,
         js: h.js,
@@ -343,7 +541,7 @@
       const { exitCode } = await proc.wait();
 
       if (t.fase === 'cancelada') { terminar(t, 'cancelada'); return; }
-      if (t.motivo === 'tiempo') { terminar(t, 'error', { codigo: 'tiempo', en: 'It took too long and was stopped.', es: 'Tardaba demasiado y se paró.' }); return; }
+      if (t.motivo === 'tiempo') { terminar(t, 'error', TARDE); return; }
       if (exitCode === 0 && t.ruta) {
         if (t.prog) t.prog.pct = 100;
         terminar(t, 'hecha');
@@ -372,16 +570,14 @@
   };
 
   const descargar = (m) => {
-    const ahora = Date.now();
-    while (pedidos.length && pedidos[0] < ahora - 60000) pedidos.shift();
-    if (pedidos.length >= L.porMinuto) return { error: 'limite' };
+    if (!hayCupo()) return { error: 'limite' };
     // El mismo video en el mismo modo, si ya esta en cola o bajando, no se repite.
     for (const t of trabajos.values()) {
-      if (t.id === m.id && t.modo === m.modo && ['cola', 'bajando', 'procesando'].includes(t.fase)) return { error: 'repetido' };
+      if (!t.padre && t.id === m.id && t.modo === m.modo && VIVAS.includes(t.fase)) return { error: 'repetido' };
     }
-    if ([...trabajos.values()].filter((t) => t.fase === 'cola').length >= L.cola) return { error: 'cola' };
-    pedidos.push(ahora);
-    const t = { trabajo: (++contador).toString(36) + Math.floor(Math.random() * 1e6).toString(36), id: m.id, modo: m.modo, titulo: m.titulo || m.id, fase: 'cola' };
+    if ([...trabajos.values()].filter((t) => !t.padre && !t.lista && t.fase === 'cola').length >= L.cola) return { error: 'cola' };
+    pedidos.push(Date.now());
+    const t = { trabajo: nuevoTrabajo(), id: m.id, modo: m.modo, titulo: m.titulo || m.id, fase: 'cola' };
     trabajos.set(t.trabajo, t);
     difundir(true);
     siguiente();
@@ -390,7 +586,8 @@
 
   const cancelar = (id) => {
     const t = trabajos.get(id);
-    if (!t || !['cola', 'bajando', 'procesando'].includes(t.fase)) return;
+    if (!t || !VIVAS.includes(t.fase)) return;
+    if (t.lista) { cancelarLista(t); return; }
     const habiaProceso = !!t.proc;
     t.fase = 'cancelada';
     if (habiaProceso) { try { t.proc.kill(); } catch (e) { /* ya */ } }
@@ -409,9 +606,10 @@
 
   const mostrar = (id) => {
     const t = trabajos.get(id);
-    if (!t || t.fase !== 'hecha' || !dentroDeDescargas(t.ruta)) return;
+    // Una playlist a medias tambien tiene carpeta que ensenar.
+    if (!t || (t.lista ? !t.hechas.size : t.fase !== 'hecha') || !dentroDeDescargas(t.ruta)) return;
     const f = archivo(t.ruta);
-    try { if (f && f.exists()) f.reveal(); } catch (e) { registrar('no pude mostrar el archivo: ' + e); }
+    try { if (f && f.exists()) { if (t.lista) f.launch(); else f.reveal(); } } catch (e) { registrar('no pude mostrar el archivo: ' + e); }
   };
 
   const abrirCarpeta = async () => {
@@ -437,11 +635,17 @@
           if (r.error) enviar(data.id, { tipo: 'rechazo', motivo: r.error, id: m.id, modo: m.modo });
           break;
         }
+        case 'descargar-lista':
+        case 'reintentar': {
+          const r = m.tipo === 'reintentar' ? reintentarLista(m.trabajo) : descargarLista(m);
+          if (r && r.error) enviar(data.id, { tipo: 'rechazo', motivo: r.error });
+          break;
+        }
         case 'cancelar': cancelar(m.trabajo); break;
         case 'mostrar': mostrar(m.trabajo); break;
         case 'quitar': {
           const t = trabajos.get(m.trabajo);
-          if (t && ['hecha', 'error', 'cancelada'].includes(t.fase)) { trabajos.delete(m.trabajo); difundir(true); }
+          if (t && !VIVAS.includes(t.fase)) { trabajos.delete(m.trabajo); difundir(true); }
           break;
         }
         case 'carpeta': abrirCarpeta(); break;
