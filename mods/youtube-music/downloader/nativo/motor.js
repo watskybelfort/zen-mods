@@ -2,7 +2,8 @@
  *
  * En YouTube sale como una pastilla mas junto a "Me gusta" y "Compartir" (y como
  * boton redondo en los Shorts); en YouTube Music, en la barra del reproductor, al
- * lado de los otros mods. Un clic abre el panel: Cancion o Video, y listo. La
+ * lado de los otros mods. En la pagina de una playlist o de un album sale ademas en
+ * su cabecera, para bajarla entera. Un clic abre el panel: Cancion o Video, y listo. La
  * descarga la hace el proceso padre (descargador.js); aqui solo se pide y se pinta.
  *
  * Todo va dentro de shadow roots cerrados: el CSS de YouTube no entra, y el de
@@ -74,6 +75,23 @@
     return id ? { id, titulo: document.title.replace(/ - YouTube$/, ''), autor: '' } : null;
   };
 
+  // La playlist o el album de la pagina (o el que se esta reproduciendo, si va en la
+  // direccion). El nombre es solo para ensenarlo: el de la carpeta lo dice yt-dlp.
+  const listaActual = () => {
+    const lista = P.idDeLista(location.href);
+    if (!lista) return null;
+    const sitios = MUSICA
+      ? ['ytmusic-responsive-header-renderer h1', 'ytmusic-detail-header-renderer h2.title']
+      : (location.pathname === '/playlist' ? ['yt-page-header-view-model h1'] : ['ytd-playlist-panel-renderer #header-description .title']);
+    for (const q of sitios) {
+      const n = [...document.querySelectorAll(q)].find((e) => e.getClientRects().length && e.textContent.trim());
+      if (n) return { lista, titulo: n.textContent.trim() };
+    }
+    return { lista, titulo: '' };
+  };
+  const enPaginaDeLista = () => /^\/(playlist|browse\/)/.test(location.pathname) && !!P.idDeLista(location.href);
+  const listaEnCurso = (l) => (l ? estado.trabajos.filter((t) => t.lista === l.lista && activo(t)) : []);
+
   const trabajosDe = (id) => estado.trabajos.filter((t) => t.id === id);
   const activo = (t) => ['cola', 'bajando', 'procesando'].includes(t.fase);
 
@@ -82,6 +100,7 @@
   const ICONOS = {
     bajar: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
     nota: ['M9 18V5l11-2v13', 'C6 18 3', 'C17 16 3'],
+    lista: ['M4 7h16', 'M4 12h9', 'M4 17h7', 'M17.5 12v7', 'M14.5 16.5l3 3 3-3'],
     video: ['R3 5 18 14 3', 'FM10 9.2v5.6l4.8-2.8z'],
     carpeta: ['M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z'],
     cerrar: ['M6 6l12 12', 'M18 6L6 18'],
@@ -138,6 +157,7 @@
 .accion:disabled { opacity: 0.45; cursor: default; background: none; }
 .accion .ico { flex: none; width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: #ff5c7a; color: #fff; box-sizing: border-box; }
 .accion .ico.video { background: #5e8bff; }
+.grupo[hidden], .seccion[hidden], .que[hidden] { display: none; }
 .accion .txt { flex: 1; min-width: 0; }
 .accion b { display: block; font-weight: 500; color: #fff; }
 .accion small { display: block; color: rgb(235 235 245 / 0.6); font-size: 12px; }
@@ -185,6 +205,9 @@ button:hover { background: var(--yt-spec-button-chip-background-hover, rgb(255 2
 button:focus-visible { outline: 2px solid var(--yt-spec-call-to-action, #3ea6ff); outline-offset: 2px; }
 svg { width: 22px; height: 22px; flex: none; }
 button[data-fase="activa"] { color: #ff5c7a; }
+:host([ancha]) { display: flex; margin: 8px 0 0; }
+:host([ancha]) button { width: 100%; height: 40px; justify-content: center; border-radius: 20px; background: rgb(255 255 255 / 0.1); color: #fff; }
+:host([ancha]) button:hover { background: rgb(255 255 255 / 0.2); }
 :host([redondo]) { margin: 0 0 16px; }
 :host([redondo]) button { flex-direction: column; justify-content: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; gap: 0; font-size: 0; }
 :host([flotante]) { position: fixed; right: 24px; bottom: 24px; z-index: 2147482000; margin: 0; }
@@ -258,6 +281,17 @@ button:focus-visible { outline: 2px solid #ff5c7a; outline-offset: 2px; }
 svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 24px); }
 `;
 
+  // En la cabecera de una playlist de YouTube Music, como sus botones de al lado.
+  const CSS_CABECERA = `
+:host { display: inline-flex; flex: none; margin-left: 8px; }
+button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(255 255 255 / 0.1); color: #fff; cursor: pointer; }
+button:hover { background: rgb(255 255 255 / 0.2); }
+button[data-fase="activa"] { color: #ff5c7a; }
+button:focus-visible { outline: 2px solid #ff5c7a; outline-offset: 2px; }
+svg { width: 24px; height: 24px; flex: none; }
+`;
+
   // --- El panel -----------------------------------------------------------------------
   const Panel = {
     host: null, raiz: null, nodo: null, partes: {}, ancla: null,
@@ -289,7 +323,8 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
       n.appendChild(this.partes.que);
 
       const acciones = el('div', 'grupo');
-      const accion = (modo, ico, titulo) => {
+      this.partes.acciones = acciones;
+      const accion = (modo, ico, titulo, grupo, pedir) => {
         const b = el('button', 'accion');
         b.type = 'button';
         const i = el('span', 'ico' + (modo === 'video' ? ' video' : ''));
@@ -300,15 +335,26 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
         const s = el('small');
         t.appendChild(s);
         b.appendChild(t);
-        b.addEventListener('click', () => this.pedir(modo));
-        acciones.appendChild(b);
+        b.addEventListener('click', () => pedir(modo));
+        grupo.appendChild(b);
         return { b, s };
       };
-      this.partes.audio = accion('audio', 'nota', tr('Song', 'Canción'));
-      this.partes.video = accion('video', 'video', tr('Video', 'Vídeo'));
+      this.partes.audio = accion('audio', 'nota', tr('Song', 'Canción'), acciones, (m) => this.pedir(m));
+      this.partes.video = accion('video', 'video', tr('Video', 'Vídeo'), acciones, (m) => this.pedir(m));
       // En YouTube Music lo normal es la cancion; en YouTube, el video.
       if (!MUSICA) acciones.insertBefore(this.partes.video.b, this.partes.audio.b);
       n.appendChild(acciones);
+
+      this.partes.tituloLista = el('div', 'seccion');
+      n.appendChild(this.partes.tituloLista);
+      this.partes.queLista = el('p', 'que');
+      n.appendChild(this.partes.queLista);
+      const deLista = el('div', 'grupo');
+      this.partes.acLista = deLista;
+      this.partes.listaAudio = accion('audio', 'lista', tr('All songs', 'Todas las canciones'), deLista, (m) => this.pedirLista(m));
+      this.partes.listaVideo = accion('video', 'lista', tr('All videos', 'Todos los vídeos'), deLista, (m) => this.pedirLista(m));
+      if (!MUSICA) deLista.insertBefore(this.partes.listaVideo.b, this.partes.listaAudio.b);
+      n.appendChild(deLista);
 
       this.partes.nota = el('p', 'nota');
       this.partes.nota.hidden = true;
@@ -340,7 +386,7 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
       const fila = el('label', 'fila');
       const ft = el('span', 'txt');
       ft.appendChild(el('span', null, tr('Use my YouTube session', 'Usar mi sesión de YouTube')));
-      ft.appendChild(el('small', null, tr('For age-restricted videos or when YouTube asks if you are a bot.', 'Para vídeos con restricción de edad o cuando YouTube pregunta si eres un bot.')));
+      ft.appendChild(el('small', null, tr('For your private playlists, age-restricted videos or when YouTube asks if you are a bot.', 'Para tus listas privadas, vídeos con restricción de edad o cuando YouTube pregunta si eres un bot.')));
       fila.appendChild(ft);
       const casilla = el('input');
       casilla.type = 'checkbox';
@@ -407,7 +453,27 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
       enviar({ tipo: 'descargar', id: a.id, modo, titulo: MUSICA && a.autor ? `${a.autor} - ${a.titulo}` : a.titulo });
     },
 
+    pedirLista(modo) {
+      const l = listaActual();
+      if (l) enviar({ tipo: 'descargar-lista', lista: l.lista, modo, titulo: l.titulo.slice(0, 200) });
+    },
+
+    textoLista(t) {
+      const cuenta = tr(`${t.hechas} of ${t.total}`, `${t.hechas} de ${t.total}`);
+      const partes = [];
+      if (t.fase === 'cola') return tr('Reading the playlist…', 'Leyendo la lista…');
+      if (t.fase === 'error') partes.push((t.error && (t.error[idioma()] || t.error.en)) || tr('Failed', 'Falló'));
+      if (t.fase === 'cancelada') partes.push(tr('Canceled', 'Cancelada'));
+      if (t.total) partes.push(cuenta);
+      if (t.fase === 'bajando' && t.velocidad > 0) partes.push(decimal((t.velocidad / 1048576).toFixed(1)) + ' MB/s');
+      if (t.fallidas) partes.push(t.fallidas === 1 ? tr('1 failed', '1 falló') : tr(`${t.fallidas} failed`, `${t.fallidas} fallaron`));
+      if (t.recortada) partes.push(tr(`first ${P.LIMITES.porLista} only`, `solo las primeras ${P.LIMITES.porLista}`));
+      if (t.fase === 'bajando' && t.ahora) partes.push(t.ahora);
+      return partes.join(' · ');
+    },
+
     textoTrabajo(t) {
+      if (t.lista) return this.textoLista(t);
       const tipo = t.modo === 'audio' ? tr('Song', 'Canción') : tr('Video', 'Vídeo');
       switch (t.fase) {
         case 'cola': return `${tipo} · ${tr('Waiting…', 'En espera…')}`;
@@ -455,6 +521,13 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
           b.addEventListener('click', fn);
           f.appendChild(b);
         };
+        if (t.lista && !activo(t)) {
+          // Continuar baja solo lo que falta; la carpeta, en cuanto haya algo dentro.
+          if (!t.total || t.hechas < t.total) boton('otra', t.hechas ? tr('Download the missing ones', 'Bajar las que faltan') : tr('Try again', 'Reintentar'), () => enviar({ tipo: 'reintentar', trabajo: t.trabajo }));
+          if (t.hechas) boton('carpeta', tr('Open its folder', 'Abrir su carpeta'), () => enviar({ tipo: 'mostrar', trabajo: t.trabajo }));
+          lista.appendChild(f);
+          continue;
+        }
         if (activo(t)) boton('cerrar', tr('Cancel', 'Cancelar'), () => enviar({ tipo: 'cancelar', trabajo: t.trabajo }));
         else if (t.fase === 'hecha') boton('carpeta', tr('Show in folder', 'Mostrar en la carpeta'), () => enviar({ tipo: 'mostrar', trabajo: t.trabajo }));
         else {
@@ -471,6 +544,20 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
       if (!this.nodo || this.nodo.hidden) return;
       const a = actual();
       const aj = estado.ajustes;
+      // En la pagina de una playlist, sin nada sonando, solo sale lo de la playlist.
+      const l = listaActual();
+      this.partes.que.hidden = this.partes.acciones.hidden = !a && !!l;
+      this.partes.tituloLista.hidden = this.partes.queLista.hidden = this.partes.acLista.hidden = !l;
+      if (l) {
+        this.partes.tituloLista.textContent = /^(OLAK5uy_|MPREb_)/.test(l.lista) ? tr('Whole album', 'Álbum entero') : tr('Whole playlist', 'Playlist entera');
+        this.partes.queLista.textContent = l.titulo;
+        const vivas = listaEnCurso(l);
+        for (const [p, modo] of [[this.partes.listaAudio, 'audio'], [this.partes.listaVideo, 'video']]) {
+          const va = vivas.some((t) => t.modo === modo);
+          p.s.textContent = va ? tr('Downloading…', 'Descargando…') : tr('In its own folder', 'En su propia carpeta');
+          p.b.disabled = !estado.listo || va;
+        }
+      }
       this.partes.que.textContent = a ? (a.autor && MUSICA ? `${a.titulo} · ${a.autor}` : a.titulo) : tr('Play something to download it.', 'Reproduce algo para descargarlo.');
 
       const enCurso = a ? trabajosDe(a.id).filter(activo) : [];
@@ -557,7 +644,7 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
       const s = this.sitioActual();
       if (!s) {
         if (this.host && this.host.isConnected) this.host.remove();
-        if (Panel.abierto() && !MUSICA) Panel.cerrar();
+        if (Panel.abierto() && !MUSICA && Panel.ancla !== BotonLista.host) Panel.cerrar();
         return;
       }
       const clave = s.modo;
@@ -585,15 +672,59 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
     },
   };
 
+  // El de la cabecera de una playlist o un album. Va aparte del otro porque en YouTube
+  // Music pueden estar los dos: el de la barra, para lo que suena, y este.
+  const BotonLista = {
+    host: null, boton: null, texto: null,
+
+    poner() {
+      const quitar = () => {
+        if (!this.host || !this.host.isConnected) return;
+        if (Panel.ancla === this.host) Panel.cerrar();
+        this.host.remove();
+      };
+      if (!enPaginaDeLista()) { quitar(); return; }
+      // YouTube deja en el documento la cabecera estrecha y la ancha: vale la que se ve.
+      const donde = [...document.querySelectorAll(MUSICA ? 'ytmusic-responsive-header-renderer #action-buttons' : 'ytd-browse[page-subtype="playlist"] yt-flexible-actions-view-model')]
+        .find((e) => e.getClientRects().length);
+      if (!donde) { quitar(); return; }
+      if (!this.host) {
+        this.host = document.createElement('zen-descargas-lista');
+        if (!MUSICA) this.host.setAttribute('ancha', '');
+        const raiz = this.host.attachShadow({ mode: 'closed' });
+        const st = el('style');
+        st.textContent = MUSICA ? CSS_CABECERA : CSS_PASTILLA;
+        const b = this.boton = el('button');
+        b.type = 'button';
+        b.appendChild(icono('bajar'));
+        if (!MUSICA) { this.texto = el('span'); b.appendChild(this.texto); }
+        b.addEventListener('click', (e) => { e.stopPropagation(); Panel.alternar(this.host); });
+        raiz.append(st, b);
+      }
+      if (this.host.parentNode !== donde) donde.appendChild(this.host);
+      this.pintar();
+    },
+
+    pintar() {
+      if (!this.boton) return;
+      const t = listaEnCurso(listaActual())[0];
+      const rotulo = t ? (t.total ? tr(`${t.hechas} of ${t.total}`, `${t.hechas} de ${t.total}`) : tr('Reading…', 'Leyendo…')) : tr('Download all', 'Descargar todo');
+      this.boton.dataset.fase = t ? 'activa' : '';
+      this.boton.title = rotulo;
+      this.boton.setAttribute('aria-label', rotulo);
+      if (this.texto) this.texto.textContent = rotulo;
+    },
+  };
+
   const pintar = () => {
-    try { Boton.pintar(); Panel.pintar(); } catch (e) { /* sigue */ }
+    try { Boton.pintar(); BotonLista.pintar(); Panel.pintar(); } catch (e) { /* sigue */ }
   };
 
   // --- Arranque ------------------------------------------------------------------------
   // YouTube cambia de video sin recargar: se repasa cada segundo (barato: dos
   // querySelector) y tambien al terminar cada navegacion.
   const repasar = () => {
-    try { Boton.poner(); if (Panel.abierto()) { Panel.pintar(); Panel.colocar(); } } catch (e) { /* sigue */ }
+    try { Boton.poner(); BotonLista.poner(); if (Panel.abierto()) { Panel.pintar(); Panel.colocar(); } } catch (e) { /* sigue */ }
   };
   setInterval(repasar, 1000);
   addEventListener('yt-navigate-finish', () => setTimeout(repasar, 50));
@@ -603,11 +734,11 @@ svg { display: block; margin: auto; width: var(--zbi, 24px); height: var(--zbi, 
   addEventListener('pointerdown', (e) => {
     if (!Panel.abierto()) return;
     const ruta = e.composedPath();
-    if (ruta.includes(Panel.host) || (Boton.host && ruta.includes(Boton.host))) return;
+    if (ruta.includes(Panel.host) || (Panel.ancla && ruta.includes(Panel.ancla))) return;
     Panel.cerrar();
   }, { capture: true });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && Panel.abierto()) { Panel.cerrar(); if (Boton.boton) Boton.boton.focus(); }
+    if (e.key === 'Escape' && Panel.abierto()) { Panel.cerrar(); const b = Panel.ancla === BotonLista.host ? BotonLista.boton : Boton.boton; if (b) b.focus(); }
   }, { capture: true });
 
   addEventListener('pagehide', () => enviar({ tipo: 'adios' }));
