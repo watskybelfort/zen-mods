@@ -80,7 +80,7 @@ instalador pregunta. Para forzar uno en todo, pon `zen.mods.idioma` en `es` o `e
 | 10 | **Live Lyrics** | Letra sincronizada palabra a palabra en YouTube Music. | Nativo |
 | 11 | **Crossfade** | Funde el final de cada canción con la siguiente. | Nativo |
 | 12 | **Phone Remote** | Controla el YouTube Music del PC desde el móvil: escaneas un QR y listo. | Nativo |
-| 13 | **Downloader** | Un botón Descargar en YouTube y YouTube Music: la canción en MP3 con portada o el vídeo en MP4, en un clic. | Nativo |
+| 13 | **Downloader** | Un botón Descargar en YouTube y YouTube Music: la canción en MP3 con portada o el vídeo en MP4, en un clic. También playlists y álbumes enteros. | Nativo |
 | 14 | **OBS Now Playing** | Le pasa la canción que suena a un widget de OBS. | Nativo |
 | 15 | **Web Apps** | Quita la barra lateral vacía de las ventanas de aplicación web. | CSS + nativo |
 | 16 | **Agent Indicator** | Una pastilla que avisa cuando un agente de IA maneja el navegador. | CSS |

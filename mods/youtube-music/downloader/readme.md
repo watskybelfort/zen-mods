@@ -8,6 +8,8 @@ Un botón **Descargar** en YouTube y YouTube Music. Un clic y eliges:
   Se prefiere H.264 + AAC, que abre cualquier reproductor; por encima de 1080p YouTube solo
   tiene VP9/AV1 y se usa eso.
 
+- **Playlist o álbum entero**, en canciones o en vídeos, dentro de una carpeta con su nombre.
+
 Sin copiar enlaces ni abrir otro programa. Los archivos van a la carpeta de descargas de Zen.
 
 Dónde sale el botón:
@@ -16,10 +18,30 @@ Dónde sale el botón:
 | --- | --- |
 | YouTube, vídeo | Una pastilla «Descargar» junto a Me gusta y Compartir |
 | YouTube, Shorts | Un botón redondo en la columna de Me gusta / Comentar / Compartir |
+| YouTube, playlist | Una pastilla «Descargar todo» debajo de Reproducir todo |
+| YouTube Music, playlist o álbum | Una flecha redonda en su cabecera, junto al botón de reproducir |
 | YouTube Music | Una flecha en la barra del reproductor, junto a los otros mods, en la barra de siempre y en la nueva (`ytmusic-miniplayer`) |
 
 El panel enseña el progreso (porcentaje, velocidad y tiempo restante), deja cancelar, reintentar
 y abrir el archivo en su carpeta. Al terminar sale un aviso del sistema.
+
+## Playlists y álbumes
+
+Abre la playlist o el álbum y pulsa su botón, o reproduce un vídeo desde una playlist: el panel
+ofrece también la lista entera.
+
+- Van a `Descargas/<nombre de la playlist>/`. En los álbumes cada archivo lleva delante su número
+  de pista, también en las etiquetas.
+- El panel enseña una sola fila con la cuenta («12 de 50»). Cancelar para la lista entera.
+- Si falla alguna o la cancelas, la flecha circular baja **solo las que faltan** (mientras no
+  cierres Zen). Si la pides otra vez desde cero, lo que ya esté en la carpeta no se vuelve a bajar.
+- Lo que pidas suelto pasa delante de lo que quede de una playlist.
+- Si YouTube corta por exceso de descargas, o fallan 5 seguidas, la lista se para y se puede
+  continuar más tarde.
+- Hasta 1000 canciones por lista y 5 listas en marcha.
+- Las listas privadas («Me gusta», «Ver más tarde» y las tuyas en privado) necesitan **Usar mi
+  sesión de YouTube**.
+- Los mixes y las radios no se pueden bajar enteros: YouTube los va inventando y no terminan.
 
 ## Cómo funciona
 
@@ -38,7 +60,8 @@ YouTube cambió algo.
 
 ## Seguridad
 
-- De la página solo llega el **id** del vídeo (11 caracteres, validado). La URL la arma el mod.
+- De la página solo llega el **id** del vídeo (11 caracteres) o el de la playlist, validados. La
+  URL la arma el mod, y el nombre de la carpeta se limpia para que no pueda salirse de Descargas.
   Ningún script de YouTube puede colar una URL, una opción de yt-dlp ni un comando.
 - yt-dlp se lanza con una lista de argumentos, sin shell, y con `--ignore-config`: un
   `yt-dlp.conf` con `--exec` no corre aquí.
