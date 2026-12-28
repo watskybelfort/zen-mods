@@ -27,6 +27,8 @@ const prueba = (nombre, fn) => {
 const igual = (a, b, msg = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg} esperaba ${JSON.stringify(b)}, llego ${JSON.stringify(a)}`); };
 const cierto = (c, msg) => { if (!c) throw new Error(msg); };
 
+const base = { carpeta: 'C:\\Users\\x\\Downloads', temporal: 'C:\\t', ffmpeg: 'C:\\ff', js: { nombre: 'deno', ruta: 'C:\\deno.exe' }, calidad: '1080', audio: 'mp3', cookies: null };
+
 // --- Ids ---------------------------------------------------------------------
 prueba('ids validos e invalidos', () => {
   cierto(P.esId('jNQXAC9IVRw'), 'id normal');
@@ -44,12 +46,66 @@ prueba('id desde las URL de YouTube y solo de ellas', () => {
   igual(P.idDeUrl('https://www.youtube.com/'), null);
 });
 
+prueba('listas: que ids valen y cuales no', () => {
+  for (const l of ['PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI', 'OLAK5uy_kNhM2yaBTOVwrcZJepB1C9P3-n5_Sfy5c', 'RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs', 'MPREb_K8qWMWVqXGi', 'LL', 'LM', 'WL']) cierto(P.esIdLista(l), 'rechazo ' + l);
+  for (const l of ['', null, 'PL123', 'RDfOT0BUpITw8', 'RDAMVMfOT0BUpITw8', 'LMx', '--exec=calc', 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI&x=1', 'PLFgquLnL59alCl/../../x']) cierto(!P.esIdLista(l), 'acepto ' + l);
+});
+prueba('listas: el id desde la URL', () => {
+  const L = 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI';
+  igual(P.idDeLista('https://www.youtube.com/playlist?list=' + L), L);
+  igual(P.idDeLista('https://music.youtube.com/watch?v=jNQXAC9IVRw&list=' + L), L);
+  igual(P.idDeLista('https://music.youtube.com/browse/VL' + L), L);
+  igual(P.idDeLista('https://music.youtube.com/browse/MPREb_K8qWMWVqXGi'), 'MPREb_K8qWMWVqXGi');
+  igual(P.idDeLista('https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw'), null, 'un mix no termina');
+  igual(P.idDeLista('https://music.youtube.com/browse/UCabcdefghijklmnop'), null);
+  igual(P.idDeLista('https://evil.com/playlist?list=' + L), null);
+});
+prueba('listas: el nombre de la carpeta no se sale ni expande nada', () => {
+  igual(P.nombreCarpeta('Para el gym'), 'Para el gym');
+  for (const t of ['../../x', '..\\..\\x', 'C:\\Windows', '%TEMP%', '$HOME', 'a/b', '...']) {
+    const n = P.nombreCarpeta(t);
+    cierto(n && !/[\\/:%$]/.test(n) && !/^\.|\.$/.test(n), t + ' -> ' + n);
+  }
+  igual(P.nombreCarpeta(''), 'Playlist');
+  igual(P.nombreCarpeta('CON'), '_CON');
+  cierto(P.nombreCarpeta('x'.repeat(79) + '🔥').isWellFormed(), 'emoji partido');
+});
+prueba('listas: la linea que la lee', () => {
+  const a = P.argumentosLista('PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI', base);
+  igual(a.slice(-2), ['--', 'https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI']);
+  cierto(a.includes('--ignore-config') && a.includes('--flat-playlist'), 'sin config y sin bajar');
+  igual(P.argumentosLista('MPREb_K8qWMWVqXGi', base).at(-1), 'https://music.youtube.com/browse/MPREb_K8qWMWVqXGi');
+  let lanzo = false;
+  try { P.argumentosLista('--exec=calc', base); } catch { lanzo = true; }
+  cierto(lanzo, 'acepto una opcion');
+});
+prueba('listas: repetidas, borradas, mismo nombre y pistas', () => {
+  const e = (id, titulo, autor = 'x') => ({ id: id.padEnd(11, '_'), titulo, autor });
+  const l = P.entradasDeLista('PLFgquLnL59alCl', [e('a', 'Uno'), e('a', 'Uno'), e('b', '[Deleted video]'), e('c', 'Intro'), e('d', 'intro'), e('f', 'Intro', 'y')]);
+  igual(l.map((x) => [x.id[0], !!x.conId, x.pista]), [['a', false, undefined], ['c', true, undefined], ['d', true, undefined], ['f', false, undefined]]);
+  igual(P.entradasDeLista('OLAK5uy_abcdefghij', [e('a', 'Uno'), e('b', 'Dos')]).map((x) => x.pista), [1, 2]);
+  const a = P.argumentos({ id: 'jNQXAC9IVRw', modo: 'audio', pista: 3, conId: true }, base);
+  igual(a[a.indexOf('-o') + 1], '03 - %(artist&{} - |)s%(track,title)s [%(id)s].%(ext)s');
+  igual(a[a.indexOf('--parse-metadata') + 1], '03:%(meta_track)s');
+});
+prueba('listas: leer una entrada y sus errores', () => {
+  igual(P.leerLinea(P.MARCA + 'V {"id":"zKSsP2084nU","title":"Give Life","channel":"Daft Punk","playlist_title":"Album - RAM","playlist_count":13}'),
+    { tipo: 'entrada', id: 'zKSsP2084nU', titulo: 'Give Life', autor: 'Daft Punk', lista: 'RAM', total: 13 });
+  igual(P.leerLinea(P.MARCA + 'V {"id":"../x"}'), null);
+  igual(P.leerLinea(P.MARCA + 'V nada'), null);
+  igual(P.explicarError('[youtube:tab] LM: YouTube said: The playlist does not exist.').codigo, 'lista-privada');
+  igual(P.explicarError('Video unavailable. This content isn’t available, try again later. The current session has been rate-limited by YouTube').codigo, 'ritmo');
+  igual(P.explicarError('Unable to download API page: timed out').codigo, 'red', 'page no es age');
+});
+
 // --- Mensajes ----------------------------------------------------------------
 prueba('validar: lo permitido pasa limpio', () => {
   igual(P.validar({ tipo: 'descargar', id: 'jNQXAC9IVRw', modo: 'audio', titulo: 'Hola\u0000\nmundo', extra: 1 }), { tipo: 'descargar', id: 'jNQXAC9IVRw', modo: 'audio', titulo: 'Hola  mundo' });
   igual(P.validar({ tipo: 'ajuste', clave: 'calidad', valor: '720' }), { tipo: 'ajuste', clave: 'calidad', valor: '720' });
   igual(P.validar({ tipo: 'ajuste', clave: 'cookies', valor: true }), { tipo: 'ajuste', clave: 'cookies', valor: true });
   igual(P.validar({ tipo: 'cancelar', trabajo: '1abc' }), { tipo: 'cancelar', trabajo: '1abc' });
+  igual(P.validar({ tipo: 'descargar-lista', lista: 'LM', modo: 'audio', titulo: 'x', extra: 1 }), { tipo: 'descargar-lista', lista: 'LM', modo: 'audio', titulo: 'x' });
+  igual(P.validar({ tipo: 'reintentar', trabajo: '1abc' }), { tipo: 'reintentar', trabajo: '1abc' });
   igual(P.validar({ tipo: 'hola', basura: 'x' }), { tipo: 'hola' });
 });
 prueba('validar: lo demas se descarta', () => {
@@ -58,6 +114,9 @@ prueba('validar: lo demas se descarta', () => {
     { tipo: 'descargar', id: 'jNQXAC9IVRw', modo: 'exe' },
     { tipo: 'descargar', id: 'https://evil', modo: 'audio' },
     { tipo: 'descargar', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', modo: 'audio' },
+    { tipo: 'descargar-lista', lista: 'https://evil', modo: 'audio' },
+    { tipo: 'descargar-lista', lista: 'LM', modo: 'exe' },
+    { tipo: 'reintentar', trabajo: '../x' },
     { tipo: 'ajuste', clave: 'calidad', valor: '--exec' },
     { tipo: 'ajuste', clave: 'carpeta', valor: 'C:\\' },
     { tipo: 'ajuste', clave: 'constructor', valor: 'x' },
@@ -104,7 +163,6 @@ prueba('iconos: los del panel dan formas y numeros completos', () => {
 });
 
 // --- Argumentos --------------------------------------------------------------
-const base = { carpeta: 'C:\\Users\\x\\Downloads', temporal: 'C:\\t', ffmpeg: 'C:\\ff', js: { nombre: 'deno', ruta: 'C:\\deno.exe' }, calidad: '1080', audio: 'mp3', cookies: null };
 prueba('argumentos: la URL la pone el mod y va despues de --', () => {
   const a = P.argumentos({ id: 'jNQXAC9IVRw', modo: 'audio' }, base);
   igual(a.slice(-2), ['--', 'https://www.youtube.com/watch?v=jNQXAC9IVRw']);

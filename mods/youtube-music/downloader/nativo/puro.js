@@ -26,6 +26,10 @@
     duracionMax: 45 * 60 * 1000, // una descarga que tarda mas se corta
     porMinuto: 30,       // peticiones de descarga por minuto, entre todas las pestanas
     mensaje: 4096,       // bytes de un mensaje de la pagina
+    listas: 5,           // playlists en marcha a la vez (sus canciones comparten las `simultaneas`)
+    porLista: 1000,      // canciones de una playlist como mucho
+    fallosSeguidos: 5,   // fallos seguidos con los que una playlist se para
+    leerLista: 5 * 60 * 1000, // tiempo para leer que canciones trae
   });
 
   const MODOS = ['audio', 'video'];
@@ -55,6 +59,36 @@
     return m ? m[1] : null;
   };
 
+  // El id de una playlist o de un album. Fuera quedan los mixes y las radios (RD...),
+  // que YouTube va inventando y no terminan nunca; RDCLAK5uy_ si, que son las
+  // playlists editoriales de YouTube Music. LL, LM y WL son "Me gusta", "Musica que
+  // te gusta" y "Ver mas tarde": privadas, piden la sesion.
+  const esIdLista = (v) => typeof v === 'string'
+    && /^(?:(?:PL|UU|FL|OLAK5uy_|RDCLAK5uy_)[A-Za-z0-9_-]{10,64}|MPREb_[A-Za-z0-9_-]{8,24}|LL|LM|WL)$/.test(v);
+  const esAlbum = (v) => /^(?:OLAK5uy_|MPREb_)/.test(v);
+
+  const idDeLista = (texto) => {
+    let u;
+    try { u = new URL(texto); } catch (e) { return null; }
+    if (!/^(www\.|m\.|music\.)?youtube\.com$/.test(u.hostname)) return null;
+    const enRuta = u.pathname.match(/^\/browse\/([A-Za-z0-9_-]+)$/);
+    const v = (enRuta ? enRuta[1] : u.searchParams.get('list') || '').replace(/^VL/, '');
+    return esIdLista(v) ? v : null;
+  };
+
+  const limpiarTitulo = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200) : '');
+
+  // El nombre de la playlist como nombre de carpeta. Lo que Windows no admite pasa a
+  // su letra ancha, como hace yt-dlp con los archivos. % y $ tambien: yt-dlp expande
+  // las variables de entorno que encuentre en la ruta de destino.
+  const ANCHAS = { '<': '＜', '>': '＞', ':': '：', '"': '＂', '/': '⧸', '\\': '⧹', '|': '｜', '?': '？', '*': '＊', '%': '％', '$': '＄' };
+  const nombreCarpeta = (titulo) => {
+    const n = [...limpiarTitulo(titulo)].map((c) => ANCHAS[c] || c).join('').replace(/\s+/g, ' ')
+      .slice(0, 80).replace(/[\ud800-\udbff]$/, '').replace(/^[. ]+|[. ]+$/g, '');
+    if (!n) return 'Playlist';
+    return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n) ? '_' + n : n;
+  };
+
   // Lo que la pagina puede pedir. Todo lo demas se descarta sin contestar.
   const validar = (m) => {
     if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
@@ -65,9 +99,12 @@
         return { tipo: m.tipo };
       case 'descargar': {
         if (!esId(m.id) || !MODOS.includes(m.modo)) return null;
-        const titulo = typeof m.titulo === 'string' ? m.titulo.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200) : '';
-        return { tipo: 'descargar', id: m.id, modo: m.modo, titulo };
+        return { tipo: 'descargar', id: m.id, modo: m.modo, titulo: limpiarTitulo(m.titulo) };
       }
+      case 'descargar-lista':
+        if (!esIdLista(m.lista) || !MODOS.includes(m.modo)) return null;
+        return { tipo: 'descargar-lista', lista: m.lista, modo: m.modo, titulo: limpiarTitulo(m.titulo) };
+      case 'reintentar':
       case 'cancelar':
       case 'mostrar':
       case 'quitar':
@@ -125,10 +162,56 @@
   // y la pasa a JPEG, que es lo que entienden todas las etiquetas de MP3.
   const RECORTE_PORTADA = 'ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -qmin 1 -qscale:v 2 -vf crop="\'if(gt(ih,iw),iw,ih)\':\'if(gt(iw,ih),ih,iw)\'"';
 
+  // Las opciones comunes a leer una playlist y a bajar.
+  const comunes = (o) => {
+    const a = [];
+    if (o.js && o.js.ruta) a.push('--js-runtimes', o.js.nombre + ':' + o.js.ruta);
+    if (o.cookies) a.push('--cookies-from-browser', 'firefox:' + o.cookies);
+    return a;
+  };
+
+  // La linea que lee que trae una playlist, sin bajar nada.
+  const argumentosLista = (lista, o) => {
+    if (!esIdLista(lista)) throw new Error('lista no valida');
+    return [
+      // Sin la configuracion del usuario, por lo mismo que en `argumentos`.
+      '--ignore-config', '--no-update', '--no-colors', '--encoding', 'utf-8', '--retries', '5',
+      '--flat-playlist', '-I', '1:' + LIMITES.porLista,
+      '--print', MARCA + 'V %(.{id,title,channel,uploader,playlist_title,playlist_count})j',
+      ...comunes(o),
+      '--',
+      lista.startsWith('MPREb_') ? 'https://music.youtube.com/browse/' + lista : 'https://www.youtube.com/playlist?list=' + lista,
+    ];
+  };
+
+  // De las lineas leidas, que hay que bajar: sin repetidos y sin las borradas o
+  // privadas. Dos videos distintos con el mismo titulo y canal darian el mismo archivo
+  // (yt-dlp creeria que ya esta bajado): esos llevan el id en el nombre. En un album,
+  // cada una lleva su numero de pista.
+  const entradasDeLista = (lista, leidas) => {
+    const vistos = new Set();
+    const nombres = new Map();
+    const clave = (e) => (e.autor + '\n' + e.titulo).toLowerCase();
+    const buenas = leidas.filter((e) => {
+      if (vistos.has(e.id) || /^\[(Private|Deleted) video\]$/.test(e.titulo)) return false;
+      vistos.add(e.id);
+      nombres.set(clave(e), (nombres.get(clave(e)) || 0) + 1);
+      return true;
+    });
+    return buenas.map((e, i) => ({
+      id: e.id,
+      titulo: e.titulo || e.id,
+      ...(esAlbum(lista) ? { pista: i + 1 } : {}),
+      ...(nombres.get(clave(e)) > 1 ? { conId: true } : {}),
+    }));
+  };
+
   /**
    * La linea de yt-dlp para un trabajo.
    *   t.id        id de 11 caracteres (validado)
    *   t.modo      'audio' | 'video'
+   *   t.pista     numero de pista, si es de un album
+   *   t.conId     poner el id en el nombre del archivo
    *   o.calidad   'max' | '2160' | ... (video)
    *   o.audio     'mp3' | 'm4a'
    *   o.carpeta   donde va el archivo
@@ -161,11 +244,13 @@
     ];
     if (o.temporal) a.push('-P', 'temp:' + o.temporal);
     if (o.ffmpeg) a.push('--ffmpeg-location', o.ffmpeg);
-    if (o.js && o.js.ruta) a.push('--js-runtimes', o.js.nombre + ':' + o.js.ruta);
-    if (o.cookies) a.push('--cookies-from-browser', 'firefox:' + o.cookies);
+    a.push(...comunes(o));
+    const pista = Number.isInteger(t.pista) && t.pista > 0 ? String(t.pista).padStart(2, '0') : '';
+    const nombre = (plantilla) => (pista ? pista + ' - ' : '') + (t.conId ? plantilla.replace('.%(ext)s', ' [%(id)s].%(ext)s') : plantilla);
+    if (pista) a.push('--parse-metadata', pista + ':%(meta_track)s');
 
     if (t.modo === 'audio') {
-      a.push('-o', PLANTILLA_AUDIO);
+      a.push('-o', nombre(PLANTILLA_AUDIO));
       if (o.ffmpeg) {
         if (o.audio === 'm4a') {
           a.push('-f', 'ba[ext=m4a]/ba', '-x', '--audio-format', 'm4a');
@@ -178,7 +263,7 @@
         a.push('-f', 'ba[ext=m4a]/ba');
       }
     } else {
-      a.push('-o', PLANTILLA_VIDEO);
+      a.push('-o', nombre(PLANTILLA_VIDEO));
       if (o.ffmpeg) {
         // Primero la resolucion, luego H.264 y AAC, que son los que abre cualquier
         // reproductor. Por encima de 1080p YouTube solo tiene VP9/AV1 y se usan esos.
@@ -203,6 +288,20 @@
       const valor = resto.slice(2);
       if (tipo === 'T') return { tipo: 'titulo', titulo: valor.trim() };
       if (tipo === 'F') return { tipo: 'archivo', ruta: valor.trim() };
+      if (tipo === 'V') {
+        let e;
+        try { e = JSON.parse(valor); } catch (x) { return null; }
+        if (!e || !esId(e.id)) return null;
+        return {
+          tipo: 'entrada',
+          id: e.id,
+          titulo: limpiarTitulo(e.title),
+          autor: limpiarTitulo(e.channel || e.uploader),
+          // Los albumes llegan como "Album - Discovery".
+          lista: limpiarTitulo(e.playlist_title).replace(/^Album - /, ''),
+          total: Number.isInteger(e.playlist_count) ? e.playlist_count : 0,
+        };
+      }
       if (tipo === 'P') {
         const [bajado, total, velocidad, eta] = valor.trim().split(' ').map(Number);
         return {
@@ -224,8 +323,10 @@
   // el panel para ofrecer la salida (encender la sesion, por ejemplo).
   const explicarError = (texto) => {
     const t = String(texto || '');
+    if (/rate.?limited|HTTP Error 429|try again later/i.test(t)) return { codigo: 'ritmo', en: 'YouTube is asking to slow down. Wait about an hour and try again.', es: 'YouTube pide ir más despacio. Espera alrededor de una hora y vuelve a intentarlo.' };
+    if (/playlist (does not exist|is private)|playlist type is unviewable/i.test(t)) return { codigo: 'lista-privada', en: 'This playlist is private or does not exist. If it is yours, turn on "Use my YouTube session" and try again.', es: 'Esta lista es privada o no existe. Si es tuya, activa «Usar mi sesión de YouTube» y vuelve a intentarlo.' };
     if (/confirm you.?re not a bot|Sign in to confirm/i.test(t)) return { codigo: 'bot', en: 'YouTube asked to confirm you are not a bot. Turn on "Use my YouTube session" and try again.', es: 'YouTube pide confirmar que no eres un bot. Activa «Usar mi sesión de YouTube» y vuelve a intentarlo.' };
-    if (/age|inappropriate for some users|confirm your age/i.test(t)) return { codigo: 'edad', en: 'This video is age-restricted. Turn on "Use my YouTube session" (signed in) and try again.', es: 'Este vídeo tiene restricción de edad. Activa «Usar mi sesión de YouTube» (con la cuenta iniciada) y vuelve a intentarlo.' };
+    if (/\bage\b|inappropriate for some users|confirm your age/i.test(t)) return { codigo: 'edad', en: 'This video is age-restricted. Turn on "Use my YouTube session" (signed in) and try again.', es: 'Este vídeo tiene restricción de edad. Activa «Usar mi sesión de YouTube» (con la cuenta iniciada) y vuelve a intentarlo.' };
     if (/members.only|Join this channel/i.test(t)) return { codigo: 'socios', en: 'Members-only video: it needs your session and a membership.', es: 'Vídeo solo para miembros: hace falta tu sesión y ser miembro.' };
     if (/Private video/i.test(t)) return { codigo: 'privado', en: 'This video is private.', es: 'Este vídeo es privado.' };
     if (/not available in your country|geo.?restrict/i.test(t)) return { codigo: 'pais', en: 'Not available in your country.', es: 'No está disponible en tu país.' };
@@ -256,6 +357,7 @@
 
   return {
     LIMITES, MODOS, CALIDADES, FORMATOS_AUDIO, AJUSTES, MARCA,
-    esId, esIdTrabajo, idDeUrl, validar, formaIcono, argumentos, leerLinea, explicarError, progreso,
+    esId, esIdTrabajo, esIdLista, idDeUrl, idDeLista, nombreCarpeta, validar, formaIcono,
+    argumentos, argumentosLista, entradasDeLista, leerLinea, explicarError, progreso,
   };
 });
