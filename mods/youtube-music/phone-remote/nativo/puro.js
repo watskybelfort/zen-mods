@@ -571,6 +571,8 @@
     }
     return {
       nombre: nombreBueno(v.nombre) ? v.nombre : 'PC',
+      // Como se consigue el codigo en un equipo sin pantalla; sale en la pagina de emparejar.
+      ayuda: typeof v.ayuda === 'string' ? v.ayuda.slice(0, 240) : '',
       equipos,
       aceptados: (Array.isArray(v.aceptados) ? v.aceptados : []).filter((h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h)).slice(0, 8),
     };

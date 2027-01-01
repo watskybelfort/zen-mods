@@ -182,7 +182,7 @@ prueba('equipos.json: solo direcciones de casa con token entero; lo demas se des
     { ...bueno, id: 'b', url: 'http://8.8.8.8:8643' }, { ...bueno, id: 'c', url: 'http://192.168.40.9:8643/x' }, { ...bueno, id: 'd', url: 'http://casa.local:8643' },
     { ...bueno, id: 'E!' }, { ...bueno, id: 'f', token: 'corto' }, { ...bueno, id: 'g', nombre: '<b>' }, null] }));
   igual(r.equipos.length, 1); igual(r.equipos[0].id, 'alexa'); igual(r.aceptados.length, 1);
-  for (const roto of ['', '{', 'null', '[]', '3']) { const v = P.leerEquipos(roto); igual(v.nombre, 'PC'); igual(v.equipos.length + v.aceptados.length, 0); }
+  for (const roto of ['', '{', 'null', '[]', '3']) { const v = P.leerEquipos(roto); igual(v.nombre, 'PC'); igual(v.ayuda, ''); igual(v.equipos.length + v.aceptados.length, 0); }
 });
 
 console.log(`\n${bien} bien, ${mal} mal`);

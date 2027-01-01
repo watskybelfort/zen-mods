@@ -43,6 +43,10 @@ que nunca llega al móvil. Un enlace solo puede ver el estado y mandar órdenes,
 tercero. `equipos.json` lleva tokens: no se sube a git. Se lee al arrancar Zen. Basta con que esté
 encendido el equipo que sirve la página, así que conviene abrirla desde el que nunca se apaga.
 
+Un equipo sin pantalla no puede enseñar el código. Un dispositivo ya emparejado lo pide con
+`POST /api/invitar` (seis cifras, un uso, 5 minutos, mismo límite de intentos), y `ayuda` en
+`equipos.json` dice en la página de emparejar cómo conseguirlo (en la Alexa, pidiéndoselo por voz).
+
 ## Aspecto (15-12-2026)
 
 Con el lenguaje de iOS: la letra del sistema (SF Pro) en el iPhone, los colores del sistema

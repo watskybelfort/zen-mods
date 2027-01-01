@@ -65,7 +65,6 @@
     "Demasiado rápido, espera un momento": "Too fast, wait a moment",
     "Esa lista ya no está. Vuelve a abrirla.": "That list isn't there anymore. Open it again.",
     "No se pudo: ": "Couldn't do it: ",
-    "Ese código no es. Mira el que sale ahora en el PC.": "That's not the code. Check the one showing on the PC now.",
     "Abre primero el panel del móvil en YouTube Music, en el PC.": "First open the phone panel in YouTube Music, on the PC.",
     "Demasiados intentos. Espera unos minutos.": "Too many attempts. Wait a few minutes.",
     "No se pudo emparejar. ¿Estás en la misma wifi que el PC?": "Couldn't pair. Are you on the same Wi-Fi as the PC?",
@@ -236,7 +235,7 @@
     } finally {
       clearTimeout(timer);
     }
-    if (r.status === 401 && ruta !== '/api/emparejar') { mostrarEmparejar(); throw new ErrorApi(401, datos); }
+    if (r.status === 401 && ruta !== '/api/emparejar') { mostrarEmparejar(datos); throw new ErrorApi(401, datos); }
     if (!r.ok) throw new ErrorApi(r.status, datos);
     return datos || {};
   };
@@ -270,8 +269,14 @@
   };
 
   // --- Emparejar --------------------------------------------------------------
-  const mostrarEmparejar = () => {
+  const mostrarEmparejar = (d) => {
     detenerEstado();
+    // Un equipo sin pantalla (el que suena en la Alexa) dice el mismo como dar el codigo.
+    if (d && d.ayuda) {
+      $('emparejar-titulo').textContent = ES ? 'Controla tu música' : 'Control your music';
+      $('emparejar-ayuda').textContent = d.ayuda;
+      $('emparejar-codigo').textContent = ES ? 'Código' : 'Code';
+    }
     $('vista-cargando').hidden = true;
     $('app').hidden = true;
     $('vista-emparejar').hidden = false;
@@ -285,7 +290,7 @@
       arrancar();
     } catch (e) {
       const m = e.cuerpo && e.cuerpo.error;
-      err.textContent = m === 'codigo-malo' ? T('Ese código no es. Mira el que sale ahora en el PC.')
+      err.textContent = m === 'codigo-malo' ? (ES ? 'Ese código no es, o ya caducó. Pide otro.' : 'That code is wrong or expired. Get a new one.')
         : m === 'abre-el-panel' ? T('Abre primero el panel del móvil en YouTube Music, en el PC.')
         : m === 'demasiados-intentos' ? T('Demasiados intentos. Espera unos minutos.')
         : T('No se pudo emparejar. ¿Estás en la misma wifi que el PC?');

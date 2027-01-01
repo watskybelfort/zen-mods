@@ -19,6 +19,8 @@
 //   - Emparejar: codigo de 6 cifras que solo existe mientras el panel del PC esta
 //     abierto, caduca a los 5 minutos y sirve una vez. 5 fallos por IP o 20 en
 //     total en 10 minutos lo bloquean.
+//     Un dispositivo ya emparejado puede pedir un codigo para otro (/api/invitar): mismo
+//     limite de intentos, 5 minutos y un solo uso. Es la via de un equipo sin pantalla.
 //   - Sesion: cookie HttpOnly SameSite=Strict con 32 bytes al azar. Se guarda solo
 //     su SHA-256. "Olvidar moviles" y "Salir" la invalidan en el servidor.
 //   - Limite de peticiones por IP, de conexiones, de cuerpo y de tiempo.
@@ -223,7 +225,13 @@
     fallos: new Map(),   // ip -> [instantes]
     fallosTotal: [],
     bloqueadoHasta: 0,
+    invitacion: null,    // { valor, caduca }, pedida por un dispositivo emparejado
 
+    invitar() {
+      if (Date.now() < this.bloqueadoHasta) return null;
+      this.invitacion = { valor: codigoNuevo(), caduca: Date.now() + LIM.codigoVida };
+      return this.invitacion.valor;
+    },
     vivo() {
       if (this.codigo && this.codigo.caduca < Date.now()) this.codigo = null;
       if (!this.paneles.size || Date.now() < this.bloqueadoHasta) { this.codigo = null; return null; }
@@ -251,6 +259,12 @@
       }
     },
     probar(ip, valor) {
+      const i = this.invitacion;
+      if (i && Date.now() < this.bloqueadoHasta) this.invitacion = null;
+      else if (i && i.caduca > Date.now() && typeof valor === 'string' && /^\d{6}$/.test(valor) && iguales(valor, i.valor)) {
+        this.invitacion = null;
+        return true;
+      }
       const c = this.vivo();
       if (!c || typeof valor !== 'string' || !/^\d{6}$/.test(valor) || !iguales(valor, c.valor)) {
         this.fallo(ip);
@@ -658,7 +672,7 @@
       if (p.metodo !== 'POST') { con.responder(405, { error: 'metodo' }); return; }
       if (Emparejar.bloqueada(ip) || Date.now() < Emparejar.bloqueadoHasta) { con.responder(429, { error: 'demasiados-intentos' }); return; }
       if (!Emparejar.probar(ip, cuerpo.codigo)) {
-        con.responder(401, { error: Emparejar.paneles.size ? 'codigo-malo' : 'abre-el-panel' });
+        con.responder(401, { error: Emparejar.paneles.size || Emparejar.invitacion || Equipos.ayuda ? 'codigo-malo' : 'abre-el-panel' });
         return;
       }
       const token = Dispositivos.nuevo(nombreDe(p.cab['user-agent']));
@@ -671,7 +685,7 @@
 
     const d = enlace ? null : Dispositivos.buscar(leerCookie(p.cab));
     if (enlace && ruta !== '/api/estado' && ruta !== '/api/orden') { con.responder(403, { error: 'enlace' }); return; }
-    if (!d && !enlace) { con.responder(401, { error: 'sin-emparejar' }, leerCookie(p.cab) ? { 'Set-Cookie': COOKIE_FUERA } : {}); return; }
+    if (!d && !enlace) { con.responder(401, { error: 'sin-emparejar', nombre: Equipos.nombre, ayuda: Equipos.ayuda }, leerCookie(p.cab) ? { 'Set-Cookie': COOKIE_FUERA } : {}); return; }
     if (d) {
       const antes = d.vivo || 0;
       d.vivo = Date.now();
@@ -681,6 +695,13 @@
     if (!enlace && P.esPrivada(con.ipPropia) && !/^127\./.test(con.ipPropia)) Red.vista = con.ipPropia.replace(/^::ffff:/, '');
 
     if (ruta === '/api/yo') { con.responder(200, { ok: true, nombre: d.n, version: VERSION }); return; }
+
+    if (ruta === '/api/invitar') {
+      if (p.metodo !== 'POST') { con.responder(405, { error: 'metodo' }); return; }
+      const codigo = Emparejar.invitar();
+      con.responder(codigo ? 200 : 429, codigo ? { ok: true, codigo } : { ok: false, error: 'demasiados-intentos' });
+      return;
+    }
 
     if (ruta === '/api/equipos') {
       con.responder(200, { equipos: [{ id: '', nombre: Equipos.nombre }, ...Equipos.equipos.map((e) => ({ id: e.id, nombre: e.nombre }))] });

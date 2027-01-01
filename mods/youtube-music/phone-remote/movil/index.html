@@ -32,10 +32,10 @@
 <!-- Emparejar -->
 <main id="vista-emparejar" class="vista" hidden>
   <div class="emparejar">
-    <h1>Controla la música del PC</h1>
-    <p class="suave">En el PC, en YouTube Music, pulsa el botón del móvil de la barra del reproductor y escanea el código. O escribe aquí el número que sale debajo.</p>
+    <h1 id="emparejar-titulo">Controla la música del PC</h1>
+    <p class="suave" id="emparejar-ayuda">En el PC, en YouTube Music, pulsa el botón del móvil de la barra del reproductor y escanea el código. O escribe aquí el número que sale debajo.</p>
     <form id="form-codigo" autocomplete="off">
-      <label for="codigo">Código del PC</label>
+      <label for="codigo" id="emparejar-codigo">Código del PC</label>
       <input id="codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" aria-describedby="codigo-error">
       <p id="codigo-error" class="error" role="alert"></p>
       <button type="submit" class="boton primario">Emparejar</button>
