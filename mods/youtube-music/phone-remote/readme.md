@@ -47,6 +47,11 @@ Un equipo sin pantalla no puede enseñar el código. Un dispositivo ya emparejad
 `POST /api/invitar` (seis cifras, un uso, 5 minutos, mismo límite de intentos), y `ayuda` en
 `equipos.json` dice en la página de emparejar cómo conseguirlo (en la Alexa, pidiéndoselo por voz).
 
+## Mezcla desde el movil (01-01-2027)
+
+Si ese Zen tiene Zen Mezcla, bajo el volumen de "Sonando" salen sus ajustes: encender, duracion
+(3 a 12 s) y mezclar al elegir una cancion. Sin Zen Mezcla no aparecen.
+
 ## Aspecto (15-12-2026)
 
 Con el lenguaje de iOS: la letra del sistema (SF Pro) en el iPhone, los colores del sistema

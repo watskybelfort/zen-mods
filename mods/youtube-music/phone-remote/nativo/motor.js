@@ -161,6 +161,16 @@
     try { const l = letraViva(); return l ? String(l.firma()) : 'sin-mod'; } catch (e) { return 'error'; }
   };
 
+  // Zen Mezcla, si esta instalado en este Zen y sabe ajustarse desde fuera.
+  const leerMezcla = () => {
+    try {
+      const m = window.__zenMezcla;
+      if (!m || typeof m.ajustar !== 'function') return null;
+      const a = m.estado().ajustes;
+      return { activa: !!a.activa, fundido: Number(a.fundido) || 0, alElegir: !!a.alElegir };
+    } catch (e) { return null; }
+  };
+
   // En la barra de siempre el estado es un atributo; en la nueva, el aria-pressed de
   // cada boton (son los que pulsa la propia pagina con los atajos + y _).
   const botonMegusta = (valor) => {
@@ -220,6 +230,7 @@
       megusta: leerMegusta(),
       cola: { firma: firmaCola(items, sel), total: items.length, actual: sel },
       letra: firmaLetra(),
+      mezcla: leerMezcla(),
       sesion: !document.querySelector('ytmusic-nav-bar a.sign-in-link, ytmusic-nav-bar [href*="ServiceLogin"]'),
     };
   };
@@ -322,13 +333,31 @@
     navegar(it.ep);
   };
 
+  // Recien abierta, YouTube Music a veces carga la cancion pedida y la deja en 0:00 sin
+  // darle play (medido tras reiniciar Zen). Durante 8 s, si sigue parada al principio, se le da.
+  let arranque = 0;
+  const soltarArranque = () => { clearInterval(arranque); arranque = 0; };
+  const asegurarArranque = () => {
+    soltarArranque();
+    let n = 0;
+    arranque = setInterval(() => {
+      if (++n > 10) { soltarArranque(); return; }
+      try {
+        const m = rep();
+        const ps = m.getPlayerState();
+        if (ps !== 1 && ps !== 3 && (Number(m.getCurrentTime()) || 0) < 1) m.playVideo();
+      } catch (e) { /* la pagina aun no esta lista: al siguiente */ }
+    }, 800);
+  };
+
   const ORDENES = {
     alternar() {
+      soltarArranque();
       const m = rep();
       if (m.getPlayerState() === 1) m.pauseVideo(); else m.playVideo();
     },
     reproducir() { rep().playVideo(); },
-    pausar() { rep().pauseVideo(); },
+    pausar() { soltarArranque(); rep().pauseVideo(); },
     siguiente() { try { pulsar('.next-button, .ytmusicPlayerControlsNextButton'); } catch (e) { rep().nextVideo(); } },
     anterior() { try { pulsar('.previous-button, .ytmusicPlayerControlsPreviousButton'); } catch (e) { rep().previousVideo(); } },
     posicion({ s }) {
@@ -352,6 +381,11 @@
       const m = rep();
       if (!!(m.isMuted && m.isMuted()) === on) return;
       try { pulsar('.volume, .ytMusicMiniPlayerMuteButton'); } catch (e) { if (on) m.mute(); else m.unMute(); }
+    },
+    mezcla({ activa, fundido, alElegir }) {
+      if (!leerMezcla()) throw new Error('Zen Mezcla no esta en este equipo');
+      // JSON: el objeto cruza de una caja a otra como datos de la pagina.
+      window.__zenMezcla.ajustar(JSON.parse(JSON.stringify({ activa, fundido, alElegir })));
     },
     megusta({ valor }) {
       const b = botonMegusta(valor);
@@ -431,6 +465,7 @@
     },
     tocar({ ref, modo }) {
       tocar(Refs.leer(ref), modo || 'normal');
+      asegurarArranque();
       return { ok: true };
     },
     async encolar({ ref, donde }) {

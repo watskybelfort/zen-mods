@@ -127,6 +127,11 @@
     "Letra: ": "Lyrics: ",
     "Cancelar": "Cancel",
     "Dónde suena": "Where it plays",
+    "Mezclar canciones": "Blend songs",
+    "Duración": "Length",
+    "Duración de la mezcla en segundos": "Blend length in seconds",
+    "También al elegir una canción": "Also when you pick a song",
+    "Mezclar también al elegir una canción": "Also blend when you pick a song",
     "Ese equipo no contesta. ¿Está encendido, con Zen abierto?": "That device isn't answering. Is it on, with Zen open?",
     "Ese equipo no está enlazado con este.": "That device isn't linked to this one."
   };
@@ -367,6 +372,7 @@
     }
   });
 
+  let mezclaTocada = 0;
   let firmaCola = '';
   let firmaLetra = null;
   const pintarEstado = () => {
@@ -421,6 +427,16 @@
     atr($('i-volumen'), 'href', '/iconos.svg#' + (E.silencio || volMostrado === 0 ? 'silencio' : volMostrado < 40 ? 'volbajo' : 'volumen'));
     atr($('b-silencio'), 'aria-label', E.silencio ? T('Quitar silencio') : T('Silenciar'));
 
+    // Un Zen sin Mezcla (o con la de antes) no la manda: sin ella no hay grupo.
+    oculto($('mezcla'), !E.mezcla);
+    if (E.mezcla && Date.now() - mezclaTocada > 1500) {
+      atr($('m-activa'), 'aria-checked', String(E.mezcla.activa));
+      atr($('m-elegir'), 'aria-checked', String(E.mezcla.alElegir));
+      oculto($('m-mas'), !E.mezcla.activa);
+      if (Number($('m-fundido').value) !== E.mezcla.fundido) $('m-fundido').value = E.mezcla.fundido;
+      pintarFundido();
+    }
+
     txt($('mini-titulo'), E.titulo || '');
     txt($('mini-artista'), E.artista || '');
     ponerImg($('mini-img'), E.img);
@@ -441,6 +457,12 @@
     const max = Number(r.max) || 1;
     const p = (Number(r.value) / max) * 100 + '%';
     if (r.style.getPropertyValue('--p') !== p) r.style.setProperty('--p', p);
+  };
+  // La pista empieza en 3 s, no en 0: pintarRango daria un relleno corrido.
+  const pintarFundido = () => {
+    const r = $('m-fundido');
+    r.style.setProperty('--p', ((Number(r.value) - 3) / 9) * 100 + '%');
+    txt($('m-segundos'), r.value + ' s');
   };
   const pintarPosicion = () => {
     if (!E || !E.listo) return;
@@ -516,6 +538,19 @@
   for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) {
     vol.addEventListener(ev, () => { volDedo = false; volTocado = Date.now(); });
   }
+
+  // --- Mezcla entre canciones ----------------------------------------------------
+  for (const [id, campo] of [['m-activa', 'activa'], ['m-elegir', 'alElegir']]) {
+    pulsar(id, () => {
+      const x = $(id).getAttribute('aria-checked') !== 'true';
+      mezclaTocada = Date.now();
+      atr($(id), 'aria-checked', String(x));
+      if (campo === 'activa') oculto($('m-mas'), !x);
+      orden('mezcla', { [campo]: x }).catch(() => { mezclaTocada = 0; atr($(id), 'aria-checked', String(!x)); });
+    });
+  }
+  $('m-fundido').addEventListener('input', () => { mezclaTocada = Date.now(); pintarFundido(); });
+  $('m-fundido').addEventListener('change', () => { mezclaTocada = Date.now(); orden('mezcla', { fundido: Number($('m-fundido').value) }).catch(() => {}); });
 
   // --- Vistas -----------------------------------------------------------------
   let vistaActual = 'inicio';

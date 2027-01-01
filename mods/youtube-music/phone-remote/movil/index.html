@@ -106,6 +106,13 @@
           <svg class="vol-alto" aria-hidden="true"><use href="/iconos.svg#volumen"/></svg>
           <span id="t-vol" class="suave cifra">0</span>
         </div>
+        <div class="mezcla" id="mezcla" hidden>
+          <div class="mezcla-fila"><span>Mezclar canciones</span><button class="interruptor" id="m-activa" type="button" role="switch" aria-checked="false" aria-label="Mezclar canciones"></button></div>
+          <div id="m-mas">
+            <div class="mezcla-fila"><span>Duración</span><input type="range" id="m-fundido" min="3" max="12" step="1" aria-label="Duración de la mezcla en segundos"><span id="m-segundos" class="suave cifra"></span></div>
+            <div class="mezcla-fila"><span>También al elegir una canción</span><button class="interruptor" id="m-elegir" type="button" role="switch" aria-checked="false" aria-label="Mezclar también al elegir una canción"></button></div>
+          </div>
+        </div>
       </div>
     </section>
 

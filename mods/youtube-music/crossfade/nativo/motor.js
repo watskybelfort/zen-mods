@@ -1379,6 +1379,16 @@
   }, { capture: true, passive: true });
 
   window.__zenMezcla = Object.freeze({
+    // Para Zen Remoto: los mismos ajustes del panel, desde el movil. Lo que no case se ignora.
+    ajustar: (a) => {
+      const v = Ajustes.v;
+      if (typeof a.activa === 'boolean') v.activa = a.activa;
+      if (typeof a.alElegir === 'boolean') { v.alElegir = a.alElegir; if (!a.alElegir) Reserva.limpiar(); }
+      const f = Math.round(Number(a.fundido));
+      if (f >= L.fundidoMin && f <= L.fundidoMax) v.fundido = f;
+      Ajustes.guardar();
+      return { ...v };
+    },
     estado: () => ({
       fase: D.fase,
       motivo: D.motivo,

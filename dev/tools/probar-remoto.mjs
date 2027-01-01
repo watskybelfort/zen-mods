@@ -175,6 +175,11 @@ prueba('QR: svg y texto largo', () => {
   cierto(fallo, 'un texto que no cabe avisa');
 });
 
+prueba('mezcla: ajustes sueltos, con rango', () => {
+  igual(P.validar({ orden: 'mezcla', args: { fundido: 8 } }).args.fundido, 8);
+  igual(P.validar({ orden: 'mezcla', args: { activa: false } }).args.activa, false);
+  for (const a of [{ fundido: 2 }, { fundido: 13 }, { fundido: 4.5 }, { activa: 'si' }, { otra: 1 }]) cierto(P.validar({ orden: 'mezcla', args: a }).error, JSON.stringify(a));
+});
 prueba('equipos.json: solo direcciones de casa con token entero; lo demas se descarta', () => {
   const t = 'a'.repeat(64);
   const bueno = { id: 'alexa', nombre: 'Alexa', url: 'http://192.168.40.9:8643', token: t };

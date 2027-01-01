@@ -463,6 +463,7 @@
     posicion: { s: 'segundos' },
     volumen: { v: 'porcentaje' },
     silencio: { on: 'booleano' },
+    mezcla: { activa: 'booleano?', fundido: 'fundido?', alElegir: 'booleano?' },
     megusta: { valor: ['LIKE', 'DISLIKE'] },
     aleatorio: {},
     repetir: {},
@@ -501,6 +502,8 @@
         if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 86400) return { error: k + ' fuera de rango' };
       } else if (t === 'porcentaje') {
         if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) return { error: k + ' fuera de rango' };
+      } else if (t === 'fundido') {
+        if (!Number.isInteger(v) || v < 3 || v > 12) return { error: k + ' fuera de rango' };
       } else if (t === 'indice') {
         if (!Number.isInteger(v) || v < 0 || v > 20000) return { error: k + ' fuera de rango' };
       } else if (t === 'booleano') {
