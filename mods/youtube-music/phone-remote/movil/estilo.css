@@ -173,6 +173,16 @@ h1, h2, h3, p { margin: 0; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   opacity: 0; transition: opacity 0.2s ease;
 }
+/* El interruptor de equipo: el control segmentado de iOS, a la derecha de la barra. */
+.con-equipos .cabecera { grid-template-columns: 124px minmax(0, 1fr) 124px; }
+.equipos { grid-column: 3; justify-self: end; display: flex; max-width: 100%; padding: 2px; border-radius: 9px; background: var(--relleno); }
+.equipos[hidden] { display: none; }
+.equipos button {
+  position: relative; min-width: 0; height: 30px; padding: 0 11px; border: 0; border-radius: 7px; background: none; color: var(--texto);
+  font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; touch-action: manipulation;
+}
+.equipos button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.equipos button:active { opacity: 0.6; }
 .con-barra .cabecera h1, .titulo-en-barra .cabecera h1 { opacity: 1; }
 .titulo-grande {
   font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em;

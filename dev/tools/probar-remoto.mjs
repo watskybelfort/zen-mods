@@ -175,5 +175,15 @@ prueba('QR: svg y texto largo', () => {
   cierto(fallo, 'un texto que no cabe avisa');
 });
 
+prueba('equipos.json: solo direcciones de casa con token entero; lo demas se descarta', () => {
+  const t = 'a'.repeat(64);
+  const bueno = { id: 'alexa', nombre: 'Alexa', url: 'http://192.168.40.9:8643', token: t };
+  const r = P.leerEquipos(JSON.stringify({ nombre: 'PC', aceptados: [t, 'x', 3], equipos: [bueno, bueno,
+    { ...bueno, id: 'b', url: 'http://8.8.8.8:8643' }, { ...bueno, id: 'c', url: 'http://192.168.40.9:8643/x' }, { ...bueno, id: 'd', url: 'http://casa.local:8643' },
+    { ...bueno, id: 'E!' }, { ...bueno, id: 'f', token: 'corto' }, { ...bueno, id: 'g', nombre: '<b>' }, null] }));
+  igual(r.equipos.length, 1); igual(r.equipos[0].id, 'alexa'); igual(r.aceptados.length, 1);
+  for (const roto of ['', '{', 'null', '[]', '3']) { const v = P.leerEquipos(roto); igual(v.nombre, 'PC'); igual(v.equipos.length + v.aceptados.length, 0); }
+});
+
 console.log(`\n${bien} bien, ${mal} mal`);
 process.exit(mal ? 1 : 0);

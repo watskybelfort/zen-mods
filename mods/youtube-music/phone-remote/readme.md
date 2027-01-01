@@ -27,6 +27,22 @@ el PC) y la cookie dura un año. Dos avisos:
 - En iOS, la app de la pantalla de inicio tiene sus propias cookies, aparte de Safari: dentro de
   ella hay que emparejar una vez escribiendo el código.
 
+## Varios equipos (1-1-2027)
+
+La misma página manda en varios Zen (el PC, el del servidor que suena en la Alexa) con un
+interruptor arriba a la derecha. Sale solo si existe `<perfil>/chrome/zen-remoto/equipos.json`:
+
+```json
+{ "nombre": "PC",
+  "equipos": [{ "id": "alexa", "nombre": "Alexa", "url": "http://192.168.1.9:8643", "token": "<64 hex>" }],
+  "aceptados": ["<sha256 del token con el que el otro manda en este>"] }
+```
+
+El móvil solo habla con el Zen que le sirve la página; ese releva la orden al otro con el token,
+que nunca llega al móvil. Un enlace solo puede ver el estado y mandar órdenes, y no releva a un
+tercero. `equipos.json` lleva tokens: no se sube a git. Se lee al arrancar Zen. Basta con que esté
+encendido el equipo que sirve la página, así que conviene abrirla desde el que nunca se apaga.
+
 ## Aspecto (15-12-2026)
 
 Con el lenguaje de iOS: la letra del sistema (SF Pro) en el iPhone, los colores del sistema

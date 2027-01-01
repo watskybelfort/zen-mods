@@ -552,8 +552,32 @@
     return Number(m[2] || 80) === Number(puerto);
   };
 
+  // --- Otros equipos ------------------------------------------------------------
+  // chrome/zen-remoto/equipos.json: { nombre, equipos: [{ id, nombre, url, token }], aceptados: [sha256] }
+  // `equipos` son los otros Zen que este puede mandar; `aceptados`, los que pueden mandarle a
+  // este. Lo que no case se descarta entero: una direccion rara nunca recibe un token.
+  const leerEquipos = (json) => {
+    let v = null;
+    try { v = JSON.parse(json); } catch (e) { /* sin archivo o roto */ }
+    if (!v || typeof v !== 'object') v = {};
+    const nombreBueno = (n) => typeof n === 'string' && /^[\p{L}\p{N} ._-]{1,20}$/u.test(n);
+    const equipos = [];
+    for (const e of Array.isArray(v.equipos) ? v.equipos : []) {
+      if (!e || typeof e !== 'object' || !/^[a-z0-9-]{1,20}$/.test(e.id) || !nombreBueno(e.nombre)) continue;
+      if (typeof e.token !== 'string' || !/^[0-9a-f]{64}$/.test(e.token)) continue;
+      const m = typeof e.url === 'string' && e.url.match(/^http:\/\/(\d{1,3}(?:\.\d{1,3}){3}):(\d{4,5})$/);
+      if (!m || !esPrivada(m[1]) || equipos.some((x) => x.id === e.id) || equipos.length >= 4) continue;
+      equipos.push({ id: e.id, nombre: e.nombre, url: e.url, token: e.token });
+    }
+    return {
+      nombre: nombreBueno(v.nombre) ? v.nombre : 'PC',
+      equipos,
+      aceptados: (Array.isArray(v.aceptados) ? v.aceptados : []).filter((h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h)).slice(0, 8),
+    };
+  };
+
   return {
-    texto, camposDe, imagen, fila, tarjeta, destacado, deCola,
+    leerEquipos, texto, camposDe, imagen, fila, tarjeta, destacado, deCola,
     secciones, cabecera, continuacion, filtros, sugerencias, elementosDeCola,
     validar, ESQUEMA, PAGINAS, segundos, esPrivada, hostValido,
   };

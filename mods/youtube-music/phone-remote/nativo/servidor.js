@@ -23,6 +23,9 @@
 //     su SHA-256. "Olvidar moviles" y "Salir" la invalidan en el servidor.
 //   - Limite de peticiones por IP, de conexiones, de cuerpo y de tiempo.
 //   - Cabeceras: CSP estricta, nosniff, sin referrer, sin marcos.
+//   - Otros equipos (equipos.json): el movil elige a cual manda con X-Equipo y este Zen
+//     releva la peticion con el token de ese equipo, que nunca llega al movil. El otro
+//     lado lo acepta por Authorization (no por cookie: sin CSRF) y no releva a un tercero.
 //   - Cada orden pasa por puro.validar antes de llegar a la pagina.
 // Sin TLS: es HTTP en la red local. Quien escuche la wifi podria ver la cookie;
 // esta dicho en el readme.
@@ -180,6 +183,37 @@
       this.lista = [];
       this.guardar();
     },
+  };
+
+  // --- Otros equipos ----------------------------------------------------------------
+  const Equipos = P.leerEquipos((() => {
+    try { const f = enElPerfil('chrome', DIR, 'equipos.json'); return f.exists() ? deUtf8(leerBinario(f)) : ''; } catch (e) { return ''; }
+  })());
+  const esEnlace = (cab) => {
+    const m = /^Bearer ([0-9a-f]{64})$/.exec(cab.authorization || '');
+    if (!m) return false;
+    const h = sha256(m[1]);
+    return Equipos.aceptados.some((a) => iguales(a, h));
+  };
+  // Pasa la peticion al otro Zen y devuelve { estado, cuerpo }. Un 401 de alli no puede llegar
+  // como 401: el movil lo leeria como "no estas emparejado" con ESTE equipo.
+  const relevar = async (equipo, metodo, objetivo, cuerpo) => {
+    if (typeof fetch === 'undefined') Cu.importGlobalProperties(['fetch']);
+    // En el ambito del cargador no hay AbortController (medido el 1-1-2027): el tope es una carrera.
+    let timer = null;
+    const tope = new Promise((_ok, mal) => { timer = setTimeout(() => mal(new Error('sin respuesta')), metodo === 'GET' ? LIM.esperaLarga + 5000 : LIM.ordenTimeout + 2000); });
+    try {
+      const r = await Promise.race([tope, fetch(equipo.url + objetivo, {
+        method: metodo, credentials: 'omit', cache: 'no-store', redirect: 'error',
+        headers: Object.assign({ Authorization: 'Bearer ' + equipo.token }, metodo === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+        body: metodo === 'POST' ? JSON.stringify(cuerpo) : undefined,
+      })]);
+      if (r.status === 401 || r.status === 403) return { estado: 502, cuerpo: { ok: false, error: 'equipo-sin-enlazar' } };
+      return { estado: r.status, cuerpo: await Promise.race([tope, r.json()]) };
+    } catch (e) {
+      registrar('no pude hablar con ' + equipo.nombre + ': ' + e);
+      return { estado: 503, cuerpo: { ok: false, error: 'equipo-apagado' } };
+    } finally { clearTimeout(timer); }
   };
 
   // --- Emparejar -------------------------------------------------------------------
@@ -354,7 +388,7 @@
   };
 
   // --- HTTP ---------------------------------------------------------------------------
-  const TEXTOS = { 200: 'OK', 204: 'No Content', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 413: 'Payload Too Large', 415: 'Unsupported Media Type', 421: 'Misdirected Request', 429: 'Too Many Requests', 431: 'Request Header Fields Too Large', 500: 'Internal Server Error', 503: 'Service Unavailable' };
+  const TEXTOS = { 200: 'OK', 204: 'No Content', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 413: 'Payload Too Large', 415: 'Unsupported Media Type', 421: 'Misdirected Request', 429: 'Too Many Requests', 431: 'Request Header Fields Too Large', 500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable' };
   const CSP = [
     "default-src 'none'",
     "script-src 'self'",
@@ -612,8 +646,9 @@
 
     // API: los POST, solo desde la propia app (Origin igual al Host) y con JSON.
     let cuerpo = {};
+    const enlace = esEnlace(p.cab);
     if (p.metodo === 'POST') {
-      if (p.cab.origin !== `http://${p.cab.host}`) { con.responder(403, { error: 'origen' }); return; }
+      if (!enlace && p.cab.origin !== `http://${p.cab.host}`) { con.responder(403, { error: 'origen' }); return; }
       if (!/^application\/json\b/i.test(p.cab['content-type'] || '')) { con.responder(415, { error: 'tipo' }); return; }
       try { cuerpo = p.cuerpo ? JSON.parse(deUtf8(p.cuerpo)) : {}; } catch (e) { con.responder(400, { error: 'json' }); return; }
       if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) { con.responder(400, { error: 'json' }); return; }
@@ -634,15 +669,38 @@
       return;
     }
 
-    const d = Dispositivos.buscar(leerCookie(p.cab));
-    if (!d) { con.responder(401, { error: 'sin-emparejar' }, leerCookie(p.cab) ? { 'Set-Cookie': COOKIE_FUERA } : {}); return; }
-    const antes = d.vivo || 0;
-    d.vivo = Date.now();
-    if (Date.now() - (d.v || 0) > 10 * 60 * 1000) { d.v = Date.now(); Dispositivos.guardar(); }
-    if (Date.now() - antes > 30000) avisarPaneles();
-    if (P.esPrivada(con.ipPropia) && !/^127\./.test(con.ipPropia)) Red.vista = con.ipPropia.replace(/^::ffff:/, '');
+    const d = enlace ? null : Dispositivos.buscar(leerCookie(p.cab));
+    if (enlace && ruta !== '/api/estado' && ruta !== '/api/orden') { con.responder(403, { error: 'enlace' }); return; }
+    if (!d && !enlace) { con.responder(401, { error: 'sin-emparejar' }, leerCookie(p.cab) ? { 'Set-Cookie': COOKIE_FUERA } : {}); return; }
+    if (d) {
+      const antes = d.vivo || 0;
+      d.vivo = Date.now();
+      if (Date.now() - (d.v || 0) > 10 * 60 * 1000) { d.v = Date.now(); Dispositivos.guardar(); }
+      if (Date.now() - antes > 30000) avisarPaneles();
+    }
+    if (!enlace && P.esPrivada(con.ipPropia) && !/^127\./.test(con.ipPropia)) Red.vista = con.ipPropia.replace(/^::ffff:/, '');
 
     if (ruta === '/api/yo') { con.responder(200, { ok: true, nombre: d.n, version: VERSION }); return; }
+
+    if (ruta === '/api/equipos') {
+      con.responder(200, { equipos: [{ id: '', nombre: Equipos.nombre }, ...Equipos.equipos.map((e) => ({ id: e.id, nombre: e.nombre }))] });
+      return;
+    }
+
+    if (!enlace && p.cab['x-equipo'] && (ruta === '/api/estado' || ruta === '/api/orden')) {
+      const e = Equipos.equipos.find((x) => x.id === p.cab['x-equipo']);
+      if (!e) { con.responder(404, { ok: false, error: 'equipo-desconocido' }); return; }
+      if (p.metodo !== (ruta === '/api/orden' ? 'POST' : 'GET')) { con.responder(405, { error: 'metodo' }); return; }
+      if (ruta === '/api/orden' && cuerpo.orden !== 'abrirYTM') {
+        const v = P.validar(cuerpo);
+        if (v.error) { con.responder(400, { ok: false, error: v.error }); return; }
+        cuerpo = { orden: v.orden, args: v.args };
+      }
+      const m = consulta.match(/(?:^|&)v=(\d{1,12})(?:&|$)/);
+      const r = await relevar(e, p.metodo, ruta === '/api/estado' ? '/api/estado?v=' + (m ? m[1] : 0) : ruta, cuerpo);
+      con.responder(r.estado, r.cuerpo);
+      return;
+    }
 
     if (ruta === '/api/estado') {
       const m = consulta.match(/(?:^|&)v=(\d{1,12})(?:&|$)/);

@@ -126,9 +126,23 @@
     "Nadie tiene la letra de esta canción.": "Nobody has the lyrics for this song.",
     "Esta letra no tiene tiempos: no se puede seguir.": "These lyrics have no timing, so they can't follow along.",
     "Letra: ": "Lyrics: ",
-    "Cancelar": "Cancel"
+    "Cancelar": "Cancel",
+    "Dónde suena": "Where it plays",
+    "Ese equipo no contesta. ¿Está encendido, con Zen abierto?": "That device isn't answering. Is it on, with Zen open?",
+    "Ese equipo no está enlazado con este.": "That device isn't linked to this one."
   };
-  const T = (es) => (ES ? es : (EN[es] ?? es));
+  // EL EQUIPO: la misma pagina manda en varios Zen (el PC, el que suena en la Alexa). El
+  // elegido va en X-Equipo y el servidor releva. Cambiar recarga: todo lo pintado es del otro.
+  let equipo = { id: '', nombre: 'PC' };
+  try {
+    const g = JSON.parse(localStorage.getItem('equipo') || 'null');
+    if (g && typeof g.id === 'string' && /^[a-z0-9-]{0,20}$/.test(g.id) && typeof g.nombre === 'string') equipo = { id: g.id, nombre: g.nombre.slice(0, 20) };
+  } catch (e) { /* sin guardar */ }
+  // Los textos dicen "PC"; con otro equipo dicen su nombre.
+  const conNombre = (s) => (equipo.nombre === 'PC' ? s
+    : ES ? s.replace(/\bdel PC\b/g, 'de ' + equipo.nombre).replace(/\b[Ee]l PC\b/g, equipo.nombre)
+      : s.replace(/\b[Tt]he PC\b/g, equipo.nombre).replace(/\bPC\b/g, equipo.nombre));
+  const T = (es) => conNombre(ES ? es : (EN[es] ?? es));
   document.documentElement.lang = ES ? 'es' : 'en';
   if (!ES) {
     for (const n of document.querySelectorAll('[aria-label], [placeholder], [title], [alt]')) {
@@ -143,6 +157,17 @@
       if (k && EN[k]) t.nodeValue = t.nodeValue.replace(t.nodeValue.trim(), EN[k]);
     }
     document.title = EN[document.title] || document.title;
+  }
+  if (equipo.nombre !== 'PC') {
+    for (const n of document.querySelectorAll('#app [aria-label]')) n.setAttribute('aria-label', conNombre(n.getAttribute('aria-label')));
+    for (const raiz of [document.getElementById('app'), document.getElementById('conexion')]) {
+      const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+      for (let t = w.nextNode(); t; t = w.nextNode()) {
+        const v = conNombre(t.nodeValue);
+        if (v !== t.nodeValue) t.nodeValue = v;
+      }
+    }
+    document.querySelector('.sonando-cabeza h2').textContent += (ES ? ' en ' : ' on ') + equipo.nombre;
   }
 
   const $ = (id) => document.getElementById(id);
@@ -196,10 +221,11 @@
     const tope = new AbortController();
     const timer = setTimeout(() => tope.abort(), opciones.signal ? 35000 : 10000);
     if (opciones.signal) opciones.signal.addEventListener('abort', () => tope.abort(), { once: true });
-    const init = { credentials: 'same-origin', cache: 'no-store', signal: tope.signal };
+    const init = { credentials: 'same-origin', cache: 'no-store', signal: tope.signal, headers: {} };
+    if (equipo.id && /^\/api\/(estado|orden)\b/.test(ruta)) init.headers['X-Equipo'] = equipo.id;
     if (cuerpo !== undefined) {
       init.method = 'POST';
-      init.headers = { 'Content-Type': 'application/json' };
+      init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(cuerpo);
     }
     let r;
@@ -218,6 +244,8 @@
   const MENSAJES = {
     'sin-pestana': T('YouTube Music no está abierto en el PC'),
     'la pestana no contesto': T('El PC no contestó a tiempo'),
+    'equipo-apagado': T('Ese equipo no contesta. ¿Está encendido, con Zen abierto?'),
+    'equipo-sin-enlazar': T('Ese equipo no está enlazado con este.'),
     'despacio': T('Demasiado rápido, espera un momento'),
     'esa lista ya no esta; vuelve a abrirla': T('Esa lista ya no está. Vuelve a abrirla.'),
   };
@@ -1111,6 +1139,30 @@
   };
   setInterval(() => { if (document.visibilityState === 'visible') seguirLetra(false); }, 200);
 
+  // --- El interruptor de equipo ------------------------------------------------------
+  const elegirEquipo = (e) => {
+    try { localStorage.setItem('equipo', JSON.stringify({ id: e.id, nombre: e.nombre })); } catch (x) { /* modo privado */ }
+    location.reload();
+  };
+  const pintarEquipos = async () => {
+    let lista = [];
+    // Un Zen con el mod de antes no tiene esta ruta: 404 y no hay interruptor.
+    try { lista = (await api('/api/equipos')).equipos || []; } catch (e) { return; }
+    const actual = lista.find((e) => e.id === equipo.id);
+    if (!actual) { if (lista[0]) elegirEquipo(lista[0]); return; }
+    if (actual.nombre !== equipo.nombre) { elegirEquipo(actual); return; }
+    const cont = $('equipos');
+    cont.replaceChildren(...lista.map((e) => {
+      const b = crear('button', null, e.nombre);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(e.id === equipo.id));
+      b.addEventListener('click', () => { if (e.id !== equipo.id) elegirEquipo(e); });
+      return b;
+    }));
+    cont.hidden = lista.length < 2;
+    document.body.classList.toggle('con-equipos', lista.length > 1);
+  };
+
   // --- Arranque --------------------------------------------------------------------
   const arrancar = async () => {
     try {
@@ -1123,6 +1175,7 @@
     $('vista-cargando').hidden = true;
     $('vista-emparejar').hidden = true;
     $('app').hidden = false;
+    pintarEquipos();
     irA('inicio');
     if (!activo) bucleEstado();
   };
